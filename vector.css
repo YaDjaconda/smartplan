@@ -92,3 +92,6 @@ body[data-page="0"] #stage:not(.drawing) #vectors [data-hole]{cursor:pointer}
 #stage:not(.drawing) #vectors [data-line]:hover text{fill:#5632cc}
 #vectors>text{pointer-events:none}
 #stage.drawing #vectors g{cursor:crosshair}
+.keyRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px}
+.keyRow kbd{background:#f4f2ff;color:#5838c6;border:1px solid #e3defa;padding:3px 6px;border-radius:6px;white-space:nowrap;font:650 12px m,sans-serif}
+#modal h2[tabindex="-1"]{outline:none}

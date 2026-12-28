@@ -212,8 +212,9 @@ function form(title,content,apply,remove,side=!!remove){
   if(typeof action==='string'){$('errorText').textContent=action;return false}
   commit(action);mode(false)
  },side)
+ if(side){const heading=$('modal').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})}
  if(remove){
-  const del=document.createElement('button');del.textContent='Удалить';del.style.color='#b32e44'
+  const del=document.createElement('button');del.id='removeObject';del.textContent='Удалить';del.style.color='#b32e44'
   del.onclick=()=>{commit(remove);$('modal').close();mode(false)}
   $('cancel').after(del)
  }
@@ -477,16 +478,17 @@ function report(){
  }
  return html+'<small>Отсчёт слева направо от начала стены. П и Л обозначают правую и левую стороны по направлению стены.</small></div>'
 }
+function downloadProject(){
+  const a=document.createElement('a');a.download=s.name+'.json'
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}))
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
 function projectMenu(){
  popup('Проект','<button class=wide id=newSheet>Новый чистый план</button><button class=wide id=saveFile>Скачать проект .json</button><button class=wide id=loadFile>Открыть проект .json</button><button class=wide id=report>Монтажное задание</button><button class=wide id=restore>Демоплан</button><input hidden type=file id=importFile accept=".json">')
  $('report').onclick=()=>popup('Документация',report(),'Печать / PDF',()=>{$('modal').close();$('pdf').click()})
  $('newSheet').onclick=()=>form('Чистый план',field('pageW','Ширина листа',12000,500)+field('pageH','Высота листа',9000,500)+'<small>Заменит текущий чертёж с возможностью отмены.</small>',()=>()=>{s={name:'Новый план',img:blank,vector:drawing(num('pageW'),num('pageH')),items:[]};mode(false);$('fit').click()})
  $('restore').onclick=()=>popup('Заменить чертёж демопланом?','Действие можно отменить.','Заменить',()=>commit(()=>{s=structuredClone(demo);mode(false)}))
- $('saveFile').onclick=()=>{
-  const a=document.createElement('a');a.download=s.name+'.json'
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}))
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
- }
+ $('saveFile').onclick=downloadProject
  $('loadFile').onclick=()=>$('importFile').click()
  $('importFile').onchange=async e=>{
   try{
@@ -590,11 +592,67 @@ function setupDrawing(){
   else if(tool==='door'||tool==='window')showOpening(candidate(coords(e)))
  })
  stage.addEventListener('pointerleave',()=>{if(tool==='door'||tool==='window')showOpening()})
+ setupShortcuts()
+}
+
+function setupShortcuts(){
+ const tools={KeyW:'wall',KeyD:'door',KeyO:'window',KeyL:'dimension',KeyC:'calibrate'}
+ const commands={Equal:'plus',NumpadAdd:'plus',Minus:'minus',NumpadSubtract:'minus',Digit0:'fit',Numpad0:'fit',KeyM:'dims',Slash:'keys',F1:'keys'}
+ const help=[
+  ['Планировка',['V','Редактирование'],['W','Стена'],['D','Дверь'],['O','Окно'],['L','Размерная линия'],['C','Калибровка'],['Alt','Удерживайте для отключения привязки'],['Esc','Выйти из инструмента']],
+  ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на 1 мм'],['← →','Сдвинуть проём вдоль стены на 1 мм'],['Shift + стрелка','Сдвиг на 10 мм'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить с подтверждением'],['Enter / Esc','Применить / закрыть']],
+  ['Холст и проект',['+ / −','Масштаб'],['0','Вписать план'],['M','Показать или скрыть размеры'],['Ctrl + Z','Отменить'],['Ctrl + Shift + Z / Ctrl + Y','Повторить'],['Ctrl + S','Скачать проект JSON'],['? / F1','Быстрые клавиши']]
+ ]
+ $('keys').onclick=()=>popup('Быстрые клавиши','<small>Работают и в русской раскладке. На Mac вместо Ctrl можно использовать ⌘. Для сдвига выйдите из поля ввода.</small>'+help.map(([name,...rows])=>'<h3>'+name+'</h3>'+rows.map(([key,label])=>'<div class="keyRow"><span>'+label+'</span><kbd>'+key+'</kbd></div>').join('')).join(''))
+ for(const [code,t] of Object.entries(tools)){
+  const b=document.querySelector('[data-tool="'+t+'"]')
+  b.title+=' · '+code.slice(-1)
+ }
+ for(const [id,key] of Object.entries({undo:'Ctrl+Z',redo:'Ctrl+Shift+Z',fit:'0',dims:'M',plus:'+',minus:'−'}))$(id).title+=' · '+key
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&$('dock').contains($('modal'))){closeDock();mode(false);return}
-  if($('modal').open||e.target.matches('input,select'))return
-  if(e.key==='Escape'||e.key==='Enter'&&tool)mode(false)
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+  if(e.defaultPrevented||e.isComposing||e.altKey||document.body.classList.contains('lock'))return
+  const editing=e.target.matches('input,select,textarea,[role=separator]')||e.target.isContentEditable
+  const ctrl=e.ctrlKey||e.metaKey,code=e.code
+  if($('modal').open){
+   if(code==='Escape'&&$('dock').contains($('modal'))){closeDock();mode(false);return}
+   if(!$('modal').contains(e.target)||!$('modal').querySelector('.fields')||!$('ok'))return
+   if(code==='Enter'&&(ctrl||!e.target.matches('button,select,textarea'))){
+    e.preventDefault();if(!e.repeat)$('ok').click();return
+   }
+   if(editing||ctrl)return
+   const dir=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(code)
+   const step=(e.shiftKey?10:1)*(dir<2?-1:1)
+   if(dir>=0&&$('shiftSize')){
+    const field=dir===0||dir===3?'ax':'ay'
+    $(field).value=num(field)+step
+   }else if((dir===0||dir===3)&&$('dist')){
+    $('modal').querySelector('[data-step="'+step+'"]').click()
+   }else if((code==='KeyR'||code==='KeyF')&&$('reverse')){
+    if(!e.repeat)$(code==='KeyR'?'reverse':'mirror').click()
+   }else if(code==='Delete'&&$('removeObject')){
+    if(!e.repeat&&confirm($('shiftSize')?'Удалить стену вместе с проёмами?':'Удалить объект?'))$('removeObject').click()
+   }else return
+   e.preventDefault();return
+  }
+  if(editing)return
+  if(code==='Escape'){mode(false);return}
+  if(document.onpointermove||document.onpointerup)return
+  if(ctrl){
+   if(!['KeyZ','KeyY','KeyS'].includes(code))return
+   e.preventDefault()
+   if(code==='KeyS'){if(!e.repeat)downloadProject();return}
+   $(code==='KeyY'||e.shiftKey?'redo':'undo').click()
+   return
+  }
+  if(code==='Enter'&&tool){e.preventDefault();mode(false);return}
+  const action=e.key==='?'?'keys':commands[code]
+  if(action){
+   e.preventDefault()
+   if(!e.repeat||action==='plus'||action==='minus')$(action).click()
+  }else if(page<2&&!e.repeat&&!e.shiftKey&&(tools[code]||code==='KeyV')){
+   e.preventDefault();mode(false)
+   if(tools[code])choose(tools[code])
+  }
  })
 }
 
