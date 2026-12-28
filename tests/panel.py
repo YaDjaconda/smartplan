@@ -20,6 +20,8 @@ with sync_playwright() as w:
     stage=width('#stage')
     p.fill('#query','диммер')
     p.click('#fold')
+    assert p.locator('#stage').bounding_box()['x']==0
+    assert p.locator('#fold').evaluate("el=>getComputedStyle(el).borderRadius==='50%' && el.offsetWidth===el.offsetHeight")
     assert width('#stage')>stage and not p.is_visible('#catalogBody')
     p.click('#fold')
     assert p.input_value('#query')=='диммер'
