@@ -83,6 +83,12 @@ function runSummary(w){
   (side===1?'Справа':'Слева')+' · '+spans.map(([a,b])=>mm(b-a)).join(' + ')+' мм'
  ).join('<br>')
 }
+function wallShape(w,color,hit=false){
+ const pieces=wallPieces(w,vplan().walls)
+ const mid=(a,b)=>a.map((n,i)=>(n+b[i])/2)
+ return pieces.map(([a,b,c,d])=>'<polygon points="'+[a,b,c,d].join(' ')+'" fill="'+color+'"/>'+
+  (hit?segment(mid(a,d),mid(b,c),'stroke="transparent" stroke-width="18" vector-effect="non-scaling-stroke"'):'')).join('')
+}
 function drawVector(){
  const v=vplan(),svg=$('vectors')
  svg.setAttribute('viewBox','0 0 '+v.width+' '+v.height)
@@ -92,7 +98,7 @@ function drawVector(){
  let html=roomList.map((r,i)=>'<g data-room="'+i+'"><polygon points="'+r.points.join(' ')+'" fill="#8873d5" opacity=".035"/>'+note(r.center,roomName(r,i))+note([r.center[0],r.center[1]+220],units(r.area)+' м²','#79798f',155)+'</g>').join('')
  for(const w of v.walls){
   const l=lengthOf(w)
-  html+='<g data-wall="'+w.id+'">'+segment(w.a,w.b,'stroke="#485260" stroke-width="'+w.t+'" stroke-linecap="square"')+segment(w.a,w.b,'stroke="transparent" stroke-width="18" vector-effect="non-scaling-stroke"')+'</g>'
+  html+='<g data-wall="'+w.id+'">'+wallShape(w,'#485260',true)+'</g>'
   for(const h of openings(w))html+=openingShape(w,h)
   if(dimensions)html+=note(at(w,l*.25,48),'№'+w.id,'#394152',150)
   if(tool==='wall'||dimensions)for(const p of [w.a,w.b])html+='<circle pointer-events="none" cx="'+p[0]+'" cy="'+p[1]+'" r="75" fill="#704ee6"/>'
@@ -132,14 +138,14 @@ function coords(e,snap=true){
  if(near&&distance(p,near)<radius)return near.slice()
  if(origin)for(let i=0;i<2;i++)if(Math.abs(p[i]-origin[i])<radius)p[i]=origin[i]
  const hit=nearest(p)
- if(hit&&hit.gap<radius)return hit.point
+ if(hit&&hit.gap<Math.max(radius,tool==='wall'?hit.w.t/2:0)+.01)return hit.point
  return p
 }
 const nearest=p=>vplan().walls.map(w=>projection(w,p)).sort((a,b)=>a.gap-b.gap)[0]
 function preview(p){
  if(!origin)return
  const w={a:origin,b:p}
- $('trace').innerHTML=(tool==='rect'?'<rect x="'+Math.min(p[0],origin[0])+'" y="'+Math.min(p[1],origin[1])+'" width="'+Math.abs(p[0]-origin[0])+'" height="'+Math.abs(p[1]-origin[1])+'" fill="#7455ec22" stroke="#7455ec" stroke-width="40"/>':segment(origin,p,'stroke="#7455ec" stroke-width="45"')+measure(w,160))+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="72" fill="#7455ec"/>'
+ $('trace').innerHTML=(tool==='rect'?'<rect x="'+Math.min(p[0],origin[0])+'" y="'+Math.min(p[1],origin[1])+'" width="'+Math.abs(p[0]-origin[0])+'" height="'+Math.abs(p[1]-origin[1])+'" fill="#7455ec22" stroke="#7455ec" stroke-width="40"/>':(tool==='wall'?wallShape(wall(vplan().next,origin,p),'#7455ec'):segment(origin,p,'stroke="#7455ec" stroke-width="45"'))+measure(w,160))+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="72" fill="#7455ec"/>'
 }
 function addWall(a,b){
  const v=vplan()
@@ -280,7 +286,7 @@ function showOpening(h){
  const w=wallBy(h.wid),color=fitsOpening(w,h)?'#6744ef':'#ce3046'
  const k=vplan().width/$('plan').clientWidth
  const gaps=[h.d-h.size/2,lengthOf(w)-h.d-h.size/2].map(mm)
- $('trace').innerHTML=segment(w.a,w.b,'stroke="'+color+'" opacity=".42" stroke-width="'+w.t+'"')+openingShape(w,h,color)+note(at(w,h.d,(h.reverse?1:-1)*(w.t/2+14*k)),gaps[0]+'  |  '+h.size+'  |  '+gaps[1]+' мм',color,13*k)
+ $('trace').innerHTML='<g opacity=".42">'+wallShape(w,color)+'</g>'+openingShape(w,h,color)+note(at(w,h.d,(h.reverse?1:-1)*(w.t/2+14*k)),gaps[0]+'  |  '+h.size+'  |  '+gaps[1]+' мм',color,13*k)
 }
 function grabOpening(e,h){
  e.preventDefault()
@@ -369,10 +375,10 @@ function grabWall(e,w){
   const p=coords(m,false),shift=delta(start,p)
   const others=vplan().walls.filter(o=>o!==w)
   const edge=others.map(o=>projection(o,p)).sort((a,b)=>a.gap-b.gap)[0]
-  const snap=!m.altKey&&(others.flatMap(o=>[o.a,o.b]).find(pt=>distance(pt,p)<radius)||(edge?.gap<radius&&edge.point))
+  const snap=!m.altKey&&(others.flatMap(o=>[o.a,o.b]).find(pt=>distance(pt,p)<radius)||(edge&&edge.gap<=Math.max(radius,edge.w.t/2)&&edge.point))
   a=endpoint?(endpoint==='a'?snap||p:w.a):w.a.map((n,i)=>n+shift[i])
   b=endpoint?(endpoint==='b'?snap||p:w.b):w.b.map((n,i)=>n+shift[i])
-  $('trace').innerHTML=segment(a,b,'stroke="#7553e6" stroke-width="'+w.t+'"')+measure({a,b},220)
+  $('trace').innerHTML=wallShape({...w,a,b},'#7553e6')+measure({a,b},220)
  }
  document.onpointerup=()=>{
   clear()

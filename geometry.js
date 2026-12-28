@@ -105,3 +105,58 @@ function wallRuns(w,walls){
  if(!cuts[0].length&&!cuts[1].length)return [{side:1,spans:[[0,len]]}]
  return result
 }
+
+// Keep the axes connected for room detection and anchors. Each pair holds
+// distances along the negative and positive faces of the visible wall.
+function wallPieces(w,walls){
+ const len=lengthOf(w),r=w.t/2
+ if(!len)return []
+ const u=delta(w.a,w.b).map(n=>n/len)
+ let start=[-r,-r],end=[len+r,len+r]
+ const cuts=[]
+ for(const other of walls){
+  if(w.id===other.id)continue
+  const size=lengthOf(other)
+  if(!size)continue
+  const v=delta(other.a,other.b).map(n=>n/size)
+  const rel=delta(w.a,other.a),sin=cross(u,v)
+  if(Math.abs(sin)<1e-8){
+   if(distance(w.a,other.a)<.01||distance(w.a,other.b)<.01)start=[0,0]
+   if(distance(w.b,other.a)<.01||distance(w.b,other.b)<.01)end=[len,len]
+   continue
+  }
+  const x=cross(rel,v)/sin,y=cross(rel,u)/sin
+  if(x<-.01||x>len+.01||y<-.01||y>size+.01)continue
+  const from=x<.01,to=x>len-.01,corner=y<.01||y>size-.01
+  const slope=r*(u[0]*v[0]+u[1]*v[1])/sin
+  const half=other.t/2/Math.abs(sin)
+  if(corner){
+   // A through wall stays intact. At a corner both walls use the same mitre.
+   if(!from&&!to)continue
+   const sign=Math.sign(sin)*(y<.01?1:-1)*(from?1:-1)
+   const m=slope+sign*half
+   const limit=Math.min(len/2,4*Math.max(r,other.t/2))
+   const offset=Math.max(-limit,Math.min(limit,m))
+   if(from)start=[-offset,offset]
+   else end=[len-offset,len+offset]
+   continue
+  }
+  // At an X junction reserve the crossing for the thicker wall, then older id.
+  if(!from&&!to&&(w.t>other.t||w.t===other.t&&w.id<other.id))continue
+  const left=[x-slope-half,x+slope-half],right=[x-slope+half,x+slope+half]
+  if(from)start=right
+  else if(to)end=left
+  else cuts.push({x,left,right})
+ }
+ const pieces=[]
+ function append(a,b){
+  if(a[0]+a[1]>=b[0]+b[1])return
+  pieces.push([at(w,a[0],-r),at(w,b[0],-r),at(w,b[1],r),at(w,a[1],r)])
+ }
+ for(const cut of cuts.sort((a,b)=>a.x-b.x)){
+  append(start,cut.left)
+  start=start.map((n,i)=>Math.max(n,cut.right[i]))
+ }
+ append(start,end)
+ return pieces
+}

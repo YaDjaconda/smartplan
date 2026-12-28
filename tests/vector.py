@@ -7,6 +7,13 @@ with sync_playwright() as w:
  p.wait_for_timeout(350);p.screenshot(path='/tmp/vector.png')
  print(p.locator('.pin').count(),p.locator('[data-room]').count())
  assert p.locator('#three,#pointer,#hand,[data-tool=rect],[data-tool=cable]').count()==0
+ partition=p.locator('[data-wall="5"] polygon')
+ assert partition.evaluate('el=>el.getBBox().y')==225
+ p.locator('[data-wall="5"]').hover()
+ assert partition.evaluate('el=>getComputedStyle(el).fill')=='rgb(112, 78, 230)'
+ assert p.evaluate('''()=>{const svg=document.querySelector('#vectors')
+ const pt=new DOMPoint(5100,120).matrixTransform(svg.getScreenCTM())
+ return document.elementFromPoint(pt.x,pt.y).closest('[data-wall]').dataset.wall}''')=='1'
  r=p.locator("#plan").bounding_box();p.mouse.move(r["x"]+90,r["y"]+80);p.mouse.down();p.mouse.move(r["x"]+120,r["y"]+90,steps=5);p.mouse.up()
  assert abs(p.locator("#plan").bounding_box()["x"]-r["x"]-30)<1
  p.click("#fit")

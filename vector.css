@@ -3,7 +3,7 @@
 #base,#vectors{position:absolute;inset:0;width:100%;height:100%}
 #vectors{overflow:visible;font-weight:750}
 #vectors g[data-wall],#vectors g[data-room],#vectors g[data-hole],#vectors g[data-line]{cursor:pointer}
-#vectors g[data-wall]:hover line:first-child{stroke:#704ee6}
+#vectors g[data-wall]:hover polygon{fill:#704ee6}
 #vectors g[data-room]:hover polygon{opacity:.09}
 #vectors text{user-select:none}
 .bar.tools{left:10px;top:50%;transform:translateY(-50%);flex-direction:column;max-height:calc(100% - 176px);overflow:auto;scrollbar-width:thin}

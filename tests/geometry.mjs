@@ -1,7 +1,7 @@
 import vm from 'node:vm'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const {rooms,at,projection,wallRuns}=vm.runInNewContext(readFileSync(new URL('../geometry.js',import.meta.url),'utf8')+';({rooms,at,projection,wallRuns})')
+const {rooms,at,projection,wallRuns,wallPieces}=vm.runInNewContext(readFileSync(new URL('../geometry.js',import.meta.url),'utf8')+';({rooms,at,projection,wallRuns,wallPieces})')
 const edges=[[0,0],[6000,0],[6000,4000],[0,4000]]
 const walls=edges.map((a,id)=>({a,id,b:edges[(id+1)%4]}))
 assert.equal(rooms(walls.slice(1)).length,0)
@@ -22,3 +22,21 @@ assert.deepEqual(cutLengths([{...tee,a:[2000,-1000]}]),[[1940,3940],[1940,3940]]
 assert.deepEqual(cutLengths([{...tee,a:[2000,500]}]),[[6000]])
 assert.deepEqual(cutLengths([{...tee,b:[4000,2000]}]),[[2015,3815]])
 assert.deepEqual(cutLengths([{...tee,a:[0,0],b:[0,1000]},tee]),[[1880,3940]])
+
+{
+ const base={id:1,a:[0,0],b:[6000,0],t:210}
+ const branch={id:2,a:[2000,0],b:[2000,4000],t:135}
+ const outline=w=>wallPieces(w,[base,branch])
+ assert.equal(outline(branch)[0][0][1],105)
+ assert.equal(outline(branch)[0][3][1],105)
+ assert.equal(outline(base).length,1)
+ branch.b=[4000,4000]
+ for(const i of [0,3])assert.ok(Math.abs(outline(branch)[0][i][1]-105)<.001)
+ branch.a=[0,0];branch.b=[0,4000]
+ assert.deepEqual(outline(branch)[0][0],outline(base)[0][3])
+ assert.deepEqual(outline(branch)[0][3],outline(base)[0][0])
+ branch.a=[2000,-2000];branch.b=[2000,2000]
+ assert.equal(outline(branch).length,2)
+ assert.equal(outline(branch)[0][1][1],-105)
+ assert.equal(outline(branch)[1][0][1],105)
+}
