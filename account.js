@@ -14,6 +14,7 @@ async function startAccount(){
  user=await db.currentUser()
  if(user)return library()
  login()
+ if(location.hash!=='#login')$('preview').click()
 }
 function mailError(err){
  if(err.status===429)return 'Лимит отправки исчерпан. Попробуйте позже.'
@@ -52,10 +53,11 @@ function login(email){
  if(!email){
   $('account').insertAdjacentHTML('beforeend','<button id=preview class=wide>Демоплан без сохранения</button>')
   $('preview').onclick=()=>{
+   history.replaceState(null,'',location.pathname+location.search)
    $('account').hidden=true
    document.body.classList.remove('lock')
    $('projects').textContent='Войти'
-   $('projects').onclick=()=>location.reload()
+   $('projects').onclick=()=>{if(back.length&&!confirm('Изменения в демоплане не сохранятся. Перейти ко входу?'))return;location.hash='login';location.reload()}
    statusText('Без сохранения')
    render()
   }
@@ -115,7 +117,7 @@ async function library(){
  $('create').textContent=slot?'+ Создать схему':'Лимит достигнут · 10 из 10'
  $('create').onclick=()=>{popup('Новая схема','<input maxlength=36 placeholder="Название" id=newName><select id=template><option>План без устройств</option><option>Демопроект с устройствами</option></select>','Создать',()=>{
   const name=$('newName').value.trim()||'Схема '+slot
-  const data={eco:0,img:demo.img,items:$('template').selectedIndex?demo.items:[]}
+  const data={img:demo.img,items:$('template').selectedIndex?demo.items:[]}
   run(async()=>{
    const response=await db.create({slot,name,data})
    if(response.error)throw response.error
@@ -164,6 +166,7 @@ window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();
 window.addEventListener('online',()=>{if(dirty)flush()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 document.addEventListener('DOMContentLoaded',()=>{
+ if(!user&&$('preview')&&$('account').hidden)return
  $('projects').onclick=async()=>{
   document.querySelector('main').inert=true
   document.querySelector('header').inert=true

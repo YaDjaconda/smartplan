@@ -1,20 +1,30 @@
 const $=id=>document.getElementById(id),icon=n=>icons[n],money=n=>n.toLocaleString('ru-RU')+' ₽'
 document.querySelectorAll('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.icon)))
-const types=[
-['Освещение','lightbulb','#ee9c18',2490,'Лампа E27'],
-['Выключатели','toggle-left','#8056eb',3200,'Выключатель'],
-['Климат','thermometer','#ef6864',1900,'Датчик температуры'],
-['Протечки','droplets','#308af2',2200,'Датчик протечки'],
-['Движение','person-standing','#18ae88',2600,'Датчик движения'],
-['Шторы','blinds','#536fda',9900,'Привод штор'],
-['Розетки','plug','#e35e9d',2100,'Умная розетка'],
-['Шлюзы','router','#577084',6000,'Координатор'],
-['Реле','cpu','#249fb8',2990,'Одноканальное реле']]
-const demo={name:'Моя квартира',eco:0,img:'plan.svg',items:[[0,18,22],[2,37,15],[1,30,43],[5,26,6],[0,67,21],[5,78,6],[6,90,31],[4,57,41],[7,87,48],[4,44,61],[1,51,85],[3,9,86],[0,17,72],[3,92,78],[0,72,69],[6,62,91]]}
+const demo={name:'Моя квартира',img:'plan.svg',items:[[0,18,22],[2,37,15],[1,30,43],[5,26,6],[0,67,21],[5,78,6],[6,90,31],[4,57,41],[31,87,48,true],[4,44,61],[1,51,85],[3,9,86],[0,17,72],[3,92,78],[0,72,69],[6,62,91]]}
 let s=structuredClone(demo),back=[],forward=[],z=1,x=0,y=0,pan=false,tab=false,selected=null
 const badge=t=>'<i style="--c:'+types[t][2]+'">'+icon(types[t][1])+'</i>'
+const normalize=v=>v.toLowerCase().replaceAll('ё','е').replace(/[еe](?=\d)/g,'e').replace(/[-‑·.,–]/g,'')
 function catalog(){
-$('catalog').innerHTML=types.map(([name,,,price,model],t)=>(name+' '+model).toLowerCase().includes($('query').value.toLowerCase())?'<div class=item data-t="'+t+'" title="'+model+' · '+money(price)+'">'+badge(t)+name+'<div class=space></div>'+icon('grip-vertical')+'</div>':'').join('')||'Ничего не найдено'
+ const q=normalize($('query').value).replace(/лампочки|лампу/g,'ламп').replace(/шторы|штору/g,'штор').replace(/протечки/g,'протеч').replace(/розетки/g,'розетк').replace(/датчики/g,'датчик').trim().split(/\s+/)
+ const searching=!!q[0]
+ let found=0
+ const html=groups.map(([title,symbol,color],g)=>{
+  let rows='',size=0
+  for(let t=0;t<types.length;t++){
+   const [name,,,,,group,net,desc]=types[t]
+   const hay=normalize([g===5?'климат':g===2?'':g===3?'':g===4?'':title,name,net,desc,'Яндекс',[0,8].includes(g)?'колонка':'',g===1?'свет лампа':'',g===7?'протечка вода neptun':'',t===7?'шлюз':''].join(' '))
+   if(group!==g||!q.every(word=>hay.includes(word)))continue
+   found++;size++
+   rows+='<button class=item data-t="'+t+'" title="Описание и добавление на план">'+badge(t)+'<span>'+name+'</span>'+icon('info')+'</button>'
+  }
+  if(!rows)return ''
+  return '<details '+(searching||g===1?'open':'')+'><summary><i style="--c:'+color+'">'+icon(symbol)+'</i>'+title+'<div class=space></div><small>'+size+'</small>'+icon('chevron-down')+'</summary>'+rows+'</details>'
+ }).join('')
+ $('catalog').innerHTML='<small>'+(searching?'Найдено · '+found:'Выберите группу и нажмите на модель')+'</small>'+html
+}
+$('catalog').onclick=e=>{
+ const card=e.target.closest('.item')
+ if(card&&e.detail===0)info(+card.dataset.t)
 }
 catalog();$('query').oninput=catalog
 function commit(change){
@@ -41,7 +51,7 @@ const labels=[['Спальня',22,35],['Гостиная',72,39],['Прихож
 const pos=(a,b)=>'left:'+a+'%;top:'+b+'%;'
 function render(){
 if(active) scheduleSave()
-$('nameBox').textContent=s.name;$('eco').selectedIndex=s.eco
+$('nameBox').textContent=s.name
 $('undo').disabled=!back.length;$('redo').disabled=!forward.length
 if($('base').getAttribute('src')!==s.img){$('base').src=s.img;$('fit').click()}
 $('pins').innerHTML=(s.img===demo.img?labels.map(([n,a,b])=>'<div class=label style="'+pos(a,b)+'">'+n+'</div>').join(''):'')+s.items.map(([t,a,b],j)=>'<button class=pin data-j="'+j+'" title="'+types[t][4]+'" style="'+pos(a,b)+'--c:'+types[t][2]+'">'+icon(types[t][1])+'</button>').join('')
@@ -65,9 +75,20 @@ c.width=a.width*k;c.height=a.height*k;let ctx=c.getContext('2d');ctx.fillStyle='
 popup('Заменить план?','Расстановка будет очищена. Действие можно отменить.','Загрузить',()=>commit(()=>{s.img=c.toDataURL('image/jpeg',.85);s.items=[]}))
 }catch{popup('Ошибка загрузки','Выберите изображение PNG или JPG.')}
 }
-$('eco').onchange=e=>commit(()=>s.eco=e.target.selectedIndex)
+let selectedOwned=false
 function info(t,j){
-popup(types[t][4],'<p>Zigbee 3.0 · '+money(types[t][3])+'</p>'+(j==null?'Нажмите на нужную точку плана после выбора.':'Перетащите маркер, чтобы изменить расположение.'),j==null?'Выбрать':'Удалить',()=>{if(j==null){mode(false);selected=t;stage.style.cursor='crosshair';stage.scrollIntoView({block:'nearest'})}else commit(()=>s.items.splice(j,1))})
+ const [name,,,price,,g,net,desc,url]=types[t]
+ const owned=!price||(j!=null&&s.items[j][3])
+ popup(name,badge(t)+'<p><b>'+net+'</b> · '+(price?'около '+money(price):'Для владельцев')+'</p><p>'+desc+'</p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Подробнее у Яндекса '+icon('external-link')+'</a><label class=row id=ownedLabel><input type=checkbox id=owned '+(owned?'checked':'')+(price?'':' disabled')+'>Уже есть · исключить из покупок</label><p class=muted>'+(j==null?'После выбора нажмите на нужное место на плане.':'Переместите маркер перетаскиванием.')+'</p>',j==null?'На план':'Сохранить',()=>{
+  if(j==null){mode(false);selected=t;selectedOwned=$('owned').checked;stage.style.cursor='crosshair';stage.scrollIntoView({block:'nearest'})}
+  else commit(()=>s.items[j][3]=$('owned').checked)
+ })
+ if(j!=null){
+  const btn=document.createElement('button')
+  btn.textContent='Удалить';btn.style.color='#bf3346'
+  btn.onclick=()=>{commit(()=>s.items.splice(j,1));$('modal').close()}
+  $('cancel').after(btn)
+ }
 }
 document.onpointerdown=e=>{
 const card=e.target.closest('.item'),pin=e.target.closest('.pin')
@@ -90,41 +111,49 @@ if(moving){if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}retur
 if(!drag&&card)return info(t)
 if(!drag&&pin)return info(t,+pin.dataset.j)
 const r=$('plan').getBoundingClientRect(),a=100*(m.clientX-r.left)/r.width,b=100*(m.clientY-r.top)/r.height
-if(a>=0&&a<=100&&b>=0&&b<=100){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b]);mode(false)}
+if(a>=0&&a<=100&&b>=0&&b<=100){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b,pin?!!s.items[+pin.dataset.j][3]:card?!types[t][3]:selectedOwned]);mode(false)}
 }
 }
 $('spec').onclick=()=>{tab=false;summary()};$('scenes').onclick=()=>{tab=true;summary()}
 function summary(){
-const count=types.map((_,t)=>s.items.filter(a=>a[0]===t).length),hub=['Шлюз Яндекса','Хаб Aqara','USB-координатор ZHA'][s.eco]
+const count=types.map((_,t)=>s.items.filter(a=>a[0]===t).length)
+const has=kind=>types.some((v,i)=>count[i]&&v[9]===kind)
 let total=0,rows='',list=[]
 count.forEach((n,t)=>{
-if(!n)return
-let cost=types[t][3]*n;total+=cost
-rows+='<div class=line>'+badge(t)+types[t][0]+'<div class=space></div><small>'+n+'</small><b>'+money(cost)+'</b></div>'
-list.push([t===7?hub:types[t][4],n,types[t][3],cost])
+ if(!n)return
+ const [name,,,price,,,,,url]=types[t]
+ const own=s.items.filter(a=>a[0]===t&&a[3]).length
+ const buy=n-own,cost=price*buy
+ total+=cost
+ rows+='<div class=line>'+badge(t)+'<span>'+name+(own?'<br><small>Уже есть · '+own+'</small>':'')+'</span><small>× '+n+'</small><b>'+(buy?money(cost):'—')+'</b></div>'
+ if(buy)list.push([name,buy,price,cost,url])
 })
 let tips=[]
-if(!count[7])tips.push('Добавьте '+hub+' для подключения устройств Zigbee.')
-if(count[7]&&s.items.length===count[7])tips.push('Добавьте устройства для автоматизации.')
-if(count[3]===1)tips.push('Проверьте точки возможных протечек у раковины и стиральной машины.')
-if(!count[3])tips.push('Добавьте датчики протечки на кухне и в ванной.')
-if(!count[4])tips.push('Добавьте датчик движения для автоматического освещения.')
-if(!count[8]&&count[1])tips.push('Для управления обычным светильником с беспроводной кнопки добавьте реле.')
-if(!tips.length)tips.push('Проверьте покрытие Zigbee в дальних комнатах.')
-let checks=['Для новых устройств Zigbee нужен шлюз Яндекса или Станция со встроенным Zigbee. Сверьте модель со списком Алисы.','Для Aqara Home выбирайте поддерживаемые хабом модели Aqara одного региона.','Для ZHA нужен поддерживаемый координатор. Проверьте поддержку функций каждой модели.'][s.eco]
-let scenarios=[['Свет по движению',[4,0],'При движении включить свет, через 3 минуты без движения выключить.'],['Защита от протечек',[3],'При обнаружении воды отправить уведомление на телефон.'],['Доброе утро',[5],'В будни в 07:30 открыть шторы.'],['Я ухожу',[1,6],'По нажатию кнопки отключить выбранные розетки.'],['Тёплый пол',[2,8],'При температуре ниже 20 °C включить реле, выше 22 °C выключить. Используйте отдельную защиту от перегрева.']].map(([n,req,d])=>{
-let need=[7,...req].filter(t=>!count[t]).map(t=>types[t][4])
+const supports=net=>types.some((v,i)=>count[i]&&[0,6,8].includes(v[5])&&v[6].includes(net))
+const needs=net=>types.some((v,i)=>count[i]&&v[6]===net)
+if(needs(Z)&&!supports(Z))tips.push('Для Zigbee добавьте Хаб или совместимую Станцию. Если колонка уже куплена, отметьте «Уже есть».')
+if(needs(M)&&!supports('Matter'))tips.push('Проверьте поддержку Matter у своей Станции или добавьте Хаб Яндекса.')
+if(count[17]>7*count[16])tips.push('К одной ленте 3 м можно подключить до семи удлинителей по 1 м.')
+if(!has('leak')&&!has('kit'))tips.push('Поставьте датчики протечки под мойкой и рядом со стиральной машиной.')
+if(has('wired')||has('relay'))tips.push('Попросите электрика проверить проводку и нагрузку перед монтажом.')
+if(!tips.length)tips.push('Отметьте уже купленные устройства на плане, чтобы исключить их из списка покупок.')
+const checks='На плане поддержка Zigbee '+(supports(Z)?'есть':'не указана')+', Matter '+(supports('Matter')?'есть':'не указана')+'. Проверьте точную версию устройства в приложении «Дом с Алисой».'
+const scenarios=[['Свет по движению',['motion','light'],'При движении включить свет, при отсутствии движения выключить.'],['Уведомление о протечке',['leak'],'Если датчик обнаружит воду, отправить уведомление.'],['Доброе утро',['curtain'],'В будни в 07:30 открыть шторы.'],['Я ухожу',['button','socket'],'По нажатию отключить выбранные розетки.'],['Открыто окно',['door','heat'],'При открытии окна снизить заданную температуру радиатора.']].map(([n,req,d])=>{
+ const need=req.filter(k=>!has(k)&&!(k==='light'&&['strip','wired','relay'].some(has))).map(k=>types.find(v=>v[9]===k)[0])
+for(const [net,proto] of [[Z,Z],[M,'Matter']]){
+ if(!supports(proto)&&req.some(k=>types.some((v,i)=>count[i]&&v[9]===k&&v[6]===net)))need.push('хаб с '+proto)
+}
 return '<p><b>'+n+'</b><br><small>'+(need.length?'Добавьте устройства — '+need.join(', '):d)+'</small></p>'
 }).join('')
-let bill=rows+'<hr><div class=row><b>Итого</b><div class=space></div><b class=total>'+money(total)+'</b></div>'
+let bill='<p class=muted>Ориентировочные цены</p>'+rows+'<hr><div class=row><b>Итого</b><div class=space></div><b class=total>'+money(total)+'</b></div>'
 $('spec').classList.toggle('active',!tab);$('scenes').classList.toggle('active',tab)
 $('result').innerHTML=(tab?scenarios:'<small>Устройств на плане · '+s.items.length+'</small>'+bill+'<button class=wide id=shop>'+icon('shopping-cart')+'Список покупок</button>')+'<div class=tip><b class=row>'+icon('sparkles')+'Рекомендации</b><p>'+tips[0]+'</p><button class=plain id=more>Подробнее '+icon('arrow-right')+'</button></div>'
-$('more').onclick=()=>popup('Совместимость и рекомендации','<b>'+$('eco').value+'</b><p>'+checks+'</p>'+tips.map(t=>'<p>'+t+'</p>').join('')+'<small>Проверяем наличие типов устройств. Совместимость конкретных моделей требует уточнения.</small>')
-if(!tab)$('shop').onclick=()=>popup('Список покупок','<small>'+$('eco').value+' · Zigbee 3.0 · ориентировочные цены</small>'+list.map(([n,q,p,c])=>'<p>'+n+'<br>'+q+' × '+money(p)+' = '+money(c)+'</p>').join('')+'<b>Итого '+money(total)+'</b>','Скачать CSV',()=>{
-const a=document.createElement('a');a.download='SmartPlan.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+[['Устройство','Количество','Цена ₽','Сумма ₽','Экосистема'],...list.map(row=>[...row,$('eco').value]),['Итого','','',total]].map(r=>r.join(';')).join('\r\n')]));a.click()
+$('more').onclick=()=>popup('Совместимость и рекомендации','<b>'+'Яндекс'+'</b><p>'+checks+'</p>'+tips.map(t=>'<p>'+t+'</p>').join('')+'<small>Проверяем наличие типов устройств. Совместимость конкретных моделей требует уточнения.</small>')
+if(!tab)$('shop').onclick=()=>popup('Список покупок','<small>'+'Яндекс'+' · ориентировочные цены</small>'+(!list.length?'<p>Покупок пока нет.</p>':'')+list.map(([n,q,p,c])=>'<p>'+n+'<br>'+q+' × '+money(p)+' = '+money(c)+'</p>').join('')+'<b>Итого '+money(total)+'</b>','Скачать CSV',()=>{
+const a=document.createElement('a');a.download='SmartPlan.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+[['Устройство','Количество','Цена ₽','Сумма ₽','Описание'],...list,['Итого','','',total]].map(r=>r.join(';')).join('\r\n')]));a.click()
 })
 $('pdf').onclick=()=>{
-$('print').innerHTML='<h2></h2>'+$('plan').outerHTML+'<h3>Ориентировочная смета · '+$('eco').value+'</h3>'+bill+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+'<h3>Сценарии</h3>'+scenarios
+$('print').innerHTML='<h2></h2>'+$('plan').outerHTML+'<h3>Ориентировочная смета · '+'Яндекс'+'</h3>'+bill+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+'<h3>Сценарии</h3>'+scenarios
 $('print').firstChild.textContent='SmartPlan · '+s.name
 window.onafterprint=()=>document.getElementById('print').replaceChildren();window.print()
 }
