@@ -73,3 +73,11 @@
 #bgSettings label{display:flex;justify-content:space-between;align-items:center}
 #alpha{color:var(--p);font-weight:700}
 #opacity{padding:0;margin:12px 0 0;accent-color:var(--p);cursor:pointer}
+#vectors g[data-hole]{cursor:grab}
+#vectors g[data-hole]:hover rect:first-child{stroke:#704ee6;stroke-width:36}
+.adjust{grid-column:1/-1;text-align:center;font-size:12px;color:#505875}
+#openingView{display:block;width:100%;height:116px;background:#f6f6fc;border-radius:12px;margin-bottom:7px}
+.steps{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.steps button{padding:7px;min-width:34px;color:#593add}
+.steps select{margin:0;width:auto;padding:6px}
+@media(max-width:420px){.steps span{font-size:10px}.steps button{min-width:28px;padding:5px}.fields>button{padding:6px}}

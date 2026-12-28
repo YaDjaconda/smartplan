@@ -119,9 +119,21 @@ const card=e.target.closest('.item'),pin=e.target.closest('.pin')
 if(e.button||(!card&&(!stage.contains(e.target)||e.target.closest('.bar,#hint,#statusPanel'))))return
 if(!card&&tool){
  e.preventDefault()
+ if(tool==='door'||tool==='window'){
+  const active=tool
+  showOpening(candidate(coords(e)))
+  document.onpointerup=document.onpointercancel=m=>{
+   document.onpointerup=document.onpointercancel=null
+   if(tool!==active)return
+   showOpening()
+   if(m.type==='pointerup')pointClick(m)
+  }
+  return
+ }
  pointClick(e);return
 }
 const hit=e.target.closest('[data-wall],[data-hole],[data-room],[data-line]')
+if(hit&&selected==null&&hit.dataset.hole)return grabOpening(e,openingBy(+hit.dataset.hole))
 if(hit&&selected==null&&hit.dataset.wall)return grabWall(e,wallBy(+hit.dataset.wall))
 const t=card?+card.dataset.t:pin?s.items[+pin.dataset.j][0]:selected
 const moving=!card&&t==null

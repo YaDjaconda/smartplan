@@ -93,12 +93,9 @@ function drawVector(){
  for(const w of v.walls){
   const l=lengthOf(w)
   html+='<g data-wall="'+w.id+'">'+segment(w.a,w.b,'stroke="#485260" stroke-width="'+w.t+'" stroke-linecap="square"')+segment(w.a,w.b,'stroke="transparent" stroke-width="18" vector-effect="non-scaling-stroke"')+'</g>'
-  for(const h of openings(w)){
-   const u=h.size
-   html+='<g data-hole="'+h.id+'" transform="translate('+at(w,h.d-u/2)+') rotate('+rotation(w)+')"><rect y="'+(-w.t/2-1)+'" width="'+u+'" height="'+(w.t+2)+'" fill="white"/>'+(h.kind==='Дверь'?'<path d="M0 0V'+u+' A'+u+' '+u+' 0 0 0 '+u+' 0" fill="none" stroke="#939bad" stroke-width="20"/>':'<rect y="'+(-w.t*.38)+'" width="'+u+'" height="'+w.t*.76+'" fill="#cbeaff" stroke="#598bab" stroke-width="22"/>')+'</g>'
-  }
+  for(const h of openings(w))html+=openingShape(w,h)
   if(dimensions)html+=note(at(w,l*.25,48),'№'+w.id,'#394152',150)
-  if(tool==='wall'||dimensions)for(const p of [w.a,w.b])html+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="75" fill="#704ee6"/>'
+  if(tool==='wall'||dimensions)for(const p of [w.a,w.b])html+='<circle pointer-events="none" cx="'+p[0]+'" cy="'+p[1]+'" r="75" fill="#704ee6"/>'
  }
  v.lines.forEach((w,i)=>{
   const cable=w.kind==='Кабель'
@@ -152,11 +149,10 @@ function pointClick(e){
  const v=vplan(),p=coords(e)
  if(p[0]<0||p[1]<0||p[0]>v.width||p[1]>v.height)return
  if(['door','window'].includes(tool)){
-  const near=nearest(p)
-  if(!near||near.gap>v.width/$('plan').clientWidth*24)return
-  const win=tool==='window',size=win?1400:900
-  const h={id:v.next,wid:near.w.id,kind:win?'Окно':'Дверь',d:mm(Math.max(size/2,Math.min(lengthOf(near.w)-size/2,near.d))),size,h:win?1400:2100,sill:win?850:0}
-  return holeForm(h,true)
+  const h=candidate(p)
+  showOpening()
+  if(h)holeForm(h,true)
+  return
  }
  if(!origin){origin=p;$('hintText').textContent=tool==='calibrate'?'Укажите вторую точку':'Укажите следующую точку';preview(p);return}
  const a=origin,l=distance(a,p)
@@ -244,7 +240,7 @@ function detach(check){
 }
 function wallForm(w){
  const v=vplan()
- form('Стена №'+w.id,field('len','Длина по оси',lengthOf(w),1)+field('thick','Толщина',w.t,1,2000)+field('high','Высота',w.h,1)+options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+word('material','Материал',w.material)+field('ax','Начало X',w.a[0])+field('ay','Начало Y',w.a[1])+field('angle','Угол, °',rotation(w),-360,360)+'<small><b>Участки по граням</b><br>'+runSummary(w)+'</small><small>Перетащите стену или её конец на плане. Удаление уберёт проёмы и снимет привязки.</small>',()=>{
+ form('Стена №'+w.id,field('len','Длина по оси',lengthOf(w),1)+field('thick','Толщина',w.t,1,2000)+field('high','Высота',w.h,1)+options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+word('material','Материал',w.material)+'<div class="adjust steps"><span>Сдвиг, мм</span><select id="shiftSize" aria-label="Шаг в мм"><option>1</option><option selected>10</option><option>100</option></select>'+['←','↑','↓','→'].map((a,i)=>'<button data-shift="'+i+'">'+a+'</button>').join('')+'</div>'+field('ax','Начало X',w.a[0])+field('ay','Начало Y',w.a[1])+field('angle','Угол, °',rotation(w),-360,360)+'<small><b>Участки по граням</b><br>'+runSummary(w)+'</small><small>Перетащите стену или её конец на плане. Удаление уберёт проёмы и снимет привязки.</small>',()=>{
   const a=[num('ax'),num('ay')].map((n,i)=>n===mm(w.a[i])?w.a[i]:n)
   const angle=(num('angle')===mm(rotation(w))?rotation(w):num('angle'))*Math.PI/180
   const len=num('len')===mm(lengthOf(w))?lengthOf(w):num('len')
@@ -258,17 +254,89 @@ function wallForm(w){
   detach(m=>m.wid===w.id||openingBy(m.hole)?.wid===w.id)
   v.holes=v.holes.filter(o=>o.wid!==w.id);v.walls=v.walls.filter(o=>o!==w)
  })
+ for(const b of $('modal').querySelectorAll('[data-shift]'))b.onclick=()=>{
+  const i=Number(b.dataset.shift),id=i===0||i===3?'ax':'ay'
+  $(id).value=num(id)+(i<2?-1:1)*num('shiftSize')
+ }
+}
+function openingShape(w,h,ink){
+ const u=h.size,t=w.t
+ const door=h.kind==='Дверь'
+ const leaf='<path transform="translate('+(h.mirror?u:0)+' 0) scale('+(h.mirror?-1:1)+' '+(h.reverse?-1:1)+')" d="M0 0V'+u+' A'+u+' '+u+' 0 0 0 '+u+' 0" fill="none" stroke="'+(ink||'#939bad')+'" stroke-width="20"/>'
+ const glass='<rect y="'+(-t*.38)+'" width="'+u+'" height="'+t*.76+'" fill="#cbeaff" stroke="'+(ink||'#598bab')+'" stroke-width="22"/>'
+ return '<g data-hole="'+h.id+'" transform="translate('+at(w,h.d-u/2)+') rotate('+rotation(w)+')"><rect y="'+(-t/2-1)+'" width="'+u+'" height="'+(t+2)+'" fill="'+(ink?'#f2efff':'white')+'" stroke="'+(ink||'none')+'" stroke-width="28"/>'+(door?leaf:glass)+'<path d="M0 0H'+u+'" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke"/></g>'
+}
+function fitsOpening(w,h){
+ return h.d>=h.size/2&&h.d+h.size/2<=lengthOf(w)+.001&&h.h+h.sill<=w.h&&!openings(w).some(o=>o.id!==h.id&&Math.abs(o.d-h.d)<(h.size+o.size)/2)
+}
+function candidate(p){
+ const near=nearest(p)
+ if(!near||near.gap>vplan().width/$('plan').clientWidth*24)return
+ const win=tool==='window',size=win?1400:900
+ return {id:vplan().next,wid:near.w.id,kind:win?'Окно':'Дверь',d:Math.max(size/2,Math.min(Math.floor(lengthOf(near.w)-size/2),mm(near.d))),size,h:win?1400:2100,sill:win?850:0}
+}
+function showOpening(h){
+ if(!h){$('trace').innerHTML='';return}
+ const w=wallBy(h.wid),color=fitsOpening(w,h)?'#6744ef':'#ce3046'
+ const k=vplan().width/$('plan').clientWidth
+ const gaps=[h.d-h.size/2,lengthOf(w)-h.d-h.size/2].map(mm)
+ $('trace').innerHTML=segment(w.a,w.b,'stroke="'+color+'" opacity=".42" stroke-width="'+w.t+'"')+openingShape(w,h,color)+note(at(w,h.d,(h.reverse?1:-1)*(w.t/2+14*k)),gaps[0]+'  |  '+h.size+'  |  '+gaps[1]+' мм',color,13*k)
+}
+function grabOpening(e,h){
+ e.preventDefault()
+ const w=wallBy(h.wid),start=projection(w,coords(e,false)).d
+ let draft
+ const el=document.querySelector('#vectors [data-hole="'+h.id+'"]')
+ function clear(){
+  el.style.opacity=''
+  showOpening()
+  document.onpointermove=document.onpointerup=document.onpointercancel=null
+  document.removeEventListener('keydown',cancel)
+ }
+ function cancel(ev){if(ev.key==='Escape')clear()}
+ document.addEventListener('keydown',cancel)
+ document.onpointercancel=clear
+ document.onpointermove=m=>{
+  if(!draft&&Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)<4)return
+  const d=mm(h.d+projection(w,coords(m,false)).d-start)
+  draft={...h,d:Math.max(Math.ceil(h.size/2),Math.min(Math.floor(lengthOf(w)-h.size/2),d))}
+  el.style.opacity='.25'
+  showOpening(draft)
+ }
+ document.onpointerup=()=>{
+  clear()
+  if(!draft)return holeForm(h)
+  if(fitsOpening(w,draft)&&draft.d!==h.d)commit(()=>h.d=draft.d)
+ }
 }
 function holeForm(h,newHole=false){
- const v=vplan(),w=wallBy(h.wid)
- form(h.kind+' · стена №'+w.id,field('dist','До центра от начала',h.d)+field('wide','Ширина',h.size,1)+field('high','Высота',h.h,1)+field('sill','Низ от пола',h.sill),()=>{
-  const d=num('dist'),size=num('wide'),height=num('high'),sill=num('sill')
-  if(d<size/2||d+size/2>lengthOf(w)||sill+height>w.h||openings(w).some(o=>o!==h&&Math.abs(o.d-d)<(size+o.size)/2))return 'Не хватает места. Проверьте границы стены и соседние проёмы.'
+ const v=vplan(),w=wallBy(h.wid),draft={...h},door=h.kind==='Дверь'
+ const controls='<div class="adjust"><svg id="openingView" viewBox="0 0 360 124"></svg><div id="gaps"></div></div>'+
+ (door?'<button id="reverse">↕ Развернуть</button><button id="mirror">↔ Отразить</button>':'')+
+ '<div class="adjust steps"><button data-step="-10">−10</button><button data-step="-1">−1</button><span>Сдвиг, мм</span><button data-step="1">+1</button><button data-step="10">+10</button></div>'
+ function update(){
+  Object.assign(draft,{d:num('dist'),size:num('wide'),h:num('high'),sill:num('sill')})
+  const ok=fitsOpening(w,draft),color=ok?'#6947ec':'#ce3046'
+  const width=Math.max(16,Math.min(72,draft.size*.06))
+  const x=width/2+(360-width)*Math.max(0,Math.min(1,(draft.d-draft.size/2)/Math.max(1,lengthOf(w)-draft.size)))
+  const y=door?(draft.reverse?92:32):62
+  const line={a:[0,y],b:[360,y],t:12}
+  $('openingView').innerHTML=segment(line.a,line.b,'stroke="#515c70" stroke-width="12"')+'<g transform="translate('+x+' '+y+') scale(.06)">'+openingShape({a:[-1000,0],b:[1000,0],t:200},{...draft,d:1000,size:width/.06},color)+'</g>'
+  $('gaps').textContent='От начала '+mm(draft.d-draft.size/2)+' мм · До конца '+mm(lengthOf(w)-draft.d-draft.size/2)+' мм'
+  $('errorText').textContent=ok?'':'Проверьте границы стены и соседние проёмы.'
+ }
+ form(h.kind+' · стена №'+w.id,controls+field('dist','От начала до центра',h.d)+field('wide','Ширина',h.size,1)+field('high','Высота',h.h,1)+field('sill','Низ от пола',h.sill),()=>{
+  update()
+  if(!fitsOpening(w,draft))return 'Не хватает места. Проверьте границы стены и соседние проёмы.'
   return ()=>{
-   Object.assign(h,{d,size,h:height,sill})
+   Object.assign(h,draft)
    if(newHole){v.next++;v.holes.push(h)}
   }
  },newHole?null:()=>{detach(m=>m.hole===h.id);v.holes=v.holes.filter(o=>o!==h)})
+ for(const input of $('modal').querySelectorAll('input'))input.oninput=update
+ for(const b of $('modal').querySelectorAll('[data-step]'))b.onclick=()=>{$('dist').value=num('dist')+Number(b.dataset.step);update()}
+ if(door)for(const key of ['mirror','reverse'])$(key).onclick=()=>{draft[key]=!draft[key];update()}
+ update()
 }
 function editVector(target){
  const el=target.closest('[data-wall],[data-hole],[data-room],[data-line]')
@@ -445,7 +513,28 @@ function setupDrawing(){
  },{passive:false})
  for(const b of document.querySelectorAll('[data-tool]')){
   b.setAttribute('aria-label',b.title)
-  b.onclick=()=>tool===b.dataset.tool?mode(false):choose(b.dataset.tool)
+  let dragged=false
+  if(['door','window'].includes(b.dataset.tool)){
+   b.style.touchAction='none'
+   b.onpointerdown=e=>{
+    if(e.button)return
+    dragged=false
+    b.setPointerCapture(e.pointerId)
+    b.onpointermove=m=>{
+     if(!dragged&&Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)<5)return
+     if(!dragged)choose(b.dataset.tool)
+     dragged=true
+     if(tool===b.dataset.tool)showOpening(candidate(coords(m)))
+    }
+    b.onpointerup=b.onpointercancel=m=>{
+     b.onpointermove=b.onpointerup=b.onpointercancel=null
+     if(!dragged||tool!==b.dataset.tool)return
+     if(m.type==='pointerup'&&candidate(coords(m)))pointClick(m)
+     else mode(false)
+    }
+   }
+  }
+  b.onclick=e=>{if(!dragged||!e.detail)tool===b.dataset.tool?mode(false):choose(b.dataset.tool)}
  }
  $('finish').onclick=()=>mode(false)
  $('files').onclick=projectMenu
@@ -456,7 +545,12 @@ function setupDrawing(){
  }
  $('sheet').onclick=underlayDialog
  $('dims').onclick=()=>{dimensions=!dimensions;$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions)}
- stage.addEventListener('pointermove',e=>{if(origin)preview(coords(e))})
+ stage.addEventListener('pointermove',e=>{
+  if($('modal').open)return
+  if(origin)preview(coords(e))
+  else if(tool==='door'||tool==='window')showOpening(candidate(coords(e)))
+ })
+ stage.addEventListener('pointerleave',()=>{if(tool==='door'||tool==='window')showOpening()})
  document.addEventListener('keydown',e=>{
   if($('modal').open||e.target.matches('input,select'))return
   if(e.key==='Escape'||e.key==='Enter'&&tool)mode(false)
