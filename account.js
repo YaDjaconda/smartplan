@@ -18,9 +18,21 @@ async function startAccount(){
 function login(email){
  screen('Вход по почте','<form id=authForm>'+(email?'<p>Введите код из письма. Проверьте папку «Спам», если письмо не пришло.</p><input required id=field inputmode=numeric autocomplete=one-time-code placeholder="Код из письма" pattern="[0-9]{6,10}">':'<p>При первом входе мы создадим аккаунт. В нём можно хранить до 10 личных схем.</p><input id=field type=email required autocomplete=email placeholder="Электронная почта">')+'<button class="wide primary" id=submitAuth>'+(email?'Войти':'Получить код')+'</button></form>'+(email?'<button id=again>Запросить новый код</button>':''))
  if(email)$('again').onclick=()=>login()
+ if(!email){
+  $('account').insertAdjacentHTML('beforeend','<button id=preview class=wide>Демоплан без сохранения</button>')
+  $('preview').onclick=()=>{
+   $('account').hidden=true
+   document.body.classList.remove('lock')
+   $('projects').textContent='Войти'
+   $('projects').onclick=()=>location.reload()
+   statusText('Без сохранения')
+   render()
+  }
+ }
  $('authForm').onsubmit=async e=>{
   e.preventDefault()
   const value=$('field').value.trim()
+  if($('preview'))$('preview').disabled=true
   $('submitAuth').disabled=true
   try{
    const {data,error}=email?await db.verifyCode(email,value):await db.requestCode(value)
@@ -28,6 +40,7 @@ function login(email){
    if(!email)return login(value)
    user=data.user;await library()
   }catch(err){
+   if($('preview'))$('preview').disabled=false
    if($('submitAuth'))$('submitAuth').disabled=false
    fail(err.status===429?'Слишком много запросов. Повторите позже.':email?'Проверьте код и подключение к сети.':'Не удалось отправить код. Проверьте адрес или повторите позже.')
   }
