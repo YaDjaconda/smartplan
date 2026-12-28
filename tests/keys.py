@@ -25,12 +25,13 @@ with sync_playwright() as pw:
  press('Shift+ArrowRight');assert int(p.input_value('#ax'))==x+100
  press('Escape')
  p.locator('#vectors [data-hole="15"] .leaf').click()
- d=int(p.input_value('#dist'));press('ArrowRight');press('r');press('f');press('Enter')
+ d=int(p.input_value('#dist'));press('ArrowRight');press('r');press('f');press('Escape')
  assert p.evaluate('openingBy(15).d')==d+10 and p.evaluate('openingBy(15).mirror && openingBy(15).reverse')
- press('Control+z');assert p.evaluate('openingBy(15).d')==d
+ for _ in range(3):press('Control+z')
+ assert p.evaluate('openingBy(15).d')==d
  press('Control+y');assert p.evaluate('openingBy(15).d')==d+10
  p.locator('#vectors [data-hole="11"]').click()
- p.once('dialog',lambda dialog:dialog.accept());press('Delete')
+ press('Delete')
  assert not p.evaluate('openingBy(11)')
  press('Control+Shift+z');press('Control+z')
  assert p.evaluate('openingBy(11)')

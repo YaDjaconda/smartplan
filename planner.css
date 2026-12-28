@@ -1,0 +1,24 @@
+#selectionUI{position:absolute;inset:0;pointer-events:none;z-index:3}
+#quickBar,.measureEdit{position:absolute;background:white;pointer-events:auto;box-shadow:0 3px 12px #24234920;border:1px solid #dcd7f9;border-radius:10px}
+#quickBar{display:flex;padding:3px;gap:2px}
+#quickBar button{border:0;padding:7px;min-width:31px;height:31px;justify-content:center;color:#6848ed;font-size:18px}
+#quickBar button:last-child[data-act=delete]{color:#be3346}
+.measureEdit{padding:3px 6px;font-size:11px;color:#603adc;white-space:nowrap}
+#planNotice{position:absolute;bottom:60px;left:50%;transform:translateX(-50%);background:#30314a;color:white;border-radius:10px;padding:10px 14px;z-index:8;font-size:13px;width:max-content;max-width:90%;pointer-events:none}
+#stage [data-wall].picked polygon{fill:#6744ed}
+#stage [data-hole].picked :is(rect,.leaf){stroke:#6744ed;fill:#dcd3ff;stroke-width:35}
+#stage [data-room].picked polygon{opacity:.13}
+#stage [data-line].picked text{fill:#6848ed}
+body[data-page="0"] #stage:not(.drawing) [data-length] text{pointer-events:all;cursor:text}
+body[data-page="0"] #stage [data-length] text:hover{fill:#df4817}
+#layers summary{justify-content:space-between}
+.layerRow,.layerRow label{display:flex;align-items:center;font-size:12px;gap:5px}
+.layerRow{justify-content:space-between;min-height:36px}
+.layerRow input{width:16px;height:16px;accent-color:#6744ed}
+.layerRow button{font-size:10px;padding:5px;color:#65657b}
+.layerRow button[aria-pressed=true]{color:#603adc;background:#eeeaff}
+#statusPanel{max-width:96%}
+#dock .steps{flex-wrap:wrap}
+body.showPlanPins[data-page="0"] #stage #pins{display:block!important}
+#quickBar.contextActions{flex-direction:column;align-items:stretch}
+#quickBar.contextActions button{font-size:12px;justify-content:flex-start}

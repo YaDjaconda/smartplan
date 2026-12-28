@@ -13,7 +13,7 @@ with sync_playwright() as pw:
   p.locator(selector).hover()
   assert name in p.inner_text('#objectTip'),p.inner_text('#objectTip')
   p.mouse.down();p.mouse.up()
-  assert p.evaluate("document.getElementById('modal').matches(':modal')")
+  assert p.evaluate("document.getElementById('modal').matches('#dock dialog[open]')")
   assert name in p.inner_text('#modal h2')
   assert p.locator(field).is_visible()
   p.click('#cancel')

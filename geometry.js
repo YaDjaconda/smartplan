@@ -160,3 +160,43 @@ function wallPieces(w,walls){
  append(start,end)
  return pieces
 }
+
+// Subtract the actual wall footprints, including T junctions and blind partitions.
+// Keep the original axis polygon for anchors and the stable room identifier.
+function usableRooms(walls){
+ const list=rooms(walls)
+ if(!list.length)return list
+ const solids=walls.flatMap(w=>wallPieces(w,walls).map(points=>[points]))
+ for(const room of list){
+  try{
+   const floor=polygonClipping.difference([room.points],...solids)
+   room.area=floor.reduce((a,poly)=>a+poly.reduce((b,ring,i)=>b+(i?-1:1)*Math.abs(polygonArea(ring)),0),0)/1e6
+  }catch{
+   room.area=NaN
+  }
+ }
+ return list
+}
+
+// Return the portions of the axis that can contain an opening on both faces.
+function clearRuns(w,walls){
+ let spans=[[0,lengthOf(w)]]
+ for(const face of wallRuns(w,walls)){
+  spans=spans.flatMap(([l,r])=>face.spans.map(([a,b])=>[Math.max(a,l),Math.min(b,r)]).filter(([a,b])=>b>a))
+ }
+ return spans
+}
+function freeRuns(w,walls,holes,except){
+ let spans=clearRuns(w,walls)
+ for(const h of holes){
+  if(h.wid!==w.id||h.id===except)continue
+  spans=spans.flatMap(([a,b])=>[[a,Math.min(b,h.d-h.size/2)],[Math.max(a,h.d+h.size/2),b]].filter(([l,r])=>r>l))
+ }
+ return spans
+}
+function parallelOverlap(w,o){
+ const u=delta(w.a,w.b).map(n=>n/lengthOf(w))
+ if(Math.abs(cross(u,delta(o.a,o.b)))>.01||Math.abs(cross(u,delta(w.a,o.a)))>=(w.t+o.t)/2-.01)return false
+ const [a,b]=[o.a,o.b].map(p=>delta(w.a,p).reduce((sum,n,i)=>sum+n*u[i],0)).sort((x,y)=>x-y)
+ return Math.min(lengthOf(w),b)-Math.max(0,a)>.01
+}

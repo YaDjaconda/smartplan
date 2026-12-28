@@ -33,9 +33,9 @@ back.push(structuredClone(s));if(back.length>50)back.shift()
 forward=[]
 }
 function commit(change){
-remember();change();render()
+remember();change();render();saveDraft()
 }
-function historyStep(a,b){mode(false);if(a.length){b.push(s);s=a.pop();render()}}
+function historyStep(a,b){mode(false);if(a.length){b.push(s);s=a.pop();render();saveDraft()}}
 $('undo').onclick=()=>historyStep(back,forward)
 $('redo').onclick=()=>historyStep(forward,back)
 function layout(){
@@ -43,6 +43,7 @@ const r=s.vector?s.vector.width/s.vector.height:720/570
 $('plan').style.width=Math.min(Math.max(160,stage.clientWidth-126),Math.max(120,stage.clientHeight-195)*r)*z+'px'
 $('plan').style.transform='translate('+x+'px,'+y+'px)'
 $('scale').textContent=Math.round(z*100)+'%'
+if(picked)requestAnimationFrame(selectionUI)
 }
 const stage=$('stage')
 new ResizeObserver(layout).observe(stage);$('base').onload=layout
@@ -72,11 +73,12 @@ summary()
 studio()
 }
 function popup(title,body,ok,fn,side=false){
+if(side&&$('modal').matches(':modal'))$('modal').close()
 closeDock()
 $('modal').innerHTML='<h2>'+title+'</h2>'+body+'<hr><div class=row><button id=cancel>Закрыть</button><div class=space></div>'+(ok?'<button class=primary id=ok>'+ok+'</button>':'')+'</div>'
 $('cancel').onclick=()=>$('modal').close()
 if(ok)$('ok').onclick=()=>{if(fn()!==false)$('modal').close()}
-if(side&&page!==0&&innerWidth>820){
+if(side&&innerWidth>820){
  expandInspector()
  $('dock').append($('modal'))
  $('modal').show()
@@ -127,6 +129,7 @@ function info(t,j){
 document.onpointerdown=e=>{
 const card=e.target.closest('.item'),pin=e.target.closest('.pin')
 if(e.button||(!card&&(!stage.contains(e.target)||e.target.closest('.bar,#hint,#statusPanel'))))return
+if((card||pin||selected!=null)&&lockedLayers.has('pins'))return
 if(page===2&&pin){focusDevice(+pin.dataset.j);return}
 if(page===3&&pin)return
 if(!card&&tool){
@@ -161,7 +164,7 @@ ghost.style.left=m.clientX+'px';ghost.style.top=m.clientY+'px'
 document.onpointercancel=()=>{ghost?.remove();document.onpointermove=document.onpointerup=null;layout()}
 document.onpointerup=m=>{
 document.onpointermove=document.onpointerup=null;ghost?.remove()
-if(moving){if(!drag&&hit)return editVector(hit);if(!drag)closeDock();if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
+if(moving){if(!drag&&hit){if(page===0){const key=Object.keys(hit.dataset)[0];return selectPlan(key,+hit.dataset[key])}return editVector(hit)}if(!drag)closeDock();if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
 if(!drag&&card)return info(t)
 if(!drag&&pin)return info(t,+pin.dataset.j)
 const r=$('plan').getBoundingClientRect(),a=100*(m.clientX-r.left)/r.width,b=100*(m.clientY-r.top)/r.height
@@ -243,7 +246,7 @@ for(const input of $('result').querySelectorAll('[data-price]')){
   $('cost'+t).textContent=value==null?'—':amount(value*buy)
   $('budget').innerHTML=totals().html
   $('undo').disabled=false;$('redo').disabled=true
-  if(active)scheduleSave()
+  if(active)scheduleSave();else saveDraft()
  }
 }
 if(!tab)$('shop').onclick=()=>{
@@ -273,21 +276,22 @@ window.onafterprint=()=>document.getElementById('print').replaceChildren();windo
 
 let active=null
 function openDemo(){
+ const draftStatus=restoreDraft()
  render()
  $('account').hidden=true
  document.body.classList.remove('lock')
  $('projects').textContent='Войти'
  $('projects').onclick=()=>{
-  if(back.length&&!confirm('Изменения в демоплане не сохранятся. Перейти ко входу?'))return
+
   location.hash='login'
   location.reload()
  }
- $('saved').textContent='Без сохранения'
+ $('saved').textContent=draftStatus
 }
 function loadScript(file){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src=file+'.js?v=editor2'
+  script.src=file+'.js?v=plan10'
   script.onload=resolve
   script.onerror=reject
   document.head.append(script)
@@ -305,6 +309,7 @@ async function openLogin(){
 }
 setupDrawing()
 setupStudio()
+setupPlanner()
 if(location.hash==='#login')openLogin()
 else openDemo()
 

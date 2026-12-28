@@ -26,7 +26,7 @@ const vplan=()=>s.vector
 const wallBy=id=>vplan().walls.find(w=>w.id===id)
 const openingBy=id=>vplan().holes.find(o=>o.id===id)
 const openings=w=>vplan().holes.filter(o=>o.wid===w.id).sort((a,b)=>a.d-b.d)
-const units=n=>n.toFixed(2).replace('.',',')
+const units=n=>Number.isFinite(n)?n.toFixed(2).replace('.',','):'—'
 const roomName=(r,i)=>vplan().names[r.id]?.name||'Комната '+(i+1)
 const pinPoint=a=>[a[1]*vplan().width/100,a[2]*vplan().height/100]
 function locate(a){
@@ -36,6 +36,7 @@ function locate(a){
 }
 function problems(){
  const errors=[]
+ if(roomList.some(r=>!Number.isFinite(r.area)))errors.push('Не удалось вычислить площадь. Проверьте соединения стен.')
  if(!vplan().scaled)errors.push('Масштаб не задан. Все размеры условные.')
  s.items.forEach((a,i)=>{
   const m=a[4],o=openingBy(m?.hole),w=wallBy(o?.wid||m?.wid)
@@ -71,7 +72,7 @@ function wallDimensions(w){
    const length=mm(b-a),center=(a+b)/2
    const short=b-a<650
    const labelY=short?y+side*180:y
-   html+='<g data-length="'+length+'" data-side="'+side+'">'+segment([a,y],[b,y],style)
+   html+='<g data-start="'+a+'" data-end="'+b+'" data-length="'+length+'" data-side="'+side+'">'+segment([a,y],[b,y],style)
    for(const d of [a,b])html+=segment([d,edge],[d,y+side*64],style)
    html+='<g transform="translate('+center+' '+labelY+') rotate('+(flip?180:0)+')">'+note([0,54],length,ink,170)+'</g></g>'
   }
@@ -94,7 +95,7 @@ function drawVector(){
  svg.setAttribute('viewBox','0 0 '+v.width+' '+v.height)
  $('plan').style.aspectRatio=v.width+'/'+v.height
  $('base').style.opacity=v.opacity/100
- roomList=rooms(v.walls)
+ roomList=usableRooms(v.walls)
  let html=roomList.map((r,i)=>'<g data-room="'+i+'"><polygon points="'+r.points.join(' ')+'" fill="#8873d5" opacity=".035"/>'+note(r.center,roomName(r,i))+note([r.center[0],r.center[1]+220],units(r.area)+' м²','#79798f',155)+'</g>').join('')
  for(const w of v.walls){
   const l=lengthOf(w)
@@ -118,7 +119,12 @@ function drawVector(){
 }
 const instructions={wall:'Стена · укажите начало и конец',rect:'Комната · два противоположных угла',door:'Дверь · нажмите на стену',window:'Окно · нажмите на стену',cable:'Кабель · укажите начало и конец',dimension:'Размер · укажите две точки',calibrate:'Масштаб · отметьте отрезок известной длины'}
 function choose(next=''){
- if(next)closeDock()
+ if(next){
+  const key=({wall:'walls',door:'holes',window:'holes',dimension:'lines',calibrate:'base'})[next]
+  if(lockedLayers.has(key)||hiddenLayers.has(key))return notifyPlan('Сначала покажите и разблокируйте слой.')
+  closeDock()
+ }
+ guide='';typedLength='';aim=null
  origin=null;tool=next
  stage.classList.toggle('drawing',!!next)
  $('objectTip').hidden=true
@@ -135,7 +141,9 @@ function choose(next=''){
 function coords(e,snap=true){
  const v=vplan(),r=$('plan').getBoundingClientRect(),k=v.width/r.width
  const p=[mm((e.clientX-r.left)*k),mm((e.clientY-r.top)*k)]
+ guide=''
  if(!snap||e.altKey||tool==='calibrate')return p
+ if(tool==='wall')return snapPlan(p,10*k,origin)
  const radius=10*k
  const points=v.walls.flatMap(w=>[w.a,w.b]).concat(v.lines.flatMap(w=>[w.a,w.b]))
  if(tool==='cable'||tool==='dimension')points.push(...s.items.map(locate))
@@ -148,16 +156,17 @@ function coords(e,snap=true){
 }
 const nearest=p=>vplan().walls.map(w=>projection(w,p)).sort((a,b)=>a.gap-b.gap)[0]
 function preview(p){
+ aim=p
  if(!origin)return
  const w={a:origin,b:p}
- $('trace').innerHTML=(tool==='rect'?'<rect x="'+Math.min(p[0],origin[0])+'" y="'+Math.min(p[1],origin[1])+'" width="'+Math.abs(p[0]-origin[0])+'" height="'+Math.abs(p[1]-origin[1])+'" fill="#7455ec22" stroke="#7455ec" stroke-width="40"/>':(tool==='wall'?wallShape(wall(vplan().next,origin,p),'#7455ec'):segment(origin,p,'stroke="#7455ec" stroke-width="45"'))+measure(w,160))+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="72" fill="#7455ec"/>'
+ $('trace').innerHTML=guide+(tool==='rect'?'<rect x="'+Math.min(p[0],origin[0])+'" y="'+Math.min(p[1],origin[1])+'" width="'+Math.abs(p[0]-origin[0])+'" height="'+Math.abs(p[1]-origin[1])+'" fill="#7455ec22" stroke="#7455ec" stroke-width="40"/>':(tool==='wall'?wallShape(wall(vplan().next,origin,p,vplan().lastThickness),'#7455ec'):segment(origin,p,'stroke="#7455ec" stroke-width="45"'))+measure(w,160))+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="72" fill="#7455ec"/>'
 }
 function addWall(a,b){
  const v=vplan()
- if(!v.walls.some(w=>[w.a,w.b].every(p=>distance(p,a)<1||distance(p,b)<1)))v.walls.push(wall(v.next++,a,b))
+ if(!v.walls.some(w=>[w.a,w.b].every(p=>distance(p,a)<1||distance(p,b)<1)))v.walls.push(wall(v.next++,a,b,v.lastThickness))
 }
-function pointClick(e){
- const v=vplan(),p=coords(e)
+function pointClick(e,exact){
+ const v=vplan(),p=exact||coords(e)
  if(p[0]<0||p[1]<0||p[0]>v.width||p[1]>v.height)return
  if(['door','window'].includes(tool)){
   const h=candidate(p)
@@ -165,7 +174,7 @@ function pointClick(e){
   if(h)holeForm(h,true)
   return
  }
- if(!origin){origin=p;$('hintText').textContent=tool==='calibrate'?'Укажите вторую точку':'Укажите следующую точку';preview(p);return}
+ if(!origin){origin=p;$('hintText').textContent=tool==='calibrate'?'Укажите вторую точку':tool==='wall'?'Укажите направление и введите длину в см':'Укажите следующую точку';preview(p);return}
  const a=origin,l=distance(a,p)
  if(l<1)return
  if(tool==='calibrate')return calibrate(l)
@@ -186,6 +195,12 @@ function pointClick(e){
   }
  }
  if(tool==='rect'&&a.some((val,i)=>val===p[i]))return
+ if(tool==='wall'){
+  const candidate=wall(v.next,a,p,v.lastThickness)
+  const error=wallError([...v.walls,candidate],[candidate])
+  if(error)return notifyPlan(error)
+  typedLength='';guide='';$('hintText').textContent='Укажите направление и введите длину в см'
+ }
  const end=tool==='wall'&&v.walls.some(w=>projection(w,p).gap<1)
  commit(()=>{
   if(tool==='wall')addWall(a,p)
@@ -235,19 +250,6 @@ function calibrate(l){
   }
  })
 }
-function moveWall(w,a,b){
- const v=vplan(),old=[w.a,w.b],original={a:w.a,b:w.b}
- for(const other of v.walls){
-  for(const key of ['a','b']){
-   const idx=old.findIndex(p=>distance(p,other[key])<.01)
-   if(idx>=0)other[key]=[a,b][idx].slice()
-   else {
-    const hit=projection(original,other[key])
-    if(hit.gap<.01&&hit.d<=distance(a,b))other[key]=at({a,b},hit.d)
-   }
-  }
- }
-}
 function detach(check){
  for(const a of s.items)if(a[4]&&check(a[4])){
   const p=locate(a)
@@ -296,15 +298,13 @@ function wallForm(w){
   const angle=(num('angle')===mm(rotation(w))?rotation(w):num('angle'))*Math.PI/180
   const len=readCm('len')===mm(lengthOf(w))?lengthOf(w):readCm('len')
   const b=[a[0]+len*Math.cos(angle),a[1]+len*Math.sin(angle)].map(n=>Math.round(n*1000)/1000)
-  if([a,b].some(p=>!inside(p)))return 'Стена выходит за пределы плана.'
-  return ()=>{
-   moveWall(w,a,b)
-   Object.assign(w,{t:readCm('thick'),h:num('high'),material:$('material').value,type:$('nature').value})
-  }
+  const result=wallChange(w,a,b,{t:readCm('thick'),h:num('high'),material:$('material').value,type:$('nature').value})
+  return result.error||result.apply
  },()=>{
   detach(m=>m.wid===w.id||openingBy(m.hole)?.wid===w.id)
   v.holes=v.holes.filter(o=>o.wid!==w.id);v.walls=v.walls.filter(o=>o!==w)
  })
+ if(lockedLayers.has('holes')&&openings(w).length)$('removeObject').disabled=true
  setupShift()
 }
 function openingShape(w,h,ink){
@@ -314,9 +314,7 @@ function openingShape(w,h,ink){
  const glass='<rect class="glass" y="'+(-t*.38)+'" width="'+u+'" height="'+t*.76+'" fill="#cbeaff" stroke="'+(ink||'#598bab')+'" stroke-width="22"/>'
  return '<g data-hole="'+h.id+'" transform="translate('+at(w,h.d-u/2)+') rotate('+rotation(w)+')"><rect y="'+(-t/2-1)+'" width="'+u+'" height="'+(t+2)+'" fill="'+(ink?'#f2efff':'white')+'" stroke="'+(ink||'none')+'" stroke-width="28"/>'+(door?leaf:glass)+'<path d="M0 0H'+u+'" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke"/></g>'
 }
-function fitsOpening(w,h){
- return h.d>=h.size/2&&h.d+h.size/2<=lengthOf(w)+.001&&h.h+h.sill<=w.h&&!openings(w).some(o=>o.id!==h.id&&Math.abs(o.d-h.d)<(h.size+o.size)/2)
-}
+function fitsOpening(w,h){return allowedHole(w,h)}
 function candidate(p){
  const near=nearest(p)
  if(!near||near.gap>vplan().width/$('plan').clientWidth*24)return
@@ -327,7 +325,8 @@ function showOpening(h){
  if(!h){$('trace').innerHTML='';return}
  const w=wallBy(h.wid),color=fitsOpening(w,h)?'#6744ef':'#ce3046'
  const k=vplan().width/$('plan').clientWidth
- const gaps=[h.d-h.size/2,lengthOf(w)-h.d-h.size/2].map(mm)
+ const [left,right]=openingBounds(w,h)
+ const gaps=[h.d-h.size/2-left,right-h.d-h.size/2].map(mm)
  $('trace').innerHTML='<g opacity=".42">'+wallShape(w,color)+'</g>'+openingShape(w,h,color)+note(at(w,h.d,(h.reverse?1:-1)*(w.t/2+14*k)),gaps[0]+'  |  '+h.size+'  |  '+gaps[1]+' мм',color,13*k)
 }
 function grabOpening(e,h){
@@ -353,7 +352,7 @@ function grabOpening(e,h){
  }
  document.onpointerup=()=>{
   clear()
-  if(!draft)return holeForm(h)
+  if(!draft)return page===0?selectPlan('hole',h.id):holeForm(h)
   if(fitsOpening(w,draft)&&draft.d!==h.d)commit(()=>h.d=draft.d)
  }
 }
@@ -371,7 +370,8 @@ function holeForm(h,newHole=false){
   const y=door?(draft.reverse?92:32):62
   const line={a:[0,y],b:[360,y],t:12}
   $('openingView').innerHTML=segment(line.a,line.b,'stroke="#515c70" stroke-width="12"')+'<g transform="translate('+x+' '+y+') scale(.06)">'+openingShape({a:[-1000,0],b:[1000,0],t:200},{...draft,d:1000,size:width/.06},color)+'</g>'
-  $('gaps').textContent='От начала '+cmText(draft.d-draft.size/2)+' · До конца '+cmText(lengthOf(w)-draft.d-draft.size/2)
+  const [left,right]=openingBounds(w,draft)
+  $('gaps').textContent='До края ← '+cmText(draft.d-draft.size/2-left)+' · '+cmText(right-draft.d-draft.size/2)+' →'
   $('errorText').textContent=ok?'':'Проверьте границы стены и соседние проёмы.'
  }
  form(h.kind+' · стена №'+w.id,controls,()=>{
@@ -395,7 +395,7 @@ function editVector(target){
  if(d.hole)return holeForm(openingBy(+d.hole))
  if(d.room!=null){
   const r=roomList[d.room],meta=v.names[r.id]
-  return form('Помещение · '+units(r.area)+' м² по осям',word('roomName','Название',roomName(r,+d.room))+word('purpose','Назначение',meta?.purpose||'')+field('ceiling','Высота потолка',meta?.height||2700,1),()=>()=>v.names[r.id]={name:$('roomName').value,purpose:$('purpose').value,height:num('ceiling')},null,true)
+  return form('Помещение · '+units(r.area)+' м² внутри',word('roomName','Название',roomName(r,+d.room))+word('purpose','Назначение',meta?.purpose||'')+field('ceiling','Высота потолка',meta?.height||2700,1),()=>()=>v.names[r.id]={name:$('roomName').value,purpose:$('purpose').value,height:num('ceiling')},null,true)
  }
  const line=v.lines[d.line]
  form(line.kind+' · '+mm(lengthOf(line))+' мм',word('circuit','Обозначение',line.name)+field('ax','X₁',line.a[0])+field('ay','Y₁',line.a[1])+field('bx','X₂',line.b[0])+field('by','Y₂',line.b[1]),()=>()=>{
@@ -410,23 +410,30 @@ function grabWall(e,w){
  function clear(){
   document.onpointermove=document.onpointerup=document.onpointercancel=null
   $('trace').innerHTML=''
+  document.removeEventListener('keydown',cancel)
  }
+ function cancel(ev){if(ev.key==='Escape')clear()}
+ document.addEventListener('keydown',cancel)
  document.onpointercancel=clear
  document.onpointermove=m=>{
   if(Math.hypot(e.clientX-m.clientX,e.clientY-m.clientY)<4)return
   moved=true
   const p=coords(m,false),shift=delta(start,p)
-  const others=vplan().walls.filter(o=>o!==w)
-  const edge=others.map(o=>projection(o,p)).sort((a,b)=>a.gap-b.gap)[0]
-  const snap=!m.altKey&&(others.flatMap(o=>[o.a,o.b]).find(pt=>distance(pt,p)<radius)||(edge&&edge.gap<=Math.max(radius,edge.w.t/2)&&edge.point))
+  const snap=endpoint&&!m.altKey?snapPlan(p,radius,endpoint==='a'?w.b:w.a,w):null
+  if(!endpoint&&!m.altKey){
+   if(Math.abs(w.a[0]-w.b[0])<.01)shift[1]=0
+   if(Math.abs(w.a[1]-w.b[1])<.01)shift[0]=0
+  }
   a=endpoint?(endpoint==='a'?snap||p:w.a):w.a.map((n,i)=>n+shift[i])
   b=endpoint?(endpoint==='b'?snap||p:w.b):w.b.map((n,i)=>n+shift[i])
-  $('trace').innerHTML=wallShape({...w,a,b},'#7553e6')+measure({a,b},220)
+  $('trace').innerHTML=guide+wallShape({...w,a,b},wallChange(w,a,b).error?'#d52f54':'#7553e6')+measure({a,b},220)
  }
  document.onpointerup=()=>{
   clear()
-  if(!moved)return wallForm(w)
-  if(inside(a)&&inside(b)&&distance(a,b)>1)commit(()=>moveWall(w,a,b))
+  if(!moved)return page===0?selectPlan('wall',w.id):wallForm(w)
+  const result=wallChange(w,a,b)
+  if(result.error)return notifyPlan(result.error)
+  commit(result.apply)
  }
 }
 function attachment(t,p,old){
@@ -487,7 +494,7 @@ function report(){
  const table=(head,rows)=>'<table><thead><tr>'+head.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(t=>'<td>'+esc(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
  const extraDims=$('vectors').querySelector('[data-runs]')?'':v.walls.map(wallDimensions).join('')
  const plan=()=>'<svg viewBox="0 0 '+v.width+' '+v.height+'">'+$('vectors').innerHTML+extraDims+v.walls.map(w=>(dimensions?'':note(at(w,lengthOf(w)*.3,180),'№'+w.id,'#323654',160))+note(w.a,'•','#6537c7',220)).join('')+s.items.map((a,i)=>note(locate(a),i+1,'#623ed7',220)).join('')+'</svg>'
- let html='<div class=report><h2>Монтажное задание</h2><p>Эскиз. Размеры в мм. Длины участков измерены между гранями примыкающих стен. Общие длины стен и площади комнат рассчитаны по осям. Начало координат в левом верхнем углу, Y направлена вниз. Проверьте замеры на месте. Электромонтаж согласуйте с электриком.</p>'
+ let html='<div class=report><h2>Монтажное задание</h2><p>Эскиз. Размеры в мм. Длины участков измерены между гранями примыкающих стен. Длины стен даны по осям, площади комнат — по внутренним граням. Начало координат в левом верхнем углу, Y направлена вниз. Проверьте замеры на месте. Электромонтаж согласуйте с электриком.</p>'
  html+=problems().map(t=>'<p style="color:#bb491d">'+esc(t)+'</p>').join('')
  html+='<h3>План оборудования и электрики</h3>'+plan()
  html+=table(['№','Модель','Монтаж','От пола','Поворот','Примечание'],s.items.map((a,i)=>{
@@ -496,7 +503,7 @@ function report(){
  }))
  const lines=v.lines.filter(l=>l.kind==='Кабель')
  if(lines.length)html+='<h3>Кабельные трассы</h3>'+table(['Линия','Начало X, Y','Конец X, Y','Длина'],lines.map(l=>[l.name,l.a.map(mm).join(', '),l.b.map(mm).join(', '),mm(lengthOf(l))]))+'<p>По плану '+units(lines.reduce((t,l)=>t+lengthOf(l),0)/1000)+' м без подъёмов, спусков и запаса.</p>'
- html+='<h3>Помещения</h3>'+table(['Название','Площадь по осям, м²','Высота'],roomList.map((r,i)=>[roomName(r,i),units(r.area),v.names[r.id]?.height||2700]))
+ html+='<h3>Помещения</h3>'+table(['Название','Чистая площадь, м²','Высота'],roomList.map((r,i)=>[roomName(r,i),units(r.area),v.names[r.id]?.height||2700]))
  html+='<h3>Стены и проёмы</h3>'+table(['№','Начало → конец','Длина × толщина × высота','Тип и материал'],v.walls.map(w=>[w.id,w.a.map(mm).join(', ')+' → '+w.b.map(mm).join(', '),[mm(lengthOf(w)),w.t,w.h].join(' × '),w.type+' · '+w.material]))
  html+='<h3>Участки стен по граням</h3>'+table(['Стена','Сторона','Длины участков по порядку, мм'],v.walls.flatMap(w=>wallRuns(w,v.walls).map(({side,spans})=>[w.id,side===1?'Правая':'Левая',spans.map(([a,b])=>mm(b-a)).join(' · ')])))
  if(v.holes.length)html+=table(['Проём','Стена','До центра','Ширина × высота','От пола'],v.holes.map(o=>[o.kind+' '+o.id,o.wid,o.d,o.size+' × '+o.h,o.sill]))
@@ -545,6 +552,7 @@ function checkProject(data){
  const n=a=>Number.isFinite(a)&&Math.abs(a)<1e8
  const pt=p=>Array.isArray(p)&&p.length===2&&p.every(n)
  check(typeof data.name==='string'&&typeof data.img==='string'&&([demo.img,blank].includes(data.img)||/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(data.img)))
+ check(v.lastThickness===undefined||n(v.lastThickness)&&v.lastThickness>=1&&v.lastThickness<=2000)
  check(n(v.width)&&n(v.height)&&v.width>0&&v.height>0&&n(v.next)&&n(v.opacity)&&v.names&&Array.isArray(v.walls)&&v.walls.length<=500&&Array.isArray(v.lines)&&v.lines.length<=3000&&Array.isArray(v.holes)&&v.holes.length<=1000&&Array.isArray(data.items)&&data.items.length<=2000)
  for(const w of [...v.walls,...v.lines])check(pt(w.a)&&pt(w.b))
  for(const w of v.walls)check(n(w.id)&&n(w.t)&&n(w.h)&&lengthOf(w)>0)
@@ -560,7 +568,7 @@ function setupDrawing(){
  stage.addEventListener('pointerdown',()=>tip.hidden=true)
  stage.addEventListener('pointermove',e=>{
   tip.hidden=true
-  if(page!==0||tool||e.buttons||e.pointerType==='touch'||$('modal').open)return
+  if(page!==0||tool||e.buttons||e.pointerType==='touch'||$('modal').matches(':modal'))return
   const d=e.target.closest('[data-hole],[data-wall],[data-room],[data-line]')?.dataset
   if(!d)return
   if(d.hole){
@@ -618,11 +626,11 @@ function setupDrawing(){
  $('files').onclick=projectMenu
  $('warnings').onclick=()=>popup('Проверка плана',problems().map(t=>'<p>'+esc(t)+'</p>').join(''))
  $('rooms').onclick=()=>{
-  popup('Помещения',roomList.map((r,i)=>'<button class=wide data-r="'+i+'">'+esc(roomName(r,i))+' · '+units(r.area)+' м²</button>').join('')+'<p>Площадь по осям стен. Замкните контур, чтобы добавить помещение.</p>')
+  popup('Помещения',roomList.map((r,i)=>'<button class=wide data-r="'+i+'">'+esc(roomName(r,i))+' · '+units(r.area)+' м²</button>').join('')+'<p>Площадь по внутренним граням стен. Замкните контур, чтобы добавить помещение.</p>')
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>editVector(document.querySelector('[data-room="'+b.dataset.r+'"]')))
  }
  $('sheet').onclick=underlayDialog
- $('dims').onclick=()=>{dimensions=!dimensions;$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions);drawLinks()}
+ $('dims').onclick=()=>{dimensions=!dimensions;if(dimensions){hiddenLayers.delete('lines');applyLayers();if($('layers'))$('layers').querySelector('[data-show=lines]').checked=true}$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions);drawLinks();selectionUI()}
  stage.addEventListener('pointermove',e=>{
   if($('modal').open)return
   if(origin)preview(coords(e))
@@ -636,6 +644,7 @@ function setupShortcuts(){
  const tools={KeyW:'wall',KeyD:'door',KeyO:'window',KeyL:'dimension',KeyC:'calibrate'}
  const commands={Equal:'plus',NumpadAdd:'plus',Minus:'minus',NumpadSubtract:'minus',Digit0:'fit',Numpad0:'fit',KeyM:'dims',Slash:'keys',F1:'keys'}
  const help=[
+  ['На плане',['Число + Enter','Длина стены в см по направлению курсора'],['Ctrl + D','Дублировать'],['Ctrl + C / V','Копировать / вставить'],['Стрелки','Сдвинуть выбранный объект']],
   ['Планировка',['V','Редактирование'],['W','Стена'],['D','Дверь'],['O','Окно'],['L','Размерная линия'],['C','Калибровка'],['Alt','Удерживайте для отключения привязки'],['Esc','Выйти из инструмента']],
   ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на шаг (1 см)'],['← →','Сдвинуть проём вдоль стены на шаг'],['Shift + стрелка','Сдвиг на 10 шагов'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить с подтверждением'],['Enter / Esc','Применить / закрыть']],
   ['Холст и проект',['+ / −','Масштаб'],['0','Вписать план'],['M','Показать или скрыть размеры'],['Ctrl + Z','Отменить'],['Ctrl + Shift + Z / Ctrl + Y','Повторить'],['Ctrl + S','Скачать проект JSON'],['? / F1','Быстрые клавиши']]

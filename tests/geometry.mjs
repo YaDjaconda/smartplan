@@ -40,3 +40,15 @@ assert.deepEqual(cutLengths([{...tee,a:[0,0],b:[0,1000]},tee]),[[1880,3940]])
  assert.equal(outline(branch)[0][1][1],-105)
  assert.equal(outline(branch)[1][0][1],105)
 }
+
+{
+ const tools=vm.runInNewContext(readFileSync(new URL('../polygon.js',import.meta.url),'utf8')+';'+readFileSync(new URL('../geometry.js',import.meta.url),'utf8')+';({usableRooms,parallelOverlap,freeRuns})')
+ const pts=[[0,0],[4000,0],[4000,3000],[0,3000]]
+ const box=pts.map((a,id)=>({a,b:pts[(id+1)%4],id,t:200}))
+ assert.equal(tools.usableRooms(box)[0].area,10.64)
+ const partition={id:4,a:[2000,0],b:[2000,3000],t:100}
+ box.push(partition)
+ assert.equal(tools.usableRooms(box).reduce((sum,r)=>sum+r.area,0),10.36)
+ assert.equal(tools.parallelOverlap(box[0],{a:[20,40],b:[2000,40],t:100}),true)
+ assert.deepEqual(Array.from(tools.freeRuns(box[0],box,[{wid:0,id:8,d:700,size:800}]),a=>[...a]),[[100,300],[1100,1950],[2050,3900]])
+}

@@ -60,6 +60,7 @@ function saveDevice(i){
  if(s.wires.length&&layer==='none')layer='physical'
 }
 function closeDock(){
+ clearPick()
  if($('dock').contains($('modal'))){$('modal').close();document.body.append($('modal'))}
 }
 function expandInspector(){document.querySelector('main').classList.remove('compact');$('collapse').title='Свернуть свойства'}
@@ -83,7 +84,7 @@ function setupStudio(){
  }
  $('modal').addEventListener('close',()=>{if(!$('modal').open)closeDock()})
  $('steps').insertAdjacentHTML('beforeend',selectBox('layer','Связи',[['none','Скрыты'],['physical','Физические'],['logical','Логические'],['both','Все']],layer))
- $('layer').onchange=()=>{layer=$('layer').value;drawLinks()}
+ $('layer').onchange=()=>{layer=$('layer').value;drawLinks();applyLayers()}
  new ResizeObserver(()=>layout()).observe(stage)
 }
 function go(next){
@@ -97,6 +98,7 @@ function go(next){
 function studio(){
  clearInterval(simulation)
  document.body.dataset.page=page
+ applyLayers()
  for(const b of document.querySelectorAll('#steps button'))b.setAttribute('aria-pressed',String(+b.dataset.page===page))
  $('layer').value=layer
  $('products').hidden=page!==1
@@ -109,17 +111,18 @@ function studio(){
    const b=document.querySelector('[data-tool="'+t+'"]')
    return '<button class="wide toolCopy '+(tool===t?'chosen':'')+'" data-use="'+t+'">'+b.innerHTML+b.title+'</button>'
   }).join('')
+  layerPanel()
   $('editObjects').classList.toggle('chosen',!tool)
   $('editObjects').onclick=()=>mode(false)
   $('loadBase').onclick=()=>$('sheet').click()
   $('startBlank').onclick=()=>{projectMenu();$('newSheet').click()}
   for(const btn of document.querySelectorAll('[data-use]'))btn.onclick=()=>document.querySelector('[data-tool="'+btn.dataset.use+'"]').click()
   $('context').innerHTML='<h2>Помещения</h2>'+roomList.map((r,i)=>'<button class=wide data-space="'+i+'">'+esc(roomTitle(i))+' · '+units(r.area)+' м²</button>').join('')+'<p class=muted>Выберите стену, проём или комнату на плане для настройки.</p>'
-  for(const b of document.querySelectorAll('[data-space]'))b.onclick=()=>editVector(document.querySelector('#vectors [data-room="'+b.dataset.space+'"]'))
+  for(const b of document.querySelectorAll('[data-space]'))b.onclick=()=>selectPlan('room',+b.dataset.space)
  }
  if(page===2)automation()
  if(page===3)documentsPanel()
- drawLinks()
+ applyLayers();drawLinks()
 }
 function drawLinks(){
  const v=vplan(),pins=[...$('pins').children],r=page===2?rules()[ruleIndex]:null
@@ -240,7 +243,7 @@ function tables(){
  const counts=new Map()
  for(const a of s.items)if(!a[3])counts.set(a[0],(counts.get(a[0])||0)+1)
  return [
- ['Помещения',['Название','Назначение','Площадь по осям, м²','Потолок, мм'],roomList.map((r,i)=>[roomTitle(i),vplan().names[r.id]?.purpose||'',+r.area.toFixed(2),vplan().names[r.id]?.height||2700])],
+ ['Помещения',['Название','Назначение','Чистая площадь, м²','Потолок, мм'],roomList.map((r,i)=>[roomTitle(i),vplan().names[r.id]?.purpose||'',Number.isFinite(r.area)?+r.area.toFixed(2):'—',vplan().names[r.id]?.height||2700])],
  ['Оборудование',['№','Название','Модель','Помещение','Высота, мм','Комментарий'],s.items.map((a,i)=>[i+1,deviceName(i),types[a[0]][0],roomTitle(roomOf(i)),a[4]?.height??'—',a[4]?.comment||''])],
  ['Физические связи',['Объект','Соединён с'],wires().map(w=>w.map(caption))],
  ['Сценарии',['Название','Если','Условие','Тогда'],rules().map(r=>[r.name,caption(r.source)+' · '+r.event,(r.guard!=null?caption(r.guard)+' · ':'')+r.condition,r.actions.map(actionText).join(' → ')])],

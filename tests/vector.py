@@ -22,7 +22,7 @@ with sync_playwright() as w:
   r=p.locator('#plan').bounding_box();p.mouse.click(r['x']+x*r['width'],r['y']+y*r['height'])
  def tool(t):p.click('[data-tool="'+t+'"]')
  tool('wall');click(.1,.1);click(.9,.1);click(.9,.9);click(.1,.9);click(.1,.1)
- assert '69,12' in p.inner_text('#rooms')
+ assert '67,12' in p.inner_text('#rooms')
  tool('wall');click(.5,.1);click(.5,.9)
  assert p.locator('[data-room]').count()==2
  p.click('#dims')

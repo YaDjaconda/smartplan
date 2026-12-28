@@ -51,7 +51,7 @@ function login(email){
   }
  }
  if(!email){
-  $('account').insertAdjacentHTML('beforeend','<button id=preview class=wide>Демоплан без сохранения</button>')
+  $('account').insertAdjacentHTML('beforeend','<button id=preview class=wide>Локальный черновик</button>')
   $('preview').onclick=()=>location.replace(location.pathname+location.search)
  }
  $('authForm').onsubmit=async e=>{
