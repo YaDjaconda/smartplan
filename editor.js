@@ -427,11 +427,7 @@ function setupDrawing(){
   popup('Помещения',roomList.map((r,i)=>'<button class=wide data-r="'+i+'">'+esc(roomName(r,i))+' · '+units(r.area)+' м²</button>').join('')+'<p>Площадь по осям стен. Замкните контур, чтобы добавить помещение.</p>')
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>editVector(document.querySelector('[data-room="'+b.dataset.r+'"]')))
  }
- $('sheet').onclick=()=>{
-  popup('Планировка','<button id=empty class=wide>Новый чистый план</button><button class=wide id=bg>Загрузить подложку</button><label>Видимость подложки<input type=range min=0 max=100 id=opacity value="'+vplan().opacity+'"></label><p>Задайте масштаб по известному размеру, затем обведите стены. Нажмите на стену для точной настройки. Alt отключает привязку, Esc завершает построение.</p>','Применить',()=>commit(()=>vplan().opacity=num('opacity')))
-  $('empty').onclick=()=>{projectMenu();$('newSheet').click()}
-  $('bg').onclick=()=>{$('modal').close();$('upload').click()}
- }
+ $('sheet').onclick=underlayDialog
  $('dims').onclick=()=>{dimensions=!dimensions;$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions)}
  stage.addEventListener('pointermove',e=>{if(origin)preview(coords(e))})
  document.addEventListener('keydown',e=>{
@@ -439,4 +435,58 @@ function setupDrawing(){
   if(e.key==='Escape'||e.key==='Enter'&&tool)mode(false)
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
  })
+}
+
+function underlayDialog(){
+ let pending=s.img
+ popup('Подложка',`
+  <div id="underlayBox"><img id="underlayPreview" alt="Подложка плана"></div>
+  <div class="row" id="underlayActions">
+   <button id="bg">${icon('upload')}<span id="bgLabel"></span></button>
+   <button id="removeBg">${icon('trash-2')}Удалить</button>
+  </div>
+  <input hidden type="file" id="bgFile" accept="image/png,image/jpeg">
+  <div id="bgError" role="alert"></div>
+  <div id="bgSettings">
+   <label for="opacity">Прозрачность <output id="alpha"></output></label>
+   <input id="opacity" type="range" min="0" max="100" value="${100-vplan().opacity}">
+  </div>`, 'Применить',()=>{
+    const opacity=100-num('opacity')
+    if(pending!==s.img||opacity!==vplan().opacity)commit(()=>{
+      s.img=pending
+      vplan().opacity=opacity
+    })
+  })
+ const file=$('bgFile'),preview=$('underlayPreview'),range=$('opacity')
+ function refresh(){
+  const empty=pending===blank
+  $('underlayBox').hidden=$('removeBg').hidden=$('bgSettings').hidden=empty
+  $('bgLabel').textContent=empty?'Загрузить подложку':'Заменить'
+  if(!empty)preview.src=pending===demo.img?'furniture.svg':pending
+  range.oninput()
+ }
+ range.oninput=()=>{
+  $('alpha').textContent=range.value+' %'
+  preview.style.opacity=(100-range.value)/100
+ }
+ $('removeBg').onclick=()=>{pending=blank;$('bgError').textContent='';refresh()}
+ $('bg').onclick=()=>file.click()
+ file.onchange=async()=>{
+  const f=file.files[0]
+  if(!f)return
+  file.value=''
+  const buttons=[$('bg'),$('removeBg'),$('ok')]
+  buttons.forEach(b=>b.disabled=true)
+  try{
+   const {image}=await readUnderlay(f)
+   if(!file.isConnected)return
+   pending=image
+   if(range.value==='100')range.value=0
+   $('bgError').textContent=''
+   refresh()
+  }catch{
+   if(file.isConnected)$('bgError').textContent='Не удалось открыть изображение PNG или JPG.'
+  }finally{buttons.forEach(b=>b.disabled=false)}
+ }
+ refresh()
 }

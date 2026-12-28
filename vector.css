@@ -63,3 +63,13 @@
  .controls .sep{display:none}
  .controls #scale{width:40px}
 }
+#base{object-fit:contain}
+#underlayBox{border:1px solid var(--b);border-radius:12px;background:#f7f8fb;padding:10px;margin-bottom:14px}
+#underlayPreview{display:block;width:100%;height:min(31vh,236px);object-fit:contain}
+#underlayActions button{flex:1;justify-content:center}
+#removeBg,#bgError{color:#bd3346}
+#bgError:not(:empty){margin-top:10px}
+#bgSettings{margin-top:20px}
+#bgSettings label{display:flex;justify-content:space-between;align-items:center}
+#alpha{color:var(--p);font-weight:700}
+#opacity{padding:0;margin:12px 0 0;accent-color:var(--p);cursor:pointer}

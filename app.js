@@ -76,13 +76,18 @@ $('modal').showModal()
 }
 $('edit').onclick=()=>{popup('Название проекта','<input maxlength=36 id=titleInput>','Сохранить',()=>commit(()=>s.name=$('titleInput').value.trim()||s.name));$('titleInput').value=s.name}
 $('upload').onclick=()=>$('file').click()
-$('file').onchange=async e=>{
-const f=e.target.files[0];if(!f)return;e.target.value=''
-try{
+async function readUnderlay(f){
 if(!['image/png','image/jpeg'].includes(f.type))throw Error()
 const a=await createImageBitmap(f),c=document.createElement('canvas'),k=Math.min(1,2000/Math.max(a.width,a.height))
 c.width=a.width*k;c.height=a.height*k;let ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(a,0,0,c.width,c.height)
-popup('Заменить план?','Стены и расстановка будут очищены. Действие можно отменить.','Загрузить',()=>commit(()=>{s.img=c.toDataURL('image/jpeg',.85);s.items=[];s.vector=drawing(12000,12000*c.height/c.width,false);choose('calibrate')}))
+a.close()
+return {image:c.toDataURL('image/jpeg',.85),ratio:c.height/c.width}
+}
+$('file').onchange=async e=>{
+const f=e.target.files[0];if(!f)return;e.target.value=''
+try{
+const {image,ratio}=await readUnderlay(f)
+popup('Заменить план?','Стены и расстановка будут очищены. Действие можно отменить.','Загрузить',()=>commit(()=>{s.img=image;s.items=[];s.vector=drawing(12000,12000*ratio,false);choose('calibrate')}))
 }catch{popup('Ошибка загрузки','Выберите изображение PNG или JPG.')}
 }
 let selectedOwned=false
