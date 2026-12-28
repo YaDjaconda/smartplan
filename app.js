@@ -20,7 +20,7 @@ function catalog(){
   if(!rows)return ''
   return '<details '+(searching||g===1?'open':'')+'><summary><i style="--c:'+color+'">'+icon(symbol)+'</i>'+title+'<div class=space></div><small>'+size+'</small>'+icon('chevron-down')+'</summary>'+rows+'</details>'
  }).join('')
- $('catalog').innerHTML='<small>'+(searching?'Найдено · '+found:'Выберите группу и нажмите на модель')+'</small>'+html
+ $('catalog').innerHTML=(searching?'<small>Найдено · '+found+'</small>':'')+html
 }
 $('catalog').onclick=e=>{
  const card=e.target.closest('.item')
@@ -251,3 +251,64 @@ async function openLogin(){
 }
 if(location.hash==='#login')openLogin()
 else openDemo()
+
+function setupCatalogPanel(){
+ const panel=$('sidebar'),main=panel.parentElement,handle=$('splitter'),button=$('fold')
+ const key='smartplan.catalogPanel'
+ let width,folded=false
+ try{
+  const prefs=JSON.parse(localStorage.getItem(key))
+  if(Number.isFinite(prefs?.width))width=prefs.width
+  folded=prefs?.folded===true
+ }catch{}
+ function save(){
+  try{localStorage.setItem(key,JSON.stringify({width,folded}))}catch{}
+ }
+ const min=230
+ const max=()=>Math.max(min,Math.min(540,main.clientWidth-main.lastElementChild.offsetWidth-320))
+ const clamp=n=>Math.round(Math.min(max(),Math.max(min,n)))
+ function resize(){
+  if(width)main.style.setProperty('--panel',clamp(width)+'px')
+  else main.style.removeProperty('--panel')
+  handle.setAttribute('aria-valuemin',min)
+  handle.setAttribute('aria-valuemax',max())
+  handle.setAttribute('aria-valuenow',folded?min:panel.offsetWidth)
+ }
+ function update(){
+  main.classList.toggle('folded',folded)
+  $('catalogBody').hidden=folded
+  button.title=folded?'Развернуть каталог':'Свернуть каталог'
+  button.setAttribute('aria-label',button.title)
+  button.setAttribute('aria-expanded',String(!folded))
+  resize()
+ }
+ button.onclick=()=>{folded=!folded;update();save()}
+ handle.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary)return
+  e.preventDefault()
+  handle.setPointerCapture(e.pointerId)
+  handle.classList.add('dragging')
+  const origin=e.clientX,start=panel.offsetWidth
+  handle.onpointermove=m=>{
+   if(m.pointerId!==e.pointerId)return
+   width=clamp(start+m.clientX-origin)
+   resize()
+  }
+ }
+ handle.onlostpointercapture=()=>{
+  handle.onpointermove=null
+  handle.classList.remove('dragging')
+  save()
+ }
+ handle.ondblclick=()=>{width=undefined;resize();save()}
+ handle.onkeydown=e=>{
+  const step=e.shiftKey?40:10
+  const sizes={ArrowLeft:panel.offsetWidth-step,ArrowRight:panel.offsetWidth+step,Home:min,End:max()}
+  if(!Object.hasOwn(sizes,e.key))return
+  e.preventDefault()
+  width=clamp(sizes[e.key]);resize();save()
+ }
+ update()
+ new ResizeObserver(resize).observe(main)
+}
+setupCatalogPanel()

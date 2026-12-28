@@ -49,8 +49,38 @@ dialog input[type=checkbox]{width:18px;height:18px;accent-color:var(--p)}
 .budgetToggle{color:var(--p);background:#f4f1ff;border:0;margin:10px 0}
 .budgetTotal{margin:15px 0 6px}
 #budget:not(:empty){margin:14px 0}
+#sidebar{position:relative;padding:0;display:flex;flex-direction:column;overflow:visible;min-height:0;--pad:clamp(12px,1.5vw,21px)}
+.catalogHead{justify-content:space-between;padding:18px var(--pad) 12px}
+.catalogHead h2{margin:0}
+#fold{color:#71778b}
+#fold:hover{color:var(--p)}
+#catalogBody{padding:0 var(--pad) 16px;overflow:auto;scrollbar-width:thin}
+#splitter{display:none}
+@media(min-width:821px){
+ main{--initial:clamp(270px,22vw,325px);--right:clamp(290px,23vw,350px);grid-template-columns:var(--panel,var(--initial)) minmax(0,1fr) var(--right)}
+ main.folded{--panel:54px!important}
+ .folded .catalogHead{justify-content:center;padding-inline:0}
+ .folded .catalogHead h2{display:none}
+ .folded #fold svg{transform:scaleX(-1)}
+ #splitter{display:grid;place-items:center;position:absolute;inset:0 -6px 0 auto;width:11px;z-index:5;cursor:col-resize;touch-action:none}
+ #splitter:before{content:'';width:4px;height:42px;background:#cdd0dd;border-radius:6px}
+ #splitter:is(:hover,:focus-visible,.dragging):before{background:var(--p);height:68px}
+ .folded #splitter{display:none}
+ main:has(.dragging){user-select:none;cursor:col-resize}
+}
+@media(min-width:821px) and (max-width:1050px){main{--initial:238px;--right:260px}}
+@media(max-width:820px){
+ #catalogBody{overflow:visible}
+ .folded #fold svg{transform:rotate(180deg)}
+ .catalogHead{padding:10px 12px}
+}
 </style><body class=lock><div id=account><strong>SmartPlan</strong><p id=loading>Открываем план…</p><a href="?reload=editor2">Обновить страницу</a></div><header><div class=logo data-icon=house-wifi></div><strong>SmartPlan</strong><div class="sep head"></div><button id=projects>Мои схемы</button><button class=plain id=edit><span id=nameBox></span><span data-icon=pencil></span></button><div class=space></div><small class=row id=saved></small><div class="sep head"></div><button id=upload data-icon=upload>Загрузить план</button><input type=file accept="image/png,image/jpeg" hidden id=file><button class=primary id=pdf data-icon=file-down>Экспорт PDF</button></header>
-<main><aside><h2>Устройства Яндекса</h2><div class="row search" data-icon=search><input id=query placeholder="Поиск устройств"></div><div id=catalog></div></aside>
+<main><aside id="sidebar" aria-label="Каталог">
+<div class="row catalogHead"><h2>Каталог</h2>
+<button id="fold" class="plain" aria-controls="catalogBody" aria-expanded="true" aria-label="Свернуть каталог" title="Свернуть каталог">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M9 3v18M16.5 9l-3 3 3 3"/></svg></button></div>
+<div id="catalogBody"><div class="row search" data-icon=search><input id=query placeholder="Поиск устройств"></div><div id=catalog></div></div>
+<div id="splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Ширина каталога" aria-controls="sidebar" title="Потяните для изменения ширины"></div></aside>
 <section id=stage><div class=bar><button id=pointer title="Выбор" class=active data-icon=mouse-pointer-2></button><button id=hand title="Перемещение плана" data-icon=hand></button><div class=sep></div><button id=undo title="Отменить" data-icon=undo-2></button><button id=redo title="Повторить" data-icon=redo-2></button><div class=sep></div><button id=clearAll title="Очистить план" data-icon=trash-2></button></div>
 <div id=plan><img id=base><div id=pins></div></div>
 <div class="bar bottom"><button id=minus data-icon=minus title="Уменьшить"></button><span id=scale></span><button id=plus data-icon=plus title="Увеличить"></button><div class=sep></div><button id=fit data-icon=maximize title="Вписать план"></button></div></section>
@@ -63,4 +93,4 @@ setTimeout(()=>{
 </script>
 <script src="icons.js?v=editor2"></script>
 <script src="catalog.js?v=editor2"></script>
-<script src="app.js?v=editor2"></script></html>
+<script src="app.js?v=panel3"></script></html>
