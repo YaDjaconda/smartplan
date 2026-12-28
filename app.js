@@ -11,7 +11,7 @@ const types=[
 ['Шлюзы','router','#577084',6000,'Координатор'],
 ['Реле','cpu','#249fb8',2990,'Одноканальное реле']]
 const demo={name:'Моя квартира',eco:0,img:'plan.svg',items:[[0,18,22],[2,37,15],[1,30,43],[5,26,6],[0,67,21],[5,78,6],[6,90,31],[4,57,41],[7,87,48],[4,44,61],[1,51,85],[3,9,86],[0,17,72],[3,92,78],[0,72,69],[6,62,91]]}
-let s=JSON.parse(localStorage.getItem('smartplan1')||'null')||structuredClone(demo),back=[],forward=[],z=1,x=0,y=0,pan=false,tab=false,selected=null
+let s=structuredClone(demo),back=[],forward=[],z=1,x=0,y=0,pan=false,tab=false,selected=null
 const badge=t=>'<i style="--c:'+types[t][2]+'">'+icon(types[t][1])+'</i>'
 function catalog(){
 $('catalog').innerHTML=types.map(([name,,,price,model],t)=>(name+' '+model).toLowerCase().includes($('query').value.toLowerCase())?'<div class=item data-t="'+t+'" title="'+model+' · '+money(price)+'">'+badge(t)+name+'<div class=space></div>'+icon('grip-vertical')+'</div>':'').join('')||'Ничего не найдено'
@@ -40,7 +40,7 @@ $('hand').onclick=()=>mode(true);$('pointer').onclick=()=>mode(false)
 const labels=[['Спальня',22,35],['Гостиная',72,39],['Прихожая',44,72],['Ванная',17,81],['Кухня',74,82]]
 const pos=(a,b)=>'left:'+a+'%;top:'+b+'%;'
 function render(){
-try{localStorage.setItem('smartplan1',JSON.stringify(s));$('saved').innerHTML=icon('cloud-check')+'Сохранено локально'}catch{$('saved').textContent='Не сохранено'}
+if(active) scheduleSave()
 $('nameBox').textContent=s.name;$('eco').selectedIndex=s.eco
 $('undo').disabled=!back.length;$('redo').disabled=!forward.length
 if($('base').getAttribute('src')!==s.img){$('base').src=s.img;$('fit').click()}
@@ -129,4 +129,4 @@ $('print').firstChild.textContent='SmartPlan · '+s.name
 window.onafterprint=()=>document.getElementById('print').replaceChildren();window.print()
 }
 }
-render()
+startAccount()

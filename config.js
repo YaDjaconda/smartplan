@@ -1,0 +1,1 @@
+const smartplanConfig = {url:'',publishableKey:''}
