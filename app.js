@@ -75,7 +75,6 @@ if(ok)$('ok').onclick=()=>{if(fn()!==false)$('modal').close()}
 $('modal').showModal()
 }
 $('edit').onclick=()=>{popup('Название проекта','<input maxlength=36 id=titleInput>','Сохранить',()=>commit(()=>s.name=$('titleInput').value.trim()||s.name));$('titleInput').value=s.name}
-$('clearAll').onclick=()=>popup('Убрать все устройства?','Изображение плана останется.','Очистить',()=>commit(()=>s.items=[]))
 $('upload').onclick=()=>$('file').click()
 $('file').onchange=async e=>{
 const f=e.target.files[0];if(!f)return;e.target.value=''
