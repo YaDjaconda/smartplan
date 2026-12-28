@@ -15,9 +15,40 @@ async function startAccount(){
  if(user)return library()
  login()
 }
+function mailError(err){
+ if(err.status===429)return 'Лимит отправки исчерпан. Попробуйте позже.'
+ if(err.code==='email_address_not_authorized')return 'Почтовый сервис пока отправляет коды только участникам команды SmartPlan.'
+ return 'Не удалось запросить код. Проверьте адрес и повторите позже.'
+}
+let cooldown
 function login(email){
+ clearInterval(cooldown)
  screen('Вход по почте','<form id=authForm>'+(email?'<p>Введите код из письма. Проверьте папку «Спам», если письмо не пришло.</p><input required id=field inputmode=numeric autocomplete=one-time-code placeholder="Код из письма" pattern="[0-9]{6,10}">':'<p>При первом входе мы создадим аккаунт. В нём можно хранить до 10 личных схем.</p><input id=field type=email required autocomplete=email placeholder="Электронная почта">')+'<button class="wide primary" id=submitAuth>'+(email?'Войти':'Получить код')+'</button></form>'+(email?'<button id=again>Запросить новый код</button>':''))
- if(email)$('again').onclick=()=>login()
+ if(email){
+  $('authForm').querySelector('p').textContent='Введите код из письма для '+email+'. Проверьте папку «Спам».'
+  $('again').insertAdjacentHTML('afterend','<button class=plain id=changeEmail>Изменить адрес</button>')
+  $('changeEmail').onclick=()=>login()
+  const until=Date.now()+60000
+  function tick(){
+   const seconds=Math.ceil((until-Date.now())/1000)
+   $('again').disabled=seconds>0
+   $('again').textContent=seconds>0?'Повторить через '+seconds+' с':'Отправить ещё раз'
+   if(seconds<=0)clearInterval(cooldown)
+  }
+  cooldown=setInterval(tick,1000);tick()
+  $('again').onclick=async()=>{
+   $('again').disabled=$('submitAuth').disabled=$('changeEmail').disabled=true
+   try{
+    const {error}=await db.requestCode(email)
+    if(error)throw error
+    login(email)
+    $('authForm').querySelector('p').prepend('Новый код запрошен. ')
+   }catch(error){
+    $('again').disabled=$('submitAuth').disabled=$('changeEmail').disabled=false
+    fail(mailError(error))
+   }
+  }
+ }
  if(!email){
   $('account').insertAdjacentHTML('beforeend','<button id=preview class=wide>Демоплан без сохранения</button>')
   $('preview').onclick=()=>{
@@ -32,17 +63,19 @@ function login(email){
  $('authForm').onsubmit=async e=>{
   e.preventDefault()
   const value=$('field').value.trim()
+  if(email){$('changeEmail').disabled=true;$('again').inert=true}
   if($('preview'))$('preview').disabled=true
   $('submitAuth').disabled=true
   try{
    const {data,error}=email?await db.verifyCode(email,value):await db.requestCode(value)
    if(error)throw error
    if(!email)return login(value)
-   user=data.user;await library()
+   clearInterval(cooldown);user=data.user;await library()
   }catch(err){
    if($('preview'))$('preview').disabled=false
    if($('submitAuth'))$('submitAuth').disabled=false
-   fail(err.status===429?'Слишком много запросов. Повторите позже.':email?'Проверьте код и подключение к сети.':'Не удалось отправить код. Проверьте адрес или повторите позже.')
+   if(email&&$('again')){$('changeEmail').disabled=false;$('again').inert=false}
+   fail(email?'Код неверен, истёк или нет связи. Проверьте последнее письмо.':mailError(err))
   }
  }
 }
