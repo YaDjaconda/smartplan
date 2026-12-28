@@ -17,14 +17,18 @@ with sync_playwright() as pw:
  press('m');press('Equal');assert p.inner_text('#scale')=='120%'
  press('0');assert p.inner_text('#scale')=='100%'
  p.locator('#vectors [data-wall="5"]').click()
+ assert not p.is_visible('#ax') and p.input_value('#thick')=='13.5'
+ p.locator('#modal').screenshot(path='/tmp/wall-small.png')
+ p.click('.advanced summary');p.select_option('#shiftSize','1');p.click('[data-shift="3"]');assert p.input_value('#ax')=='5101'
+ p.click('[data-shift="0"]');p.select_option('#shiftSize','10');p.click('.advanced summary')
  x=int(p.input_value('#ax'))
- press('Shift+ArrowRight');assert int(p.input_value('#ax'))==x+10
+ press('Shift+ArrowRight');assert int(p.input_value('#ax'))==x+100
  press('Escape')
  p.locator('#vectors [data-hole="15"] .leaf').click()
  d=int(p.input_value('#dist'));press('ArrowRight');press('r');press('f');press('Enter')
- assert p.evaluate('openingBy(15).d')==d+1 and p.evaluate('openingBy(15).mirror && openingBy(15).reverse')
+ assert p.evaluate('openingBy(15).d')==d+10 and p.evaluate('openingBy(15).mirror && openingBy(15).reverse')
  press('Control+z');assert p.evaluate('openingBy(15).d')==d
- press('Control+y');assert p.evaluate('openingBy(15).d')==d+1
+ press('Control+y');assert p.evaluate('openingBy(15).d')==d+10
  p.locator('#vectors [data-hole="11"]').click()
  p.once('dialog',lambda dialog:dialog.accept());press('Delete')
  assert not p.evaluate('openingBy(11)')

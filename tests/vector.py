@@ -38,16 +38,16 @@ with sync_playwright() as w:
  p.click('#undo')
  tool('door');hover(.5,.4)
  assert p.locator('#trace [data-hole]').count()==1
- click(.5,.4);p.click('#reverse');p.click('#mirror');p.click('[data-step="1"]')
- assert p.input_value('#dist')=='2701'
+ click(.5,.4);p.click('#reverse');p.click('#mirror');p.click('[data-shift="3"]')
+ assert p.input_value('#dist')=='2710'
  p.locator('#modal').screenshot(path='/tmp/door.png')
  p.click('#ok')
  assert p.evaluate('s.vector.holes[0].mirror && s.vector.holes[0].reverse')
  hover(.5,.4);p.mouse.down();hover(.5,.48);p.keyboard.press('Escape');p.mouse.up()
- assert p.evaluate('s.vector.holes[0].d')==2701
+ assert p.evaluate('s.vector.holes[0].d')==2710
  hover(.5,.4);p.mouse.down();hover(.5,.48);p.mouse.up()
  assert p.evaluate('s.vector.holes[0].d')>3200
- p.click('#undo');click(.5,.4);p.click('[data-step="-1"]');p.click('#ok')
+ p.click('#undo');click(.5,.4);p.click('[data-shift="0"]');p.click('#ok')
  assert p.evaluate('s.vector.holes[0].d')==2700
  print(p.evaluate('s.vector.holes'))
  p.fill('#query','розетка');p.locator('[data-t="6"]').click();p.click('#ok');click(.5,.7)
@@ -74,7 +74,7 @@ with sync_playwright() as w:
  print('width',p.evaluate('s.vector.width'))
  assert abs(p.evaluate('s.vector.width')-9000)<60
  tool('wall');click(.1,.2);click(.6,.2);p.keyboard.press('Escape')
- click(.3,.2);p.click('[data-shift="3"]');assert p.input_value('#ax')=='910';p.fill('#len','3400');p.fill('#thick','170');p.click('#ok')
+ click(.3,.2);p.click('[data-shift="3"]');assert p.input_value('#ax')=='910';p.fill('#len','340');p.fill('#thick','17');p.click('#ok')
  print('wall',p.evaluate('s.vector.walls'))
  p.click('#undo');p.click('#redo');assert p.evaluate('s.vector.walls[0].t')==170
  p.set_viewport_size({'width':390,'height':844})

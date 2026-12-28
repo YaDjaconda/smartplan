@@ -18,7 +18,7 @@ with sync_playwright() as pw:
   assert p.locator(field).is_visible()
   p.click('#cancel')
  check('#vectors [data-wall="5"]','Стена','#thick')
- check('#vectors [data-hole="11"]','Окно','#sill')
+ check('#vectors [data-hole="11"]','Окно','#wide')
  check('#vectors [data-hole="15"] .leaf','Дверь','#mirror')
  p.click('[data-use="wall"]')
  p.click('#editObjects')

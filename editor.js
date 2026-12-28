@@ -202,7 +202,12 @@ const word=(id,label,value)=>'<label>'+label+'<input maxlength="70" id="'+id+'" 
 const options=(id,label,values,current)=>'<label>'+label+'<select id="'+id+'">'+values.map(v=>'<option '+(v===current?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'
 const fields=html=>'<div class=fields>'+html+'</div>'
 function valid(){
- for(const el of $('modal').querySelectorAll('input'))if(!el.reportValidity())return false
+ for(const el of $('modal').querySelectorAll('input'))if(!el.validity.valid){
+  const details=el.closest('details')
+  if(details)details.open=true
+  el.reportValidity()
+  return false
+ }
  return true
 }
 function form(title,content,apply,remove,side=!!remove){
@@ -215,7 +220,7 @@ function form(title,content,apply,remove,side=!!remove){
  if(side){const heading=$('modal').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})}
  if(remove){
   const del=document.createElement('button');del.id='removeObject';del.textContent='Удалить';del.style.color='#b32e44'
-  del.onclick=()=>{commit(remove);$('modal').close();mode(false)}
+  del.onclick=()=>{if($('shiftSize')&&$('ax')&&!confirm('Удалить стену вместе с проёмами?'))return;commit(remove);$('modal').close();mode(false)}
   $('cancel').after(del)
  }
 }
@@ -250,26 +255,57 @@ function detach(check){
   a[4]={...a[4],wid:0,hole:0,kind:'Свободно'}
  }
 }
+// The drawing stays in mm, including imported values like a 135 mm partition.
+const cmField=(id,label,value,max=1000000,min=1)=>'<label>'+label+', см<input required type="number" step="0.1" id="'+id+'" min="'+min/10+'" max="'+max/10+'" value="'+mm(value)/10+'"></label>'
+const readCm=id=>mm(num(id)*10)
+const cmText=value=>(mm(value)/10).toLocaleString('ru-RU')+' см'
+function advanced(content){
+ return '<details class="advanced"><summary>Дополнительно'+icon('chevron-down')+'</summary>'+fields(
+  '<label>Шаг сдвига<select id="shiftSize"><option value="1">1 мм</option><option value="10" selected>1 см</option><option value="100">10 см</option></select></label>'+content)+'</details>'
+}
+function shiftBar(arrows){
+ return '<div class="adjust steps"><span id="shiftLabel">Сдвиг · 1 см</span>'+arrows.map(([i,text])=>'<button data-shift="'+i+'">'+text+'</button>').join('')+'</div>'
+}
+function setupShift(){
+ const label=$('shiftLabel'),initial=[$('ax')?num('ax'):num('dist'),$('ay')?num('ay'):0]
+ function refresh(){
+  const dx=($('ax')?num('ax'):num('dist'))-initial[0],dy=($('ay')?num('ay'):0)-initial[1]
+  const moved=[dx?(dx>0?'→ ':'← ')+cmText(Math.abs(dx)):'',dy?(dy>0?'↓ ':'↑ ')+cmText(Math.abs(dy)):''].filter(Boolean)
+  label.textContent='Сдвиг · '+$('shiftSize').selectedOptions[0].text
+  $('displacement').textContent=moved.join('   ')
+ }
+ label.insertAdjacentHTML('afterend','<output id="displacement"></output>')
+ $('shiftSize').onchange=refresh
+ for(const el of [$('ax'),$('ay'),$('dist')])el?.addEventListener('input',refresh)
+ for(const b of $('modal').querySelectorAll('[data-shift]'))b.onclick=e=>shiftObject(+b.dataset.shift,e.shiftKey)
+}
+function shiftObject(dir,fast){
+ const id=$('dist')?'dist':dir===0||dir===3?'ax':'ay'
+ $(id).value=num(id)+(dir<2?-1:1)*num('shiftSize')*(fast?10:1)
+ $(id).dispatchEvent(new Event('input'))
+}
 function wallForm(w){
  const v=vplan()
- form('Стена №'+w.id,field('len','Длина по оси',lengthOf(w),1)+field('thick','Толщина',w.t,1,2000)+field('high','Высота',w.h,1)+options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+word('material','Материал',w.material)+'<div class="adjust steps"><span>Сдвиг, мм</span><select id="shiftSize" aria-label="Шаг в мм"><option>1</option><option selected>10</option><option>100</option></select>'+['←','↑','↓','→'].map((a,i)=>'<button data-shift="'+i+'">'+a+'</button>').join('')+'</div>'+field('ax','Начало X',w.a[0])+field('ay','Начало Y',w.a[1])+field('angle','Угол, °',rotation(w),-360,360)+'<small><b>Участки по граням</b><br>'+runSummary(w)+'</small><small>Перетащите стену или её конец на плане. Удаление уберёт проёмы и снимет привязки.</small>',()=>{
+ const main=cmField('len','Длина по оси',lengthOf(w))+cmField('thick','Толщина',w.t,2000)+
+  shiftBar([[0,'←'],[1,'↑'],[2,'↓'],[3,'→']])
+ const more=advanced(field('high','Высота, мм',w.h,1)+options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+
+  word('material','Материал',w.material)+field('ax','Начало X, мм',w.a[0])+field('ay','Начало Y, мм',w.a[1])+
+  field('angle','Угол, °',rotation(w),-360,360)+'<small><b>Участки по граням</b><br>'+runSummary(w)+'</small>')
+ form('Стена №'+w.id,main+more,()=>{
   const a=[num('ax'),num('ay')].map((n,i)=>n===mm(w.a[i])?w.a[i]:n)
   const angle=(num('angle')===mm(rotation(w))?rotation(w):num('angle'))*Math.PI/180
-  const len=num('len')===mm(lengthOf(w))?lengthOf(w):num('len')
+  const len=readCm('len')===mm(lengthOf(w))?lengthOf(w):readCm('len')
   const b=[a[0]+len*Math.cos(angle),a[1]+len*Math.sin(angle)].map(n=>Math.round(n*1000)/1000)
   if([a,b].some(p=>!inside(p)))return 'Стена выходит за пределы плана.'
   return ()=>{
    moveWall(w,a,b)
-   Object.assign(w,{t:num('thick'),h:num('high'),material:$('material').value,type:$('nature').value})
+   Object.assign(w,{t:readCm('thick'),h:num('high'),material:$('material').value,type:$('nature').value})
   }
  },()=>{
   detach(m=>m.wid===w.id||openingBy(m.hole)?.wid===w.id)
   v.holes=v.holes.filter(o=>o.wid!==w.id);v.walls=v.walls.filter(o=>o!==w)
  })
- for(const b of $('modal').querySelectorAll('[data-shift]'))b.onclick=()=>{
-  const i=Number(b.dataset.shift),id=i===0||i===3?'ax':'ay'
-  $(id).value=num(id)+(i<2?-1:1)*num('shiftSize')
- }
+ setupShift()
 }
 function openingShape(w,h,ink){
  const u=h.size,t=w.t
@@ -325,19 +361,20 @@ function holeForm(h,newHole=false){
  const v=vplan(),w=wallBy(h.wid),draft={...h},door=h.kind==='Дверь'
  const controls='<div class="adjust"><svg id="openingView" viewBox="0 0 360 124"></svg><div id="gaps"></div></div>'+
  (door?'<button id="reverse">↕ Развернуть</button><button id="mirror">↔ Отразить</button>':'')+
- '<div class="adjust steps"><button data-step="-10">−10</button><button data-step="-1">−1</button><span>Сдвиг, мм</span><button data-step="1">+1</button><button data-step="10">+10</button></div>'
+ cmField('wide','Ширина',h.size)+cmField('high','Высота',h.h)+shiftBar([[0,'←'],[3,'→']])+
+ advanced(field('dist','До центра, мм',h.d)+field('sill',door?'Порог, мм':'Подоконник, мм',h.sill))
  function update(){
-  Object.assign(draft,{d:num('dist'),size:num('wide'),h:num('high'),sill:num('sill')})
+  Object.assign(draft,{d:num('dist'),size:readCm('wide'),h:readCm('high'),sill:num('sill')})
   const ok=fitsOpening(w,draft),color=ok?'#6947ec':'#ce3046'
   const width=Math.max(16,Math.min(72,draft.size*.06))
   const x=width/2+(360-width)*Math.max(0,Math.min(1,(draft.d-draft.size/2)/Math.max(1,lengthOf(w)-draft.size)))
   const y=door?(draft.reverse?92:32):62
   const line={a:[0,y],b:[360,y],t:12}
   $('openingView').innerHTML=segment(line.a,line.b,'stroke="#515c70" stroke-width="12"')+'<g transform="translate('+x+' '+y+') scale(.06)">'+openingShape({a:[-1000,0],b:[1000,0],t:200},{...draft,d:1000,size:width/.06},color)+'</g>'
-  $('gaps').textContent='От начала '+mm(draft.d-draft.size/2)+' мм · До конца '+mm(lengthOf(w)-draft.d-draft.size/2)+' мм'
+  $('gaps').textContent='От начала '+cmText(draft.d-draft.size/2)+' · До конца '+cmText(lengthOf(w)-draft.d-draft.size/2)
   $('errorText').textContent=ok?'':'Проверьте границы стены и соседние проёмы.'
  }
- form(h.kind+' · стена №'+w.id,controls+field('dist','От начала до центра',h.d)+field('wide','Ширина',h.size,1)+field('high','Высота',h.h,1)+field('sill','Низ от пола',h.sill),()=>{
+ form(h.kind+' · стена №'+w.id,controls,()=>{
   update()
   if(!fitsOpening(w,draft))return 'Не хватает места. Проверьте границы стены и соседние проёмы.'
   return ()=>{
@@ -346,7 +383,7 @@ function holeForm(h,newHole=false){
   }
  },newHole?null:()=>{detach(m=>m.hole===h.id);v.holes=v.holes.filter(o=>o!==h)},true)
  for(const input of $('modal').querySelectorAll('input'))input.oninput=update
- for(const b of $('modal').querySelectorAll('[data-step]'))b.onclick=()=>{$('dist').value=num('dist')+Number(b.dataset.step);update()}
+ setupShift()
  if(door)for(const key of ['mirror','reverse'])$(key).onclick=()=>{draft[key]=!draft[key];update()}
  update()
 }
@@ -600,7 +637,7 @@ function setupShortcuts(){
  const commands={Equal:'plus',NumpadAdd:'plus',Minus:'minus',NumpadSubtract:'minus',Digit0:'fit',Numpad0:'fit',KeyM:'dims',Slash:'keys',F1:'keys'}
  const help=[
   ['Планировка',['V','Редактирование'],['W','Стена'],['D','Дверь'],['O','Окно'],['L','Размерная линия'],['C','Калибровка'],['Alt','Удерживайте для отключения привязки'],['Esc','Выйти из инструмента']],
-  ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на 1 мм'],['← →','Сдвинуть проём вдоль стены на 1 мм'],['Shift + стрелка','Сдвиг на 10 мм'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить с подтверждением'],['Enter / Esc','Применить / закрыть']],
+  ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на шаг (1 см)'],['← →','Сдвинуть проём вдоль стены на шаг'],['Shift + стрелка','Сдвиг на 10 шагов'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить с подтверждением'],['Enter / Esc','Применить / закрыть']],
   ['Холст и проект',['+ / −','Масштаб'],['0','Вписать план'],['M','Показать или скрыть размеры'],['Ctrl + Z','Отменить'],['Ctrl + Shift + Z / Ctrl + Y','Повторить'],['Ctrl + S','Скачать проект JSON'],['? / F1','Быстрые клавиши']]
  ]
  $('keys').onclick=()=>popup('Быстрые клавиши','<small>Работают и в русской раскладке. На Mac вместо Ctrl можно использовать ⌘. Для сдвига выйдите из поля ввода.</small>'+help.map(([name,...rows])=>'<h3>'+name+'</h3>'+rows.map(([key,label])=>'<div class="keyRow"><span>'+label+'</span><kbd>'+key+'</kbd></div>').join('')).join(''))
@@ -621,16 +658,12 @@ function setupShortcuts(){
    }
    if(editing||ctrl)return
    const dir=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(code)
-   const step=(e.shiftKey?10:1)*(dir<2?-1:1)
-   if(dir>=0&&$('shiftSize')){
-    const field=dir===0||dir===3?'ax':'ay'
-    $(field).value=num(field)+step
-   }else if((dir===0||dir===3)&&$('dist')){
-    $('modal').querySelector('[data-step="'+step+'"]').click()
+   if(dir>=0&&$('shiftSize')&&(!$('dist')||dir===0||dir===3)){
+    shiftObject(dir,e.shiftKey)
    }else if((code==='KeyR'||code==='KeyF')&&$('reverse')){
     if(!e.repeat)$(code==='KeyR'?'reverse':'mirror').click()
    }else if(code==='Delete'&&$('removeObject')){
-    if(!e.repeat&&confirm($('shiftSize')?'Удалить стену вместе с проёмами?':'Удалить объект?'))$('removeObject').click()
+    if(!e.repeat&&($('ax')&&$('shiftSize')||confirm('Удалить объект?')))$('removeObject').click()
    }else return
    e.preventDefault();return
   }

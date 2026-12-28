@@ -95,3 +95,17 @@ body[data-page="0"] #stage:not(.drawing) #vectors [data-hole]{cursor:pointer}
 .keyRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px}
 .keyRow kbd{background:#f4f2ff;color:#5838c6;border:1px solid #e3defa;padding:3px 6px;border-radius:6px;white-space:nowrap;font:650 12px m,sans-serif}
 #modal h2[tabindex="-1"]{outline:none}
+#modal:has(.advanced) .fields+.muted,#errorText:empty,#displacement:empty{display:none}
+.advanced{grid-column:1/-1;border-top:1px solid var(--b)}
+.advanced summary{justify-content:space-between;color:#6246d6;padding:12px 0 3px}
+.advanced .fields{margin-bottom:0}
+#modal:has(.advanced) .steps{background:#f6f6fc;padding:7px;border-radius:12px;flex-wrap:wrap;justify-content:flex-end}
+#shiftLabel{margin-right:auto;padding-left:4px}
+#displacement{color:#593add;font-weight:700;order:1;width:100%}
+#modal:has(.advanced) #openingView{height:92px}
+#modal:has(.advanced) .fields>button{justify-content:center}
+#modal:has(.advanced) #removeObject{border:0}
+@media(max-width:440px){#modal:has(.advanced){padding:16px}#modal:has(.advanced) button{padding:8px;font-size:12px}}
+#modal:has(.advanced)>hr{display:none}
+#modal:has(.advanced) .steps button{font-size:17px;padding:4px;justify-content:center}
+#modal:has(.advanced) .advanced{border-bottom:0}
