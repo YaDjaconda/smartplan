@@ -27,9 +27,12 @@ $('catalog').onclick=e=>{
  if(card&&e.detail===0)info(+card.dataset.t)
 }
 catalog();$('query').oninput=catalog
-function commit(change){
+function remember(){
 back.push({...s,items:s.items.map(a=>a.slice())});if(back.length>50)back.shift()
-forward=[];change();render()
+forward=[]
+}
+function commit(change){
+remember();change();render()
 }
 function historyStep(a,b){if(a.length){b.push(s);s=a.pop();render()}}
 $('undo').onclick=()=>historyStep(back,forward)
@@ -77,9 +80,9 @@ popup('Заменить план?','Расстановка будет очище
 }
 let selectedOwned=false
 function info(t,j){
- const [name,,,price,,g,net,desc,url]=types[t]
- const owned=!price||(j!=null&&s.items[j][3])
- popup(name,badge(t)+'<p><b>'+net+'</b> · '+(price?'около '+money(price):'Для владельцев')+'</p><p>'+desc+'</p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Подробнее у Яндекса '+icon('external-link')+'</a><label class=row id=ownedLabel><input type=checkbox id=owned '+(owned?'checked':'')+(price?'':' disabled')+'>Уже есть · исключить из покупок</label><p class=muted>'+(j==null?'После выбора нажмите на нужное место на плане.':'Переместите маркер перетаскиванием.')+'</p>',j==null?'На план':'Сохранить',()=>{
+ const [name,,,ownedOnly,,g,net,desc,url]=types[t]
+ const owned=ownedOnly||(j!=null&&s.items[j][3])
+ popup(name,badge(t)+'<p><b>'+net+'</b>'+(ownedOnly?' · Для владельцев':'')+'</p><p>'+desc+'</p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Подробнее у Яндекса '+icon('external-link')+'</a><label class=row id=ownedLabel><input type=checkbox id=owned '+(owned?'checked':'')+(ownedOnly?' disabled':'')+'>Уже есть · исключить из покупок</label><p class=muted>'+(j==null?'После выбора нажмите на нужное место на плане.':'Переместите маркер перетаскиванием.')+'</p>',j==null?'На план':'Сохранить',()=>{
   if(j==null){mode(false);selected=t;selectedOwned=$('owned').checked;stage.style.cursor='crosshair';stage.scrollIntoView({block:'nearest'})}
   else commit(()=>s.items[j][3]=$('owned').checked)
  })
@@ -111,23 +114,44 @@ if(moving){if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}retur
 if(!drag&&card)return info(t)
 if(!drag&&pin)return info(t,+pin.dataset.j)
 const r=$('plan').getBoundingClientRect(),a=100*(m.clientX-r.left)/r.width,b=100*(m.clientY-r.top)/r.height
-if(a>=0&&a<=100&&b>=0&&b<=100){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b,pin?!!s.items[+pin.dataset.j][3]:card?!types[t][3]:selectedOwned]);mode(false)}
+if(a>=0&&a<=100&&b>=0&&b<=100){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b,pin?!!s.items[+pin.dataset.j][3]:card?types[t][3]:selectedOwned]);mode(false)}
 }
 }
 $('spec').onclick=()=>{tab=false;summary()};$('scenes').onclick=()=>{tab=true;summary()}
 function summary(){
 const count=types.map((_,t)=>s.items.filter(a=>a[0]===t).length)
 const has=kind=>types.some((v,i)=>count[i]&&v[9]===kind)
-let total=0,rows='',list=[]
+const lines=[]
 count.forEach((n,t)=>{
  if(!n)return
- const [name,,,price,,,,,url]=types[t]
  const own=s.items.filter(a=>a[0]===t&&a[3]).length
- const buy=n-own,cost=price*buy
- total+=cost
- rows+='<div class=line>'+badge(t)+'<span>'+name+(own?'<br><small>Уже есть · '+own+'</small>':'')+'</span><small>× '+n+'</small><b>'+(buy?money(cost):'—')+'</b></div>'
- if(buy)list.push([name,buy,price,cost,url])
+ lines.push({t,n,own,buy:n-own,name:types[t][0],url:types[t][8]})
 })
+const purchases=lines.filter(row=>row.buy)
+const price=t=>s.prices?.[t]
+const amount=cents=>money(cents/100)
+function totals(){
+ const missing=purchases.filter(r=>price(r.t)==null).length
+ const total=purchases.reduce((sum,r)=>sum+(price(r.t)??0)*r.buy,0)
+ const label=missing?'По указанным ценам':'Итого'
+ const hasPrice=missing<purchases.length
+ const note=missing?'Без цены · '+missing+' из '+purchases.length+' поз.':''
+ const html=hasPrice?'<div class=budgetTotal><b>'+label+'</b><b class=total>'+amount(total)+'</b></div>':''
+ return {total,label,note,hasPrice,html:html+(note?'<small>'+note+'</small>':'')}
+}
+function bill(printing=false){
+ const rows=lines.map(({t,name,n,own,buy})=>{
+  const p=price(t)
+  const qty=own?'<br><small>Уже есть · '+own+(buy?' · Купить '+buy:'')+'</small>':''
+  const main='<div class=line>'+badge(t)+'<span>'+name+qty+'</span><small>× '+n+'</small></div>'
+  if(!buy||(!s.estimate&&!printing))return main
+  if(printing)return main+(p!=null?'<p>'+buy+' × '+amount(p)+' = '+amount(buy*p)+'</p>':'')
+  return main+'<div class=unit><label><input inputmode=decimal autocomplete=off aria-label="Цена за штуку — '+name+'" data-price="'+t+'" value="'+(p==null?'':String(p/100).replace('.',','))+'" placeholder="Цена"> ₽/шт.</label><b id="cost'+t+'">'+(p==null?'—':amount(buy*p))+'</b></div>'
+ }).join('')
+ if(printing)return rows+(totals().hasPrice?totals().html:'')
+ if(!purchases.length)return rows
+ return '<button class="wide budgetToggle" id=budgetToggle>'+icon('pencil')+(s.estimate?'Скрыть поля цен':totals().hasPrice?'Изменить цены':'Указать цены')+'</button>'+rows+'<div id=budget aria-live=polite>'+(s.estimate||totals().hasPrice?totals().html:'')+'</div>'
+}
 let tips=[]
 const supports=net=>types.some((v,i)=>count[i]&&[0,6,8].includes(v[5])&&v[6].includes(net))
 const needs=net=>types.some((v,i)=>count[i]&&v[6]===net)
@@ -145,15 +169,49 @@ for(const [net,proto] of [[Z,Z],[M,'Matter']]){
 }
 return '<p><b>'+n+'</b><br><small>'+(need.length?'Добавьте устройства — '+need.join(', '):d)+'</small></p>'
 }).join('')
-let bill='<p class=muted>Ориентировочные цены</p>'+rows+'<hr><div class=row><b>Итого</b><div class=space></div><b class=total>'+money(total)+'</b></div>'
 $('spec').classList.toggle('active',!tab);$('scenes').classList.toggle('active',tab)
-$('result').innerHTML=(tab?scenarios:'<small>Устройств на плане · '+s.items.length+'</small>'+bill+'<button class=wide id=shop>'+icon('shopping-cart')+'Список покупок</button>')+'<div class=tip><b class=row>'+icon('sparkles')+'Рекомендации</b><p>'+tips[0]+'</p><button class=plain id=more>Подробнее '+icon('arrow-right')+'</button></div>'
+$('result').innerHTML=(tab?scenarios:'<small>Устройств на плане · '+s.items.length+'</small>' +bill()+'<button class=wide id=shop>'+icon('shopping-cart')+'Список покупок</button>')+'<div class=tip><b class=row>'+icon('sparkles')+'Рекомендации</b><p>'+tips[0]+'</p><button class=plain id=more>Подробнее '+icon('arrow-right')+'</button></div>'
 $('more').onclick=()=>popup('Совместимость и рекомендации','<b>'+'Яндекс'+'</b><p>'+checks+'</p>'+tips.map(t=>'<p>'+t+'</p>').join('')+'<small>Проверяем наличие типов устройств. Совместимость конкретных моделей требует уточнения.</small>')
-if(!tab)$('shop').onclick=()=>popup('Список покупок','<small>'+'Яндекс'+' · ориентировочные цены</small>'+(!list.length?'<p>Покупок пока нет.</p>':'')+list.map(([n,q,p,c])=>'<p>'+n+'<br>'+q+' × '+money(p)+' = '+money(c)+'</p>').join('')+'<b>Итого '+money(total)+'</b>','Скачать CSV',()=>{
-const a=document.createElement('a');a.download='SmartPlan.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+[['Устройство','Количество','Цена ₽','Сумма ₽','Описание'],...list,['Итого','','',total]].map(r=>r.join(';')).join('\r\n')]));a.click()
-})
+if($('budgetToggle'))$('budgetToggle').onclick=()=>{s.estimate=!s.estimate;summary()}
+for(const input of $('result').querySelectorAll('[data-price]')){
+ const t=Number(input.dataset.price)
+ const {buy}=purchases.find(r=>r.t===t)
+ let previous=input.value,edited=false
+ input.onblur=()=>{edited=false;input.value=previous=price(t)==null?'':String(price(t)/100).replace('.',',')}
+ input.oninput=()=>{
+  const raw=input.value.replace(/\s/g,'').replace('.',',')
+  if(!/^\d{0,9}(,\d{0,2})?$/.test(raw)){input.value=previous;return}
+  previous=input.value=raw
+  const [rub,kop='']=raw.split(',')
+  const value=/\d/.test(raw)?Number(rub)*100+Number(kop.padEnd(2,'0')):undefined
+  if(value===price(t))return
+  if(!edited){remember();edited=true}
+  s.prices={...s.prices}
+  if(value===undefined)delete s.prices[t]
+  else s.prices[t]=value
+  $('cost'+t).textContent=value==null?'—':amount(value*buy)
+  $('budget').innerHTML=totals().html
+  $('undo').disabled=false;$('redo').disabled=true
+  if(active)scheduleSave()
+ }
+}
+if(!tab)$('shop').onclick=()=>{
+ const sum=totals()
+ const list=purchases.map(({name,t,buy,url})=>[name,buy,price(t),url])
+ const body=list.map(([name,n,p])=>'<p>'+name+'<br>'+n+(p==null?' шт.':' × '+amount(p)+' = '+amount(n*p))+'</p>').join('')
+ popup('Список покупок',body?body+(sum.hasPrice?sum.html:''):'Покупок пока нет.','Скачать CSV',()=>{
+  const decimal=p=>String(p/100).replace('.',',')
+  const csv=[['Устройство','Количество','Цена за шт. ₽','Сумма ₽','Описание']]
+  for(const [name,n,p,url] of list)csv.push([name,n,p==null?'':decimal(p),p==null?'':decimal(n*p),url])
+  if(sum.hasPrice)csv.push([sum.label,'','',decimal(sum.total),sum.note])
+  const a=document.createElement('a')
+  a.download='SmartPlan.csv'
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv.map(r=>r.join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ })
+}
 $('pdf').onclick=()=>{
-$('print').innerHTML='<h2></h2>'+$('plan').outerHTML+'<h3>Ориентировочная смета · '+'Яндекс'+'</h3>'+bill+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+'<h3>Сценарии</h3>'+scenarios
+$('print').innerHTML='<h2></h2>'+$('plan').outerHTML+'<h3>Спецификация · Яндекс</h3>' +bill(true)+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+'<h3>Сценарии</h3>'+scenarios
 $('print').firstChild.textContent='SmartPlan · '+s.name
 window.onafterprint=()=>document.getElementById('print').replaceChildren();window.print()
 }
