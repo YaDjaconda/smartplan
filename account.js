@@ -1,4 +1,4 @@
-let db,user,active,timer,dirty=false,saving,conflict=false
+let db,user,timer,dirty=false,saving,conflict=false
 function screen(title,content){
  document.body.classList.add('lock')
  $('account').hidden=false
@@ -14,7 +14,7 @@ async function startAccount(){
  user=await db.currentUser()
  if(user)return library()
  login()
- if(location.hash!=='#login')$('preview').click()
+
 }
 function mailError(err){
  if(err.status===429)return 'Лимит отправки исчерпан. Попробуйте позже.'
@@ -52,15 +52,7 @@ function login(email){
  }
  if(!email){
   $('account').insertAdjacentHTML('beforeend','<button id=preview class=wide>Демоплан без сохранения</button>')
-  $('preview').onclick=()=>{
-   history.replaceState(null,'',location.pathname+location.search)
-   $('account').hidden=true
-   document.body.classList.remove('lock')
-   $('projects').textContent='Войти'
-   $('projects').onclick=()=>{if(back.length&&!confirm('Изменения в демоплане не сохранятся. Перейти ко входу?'))return;location.hash='login';location.reload()}
-   statusText('Без сохранения')
-   render()
-  }
+  $('preview').onclick=()=>location.replace(location.pathname+location.search)
  }
  $('authForm').onsubmit=async e=>{
   e.preventDefault()
@@ -165,8 +157,6 @@ async function flush(){
 window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue=''}})
 window.addEventListener('online',()=>{if(dirty)flush()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-document.addEventListener('DOMContentLoaded',()=>{
- if(!user&&$('preview')&&$('account').hidden)return
  $('projects').onclick=async()=>{
   document.querySelector('main').inert=true
   document.querySelector('header').inert=true
@@ -175,4 +165,3 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(ok)return library()
   popup('Изменения не сохранены',conflict?'Схему изменили или удалили в другой вкладке. Можно сохранить PDF перед выходом.':'Проверьте сеть и повторите попытку.','Выйти без сохранения',()=>{dirty=false;library()})
  }
-})

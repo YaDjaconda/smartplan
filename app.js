@@ -216,4 +216,38 @@ $('print').firstChild.textContent='SmartPlan · '+s.name
 window.onafterprint=()=>document.getElementById('print').replaceChildren();window.print()
 }
 }
-startAccount()
+
+let active=null
+function openDemo(){
+ render()
+ $('account').hidden=true
+ document.body.classList.remove('lock')
+ $('projects').textContent='Войти'
+ $('projects').onclick=()=>{
+  if(back.length&&!confirm('Изменения в демоплане не сохранятся. Перейти ко входу?'))return
+  location.hash='login'
+  location.reload()
+ }
+ $('saved').textContent='Без сохранения'
+}
+function loadScript(file){
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src=file+'.js?v=editor2'
+  script.onload=resolve
+  script.onerror=reject
+  document.head.append(script)
+ })
+}
+async function openLogin(){
+ $('account').innerHTML='<h2>Открываем вход…</h2><a href="./">Открыть демоплан</a>'
+ try{
+  await Promise.all(['config','supabase','backend','account'].map(loadScript))
+  await startAccount()
+ }catch(error){
+  console.error(error)
+  $('account').innerHTML='<h2>Вход временно недоступен</h2><p>Проверьте подключение и разрешения браузера на хранение данных.</p><a href="./">Открыть демоплан без входа</a>'
+ }
+}
+if(location.hash==='#login')openLogin()
+else openDemo()
