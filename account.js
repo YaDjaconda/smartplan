@@ -7,12 +7,12 @@ function screen(title,content){
 function fail(message){$('feedback').textContent=message}
 async function startAccount(){
  if(!smartplanConfig.url)return screen('Вход по почте','<p>Хранилище пока не подключено. Вход временно недоступен.</p>')
- db=Supabase.createClient(smartplanConfig.url,smartplanConfig.publishableKey,{auth:{storage:sessionStorage,storageKey:'smartplan-session',detectSessionInUrl:false}})
- db.auth.onAuthStateChange((event,session)=>{
-   if(user&&(!session||session.user.id!==user.id))location.reload()
+ db=connectBackend(smartplanConfig,sessionUser=>{
+   if(user&&sessionUser?.id!==user.id)location.reload()
+
  })
- const {data}=await db.auth.getUser()
- if(data.user){user=data.user;return library()}
+ user=await db.currentUser()
+ if(user)return library()
  login()
 }
 function login(email){
@@ -23,7 +23,7 @@ function login(email){
   const value=$('field').value.trim()
   $('submitAuth').disabled=true
   try{
-   const {data,error}=email?await db.auth.verifyOtp({email,token:value,type:'email'}):await db.auth.signInWithOtp({email:value})
+   const {data,error}=email?await db.verifyCode(email,value):await db.requestCode(value)
    if(error)throw error
    if(!email)return login(value)
    user=data.user;await library()
@@ -33,18 +33,18 @@ function login(email){
   }
  }
 }
-const table=()=>db.from('smartplan_projects')
-const fields='id,name,slot,revision'
+
+
 async function library(){
  active=null;back=[];forward=[];mode(false);s=structuredClone(demo)
  $('base').removeAttribute('src');$('pins').replaceChildren();$('print').replaceChildren();$('result').replaceChildren()
  screen('Мои схемы','<p>Загрузка…</p>')
- const {data:rows,error}=await table().select(fields).order('slot')
+ const {data:rows,error}=await db.list()
  screen('Мои схемы'+(rows?' · '+rows.length+' из 10':''),'<p id=emailLabel></p><div id=entries></div><button class="primary wide" id=create></button><button id=logout>Выйти</button>')
  $('emailLabel').textContent=user.email
  $('logout').onclick=async()=>{
-   await db.auth.signOut({scope:'local'})
-   sessionStorage.removeItem('smartplan-session');location.reload()
+   await db.logout()
+   location.reload()
  }
  if(error){fail('Не удалось загрузить схемы.');$('create').textContent='Повторить';$('create').onclick=library;return}
  for(const row of rows){
@@ -53,12 +53,12 @@ async function library(){
   line.innerHTML='<button class=project></button><button title="Удалить схему">'+icon('trash-2')+'</button>'
   line.firstChild.textContent=row.name
   line.firstChild.onclick=()=>run(async()=>{
-   const {data,error}=await table().select('*').eq('id',row.id).single()
+   const {data,error}=await db.load(row.id)
    if(error)throw error
    openProject(data)
   })
   line.lastChild.onclick=()=>popup('Удалить схему?','Восстановить её будет нельзя.','Удалить',()=>{run(async()=>{
-   const {error}=await table().delete().eq('id',row.id).eq('revision',row.revision).select('id').single()
+   const {error}=await db.remove(row)
    if(error)throw error
    await library()
   })})
@@ -71,7 +71,7 @@ async function library(){
   const name=$('newName').value.trim()||'Схема '+slot
   const data={eco:0,img:demo.img,items:$('template').selectedIndex?demo.items:[]}
   run(async()=>{
-   const response=await table().insert({slot,name,data}).select('*').single()
+   const response=await db.create({slot,name,data})
    if(response.error)throw response.error
    openProject(response.data)
   })
@@ -104,7 +104,7 @@ async function flush(){
    const {name,...data}=structuredClone(s)
    dirty=false
    try{
-    const res=await table().update({name,data}).eq('id',active.id).eq('revision',active.revision).select('revision').maybeSingle()
+    const res=await db.save(active,{name,data})
     if(res.error)throw res.error
     if(!res.data){dirty=conflict=true;statusText('Конфликт версий');return false}
     active.revision=res.data.revision
