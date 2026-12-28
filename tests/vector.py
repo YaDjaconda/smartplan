@@ -1,0 +1,48 @@
+from playwright.sync_api import sync_playwright
+import sys
+with sync_playwright() as w:
+ b=w.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ p=b.new_page(viewport={'width':1366,'height':840},ignore_https_errors=True);p.on('pageerror',lambda e:print('ERROR',e,e.stack[:320]));p.set_default_timeout(10000)
+ p.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8000/')
+ p.wait_for_timeout(350);p.screenshot(path='/tmp/vector.png')
+ print(p.locator('.pin').count(),p.locator('[data-room]').count())
+ p.click('#three');p.wait_for_selector('#scene svg');p.screenshot(path='/tmp/3d.png');p.click('#cancel')
+ p.click('#files');p.click('#newSheet');p.click('#ok')
+ def click(x,y):
+  r=p.locator('#plan').bounding_box();p.mouse.click(r['x']+x*r['width'],r['y']+y*r['height'])
+ def tool(t):p.click('[data-tool="'+t+'"]')
+ tool('rect');click(.1,.1);click(.9,.9)
+ assert '69,12' in p.inner_text('#rooms')
+ tool('wall');click(.5,.1);click(.5,.9)
+ assert p.locator('[data-room]').count()==2
+ tool('door');click(.5,.4);p.click('#ok')
+ print(p.evaluate('s.vector.holes'))
+ p.fill('#query','розетка');p.locator('[data-t="6"]').click();p.click('#ok');click(.5,.7)
+ p.locator('.pin').first.click();print(p.input_value('#mount'))
+ p.fill('#offset','4600');p.fill('#height','340');p.fill('#comment','У двери');p.click('#ok')
+ x=p.locator('.pin').first.bounding_box()['x']
+ r=p.locator('#plan').bounding_box()
+ p.mouse.move(r['x']+.5*r['width'],r['y']+.2*r['height']);p.mouse.down();p.mouse.move(r['x']+.6*r['width'],r['y']+.2*r['height'],steps=5);p.mouse.up()
+ print('move',x,p.locator('.pin').first.bounding_box()['x'],p.evaluate('rooms(s.vector.walls).length'))
+ tool('cable');click(.2,.2);click(.2,.8);click(.3,.8);p.keyboard.press('Escape')
+ tool('dimension');click(.1,.1);click(.9,.1)
+ p.click('#files')
+ with p.expect_download() as dl:p.click('#saveFile')
+ path=dl.value.path()
+ p.click('#newSheet');p.click('#ok')
+ p.click('#files');p.set_input_files('#importFile',path);p.click('#ok')
+ assert p.evaluate('s.vector.lines.length')==3
+ p.click('#files');p.click('#report');assert 'У двери' in p.inner_text('#modal');p.click('#cancel')
+ p.evaluate('window.print=()=>{}');p.click('#pdf');p.pdf(path='/tmp/vector.pdf',format='A4')
+ p.evaluate("document.getElementById('print').replaceChildren()")
+ p.set_input_files('#file','/tmp/vector.png');p.click('#ok')
+ click(.15,.2);click(.65,.2)
+ p.fill('#known','4500');p.click('#ok')
+ print('width',p.evaluate('s.vector.width'))
+ assert abs(p.evaluate('s.vector.width')-9000)<60
+ tool('wall');click(.1,.2);click(.6,.2);p.keyboard.press('Escape')
+ click(.3,.2);p.fill('#len','3400');p.fill('#thick','170');p.click('#ok')
+ print('wall',p.evaluate('s.vector.walls'))
+ p.click('#undo');p.click('#redo');assert p.evaluate('s.vector.walls[0].t')==170
+ p.set_viewport_size({'width':390,'height':844})
+ p.screenshot(path='/tmp/vector-mobile.png')

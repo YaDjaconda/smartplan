@@ -28,36 +28,46 @@ $('catalog').onclick=e=>{
 }
 catalog();$('query').oninput=catalog
 function remember(){
-back.push({...s,items:s.items.map(a=>a.slice())});if(back.length>50)back.shift()
+back.push(structuredClone(s));if(back.length>50)back.shift()
 forward=[]
 }
 function commit(change){
 remember();change();render()
 }
-function historyStep(a,b){if(a.length){b.push(s);s=a.pop();render()}}
+function historyStep(a,b){mode(false);if(a.length){b.push(s);s=a.pop();render()}}
 $('undo').onclick=()=>historyStep(back,forward)
 $('redo').onclick=()=>historyStep(forward,back)
 function layout(){
-const a=$('base'),r=a.naturalWidth/a.naturalHeight||720/570
-$('plan').style.width=Math.min(stage.clientWidth*.89,(stage.clientHeight-168)*r)*z+'px'
+const r=s.vector?s.vector.width/s.vector.height:720/570
+$('plan').style.width=Math.min(Math.max(160,stage.clientWidth-126),Math.max(120,stage.clientHeight-195)*r)*z+'px'
 $('plan').style.transform='translate('+x+'px,'+y+'px)'
 $('scale').textContent=Math.round(z*100)+'%'
 }
 const stage=$('stage')
 new ResizeObserver(layout).observe(stage);$('base').onload=layout
 $('fit').onclick=()=>{z=1;x=y=0;layout()}
-$('plus').onclick=()=>{z=Math.min(4,z+.2);layout()}
+$('plus').onclick=()=>{z=Math.min(6,z+.2);layout()}
 $('minus').onclick=()=>{z=Math.max(.4,z-.2);layout()}
-function mode(v){pan=v;selected=null;stage.style.cursor=v?'grab':'';$('hand').classList.toggle('active',v);$('pointer').classList.toggle('active',!v)}
+function mode(v){if(tool)choose();pan=v;selected=null;stage.style.cursor=v?'grab':'';$('hand').classList.toggle('active',v);$('pointer').classList.toggle('active',!v)}
 $('hand').onclick=()=>mode(true);$('pointer').onclick=()=>mode(false)
-const labels=[['Спальня',22,35],['Гостиная',72,39],['Прихожая',44,72],['Ванная',17,81],['Кухня',74,82]]
+
 const pos=(a,b)=>'left:'+a+'%;top:'+b+'%;'
 function render(){
+if(!s.vector){
+ s.vector=s.img===demo.img?sample():drawing(12000,9000,false)
+ if(s.img!==demo.img&&s.img!==blank){
+  const target=s.vector,img=new Image()
+  img.onload=()=>{if(target===s.vector){target.height=target.width*img.naturalHeight/img.naturalWidth;drawVector();$('pins').innerHTML=drawPins()}}
+  img.src=s.img
+ }
+}
 if(active) scheduleSave()
 $('nameBox').textContent=s.name
 $('undo').disabled=!back.length;$('redo').disabled=!forward.length
-if($('base').getAttribute('src')!==s.img){$('base').src=s.img;$('fit').click()}
-$('pins').innerHTML=(s.img===demo.img?labels.map(([n,a,b])=>'<div class=label style="'+pos(a,b)+'">'+n+'</div>').join(''):'')+s.items.map(([t,a,b],j)=>'<button class=pin data-j="'+j+'" title="'+types[t][4]+'" style="'+pos(a,b)+'--c:'+types[t][2]+'">'+icon(types[t][1])+'</button>').join('')
+const source=s.img===demo.img?'furniture.svg':s.img
+if($('base').getAttribute('src')!==source){$('base').src=source;$('fit').click()}
+drawVector()
+$('pins').innerHTML=drawPins(dimensions)
 summary()
 }
 function popup(title,body,ok,fn){
@@ -75,18 +85,27 @@ try{
 if(!['image/png','image/jpeg'].includes(f.type))throw Error()
 const a=await createImageBitmap(f),c=document.createElement('canvas'),k=Math.min(1,2000/Math.max(a.width,a.height))
 c.width=a.width*k;c.height=a.height*k;let ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(a,0,0,c.width,c.height)
-popup('Заменить план?','Расстановка будет очищена. Действие можно отменить.','Загрузить',()=>commit(()=>{s.img=c.toDataURL('image/jpeg',.85);s.items=[]}))
+popup('Заменить план?','Стены и расстановка будут очищены. Действие можно отменить.','Загрузить',()=>commit(()=>{s.img=c.toDataURL('image/jpeg',.85);s.items=[];s.vector=drawing(12000,12000*c.height/c.width,false);choose('calibrate')}))
 }catch{popup('Ошибка загрузки','Выберите изображение PNG или JPG.')}
 }
 let selectedOwned=false
 function info(t,j){
  const [name,,,ownedOnly,,g,net,desc,url]=types[t]
  const owned=ownedOnly||(j!=null&&s.items[j][3])
- popup(name,badge(t)+'<p><b>'+net+'</b>'+(ownedOnly?' · Для владельцев':'')+'</p><p>'+desc+'</p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Подробнее у Яндекса '+icon('external-link')+'</a><label class=row id=ownedLabel><input type=checkbox id=owned '+(owned?'checked':'')+(ownedOnly?' disabled':'')+'>Уже есть · исключить из покупок</label><p class=muted>'+(j==null?'После выбора нажмите на нужное место на плане.':'Переместите маркер перетаскиванием.')+'</p>',j==null?'На план':'Сохранить',()=>{
+ popup(name,badge(t)+'<p><b>'+net+'</b>'+(ownedOnly?' · Для владельцев':'')+'</p><p>'+desc+'</p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Подробнее у Яндекса '+icon('external-link')+'</a><label class=row id=ownedLabel><input type=checkbox id=owned '+(owned?'checked':'')+(ownedOnly?' disabled':'')+'>Уже есть · исключить из покупок</label>'+(j==null?'':mountFields(j))+'<p class=muted>'+(j==null?'После выбора нажмите на нужное место на плане.':'Переместите маркер перетаскиванием.')+'</p>',j==null?'На план':'Сохранить',()=>{
   if(j==null){mode(false);selected=t;selectedOwned=$('owned').checked;stage.style.cursor='crosshair';stage.scrollIntoView({block:'nearest'})}
-  else commit(()=>s.items[j][3]=$('owned').checked)
+  else {
+   if(!valid())return false
+   if(!$('deviceX').disabled&&!inside([num('deviceX'),num('deviceY')])){alert('Точка находится за границами листа.');return false}
+   commit(()=>{
+    const a=s.items[j],p=$('deviceX').disabled?locate(a):[num('deviceX'),num('deviceY')]
+    a[1]=100*p[0]/vplan().width;a[2]=100*p[1]/vplan().height
+    a[3]=$('owned').checked;a[4]=readMount()
+   })
+  }
  })
  if(j!=null){
+  setupMount(j)
   const btn=document.createElement('button')
   btn.textContent='Удалить';btn.style.color='#bf3346'
   btn.onclick=()=>{commit(()=>s.items.splice(j,1));$('modal').close()}
@@ -95,7 +114,13 @@ function info(t,j){
 }
 document.onpointerdown=e=>{
 const card=e.target.closest('.item'),pin=e.target.closest('.pin')
-if(e.button||(!card&&(!stage.contains(e.target)||e.target.closest('.bar'))))return
+if(e.button||(!card&&(!stage.contains(e.target)||e.target.closest('.bar,#hint,#statusPanel'))))return
+if(!card&&tool){
+ e.preventDefault()
+ pointClick(e);return
+}
+const hit=e.target.closest('[data-wall],[data-hole],[data-room],[data-line]')
+if(hit&&!pan&&selected==null&&hit.dataset.wall)return grabWall(e,wallBy(+hit.dataset.wall))
 const t=card?+card.dataset.t:pin?s.items[+pin.dataset.j][0]:selected
 const moving=!card&&(pan||t==null)
 let ghost,drag=false
@@ -110,11 +135,11 @@ ghost.style.left=m.clientX+'px';ghost.style.top=m.clientY+'px'
 document.onpointercancel=()=>{ghost?.remove();document.onpointermove=document.onpointerup=null;layout()}
 document.onpointerup=m=>{
 document.onpointermove=document.onpointerup=null;ghost?.remove()
-if(moving){if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
+if(moving){if(!drag&&hit&&!pan)return editVector(hit);if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
 if(!drag&&card)return info(t)
 if(!drag&&pin)return info(t,+pin.dataset.j)
 const r=$('plan').getBoundingClientRect(),a=100*(m.clientX-r.left)/r.width,b=100*(m.clientY-r.top)/r.height
-if(a>=0&&a<=100&&b>=0&&b<=100){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b,pin?!!s.items[+pin.dataset.j][3]:card?types[t][3]:selectedOwned]);mode(false)}
+if(a>=0&&a<=100&&b>=0&&b<=100){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b,pin?!!s.items[+pin.dataset.j][3]:card?types[t][3]:selectedOwned,attachment(t,[a*vplan().width/100,b*vplan().height/100],pin?s.items[+pin.dataset.j][4]:null)]);mode(false)}
 }
 }
 $('spec').onclick=()=>{tab=false;summary()};$('scenes').onclick=()=>{tab=true;summary()}
@@ -212,6 +237,8 @@ if(!tab)$('shop').onclick=()=>{
 }
 $('pdf').onclick=()=>{
 $('print').innerHTML='<h2></h2>'+$('plan').outerHTML+'<h3>Спецификация · Яндекс</h3>' +bill(true)+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+'<h3>Сценарии</h3>'+scenarios
+$('print').querySelector('#pins').innerHTML=drawPins(true)
+$('print').insertAdjacentHTML('beforeend',report())
 $('print').firstChild.textContent='SmartPlan · '+s.name
 window.onafterprint=()=>document.getElementById('print').replaceChildren();window.print()
 }
@@ -249,6 +276,7 @@ async function openLogin(){
   $('account').innerHTML='<h2>Вход временно недоступен</h2><p>Проверьте подключение и разрешения браузера на хранение данных.</p><a href="./">Открыть демоплан без входа</a>'
  }
 }
+setupDrawing()
 if(location.hash==='#login')openLogin()
 else openDemo()
 
