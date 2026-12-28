@@ -18,6 +18,10 @@ with sync_playwright() as w:
  assert '69,12' in p.inner_text('#rooms')
  tool('wall');click(.5,.1);click(.5,.9)
  assert p.locator('[data-room]').count()==2
+ p.click('#dims')
+ assert p.locator('[data-runs="1"] [data-length="4680"]').count()==2
+ p.screenshot(path='/tmp/measure.png')
+ p.click('#dims')
  tool('door');click(.5,.4);p.click('#ok')
  print(p.evaluate('s.vector.holes'))
  p.fill('#query','розетка');p.locator('[data-t="6"]').click();p.click('#ok');click(.5,.7)
@@ -34,7 +38,7 @@ with sync_playwright() as w:
  p.click('#newSheet');p.click('#ok')
  p.click('#files');p.set_input_files('#importFile',path);p.click('#ok')
  assert p.evaluate('s.vector.lines.length')==1
- p.click('#files');p.click('#report');assert 'У двери' in p.inner_text('#modal');p.click('#cancel')
+ p.click('#files');p.click('#report');assert 'У двери' in p.inner_text('#modal') and 'Участки стен по граням' in p.inner_text('#modal') and p.locator('#modal [data-runs]').count();p.click('#cancel')
  p.evaluate('window.print=()=>{}');p.click('#pdf');p.pdf(path='/tmp/vector.pdf',format='A4')
  p.evaluate("document.getElementById('print').replaceChildren()")
  p.set_input_files('#file','/tmp/vector.png');p.click('#ok')

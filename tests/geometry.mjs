@@ -1,7 +1,7 @@
 import vm from 'node:vm'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const {rooms,at,projection}=vm.runInNewContext(readFileSync(new URL('../geometry.js',import.meta.url),'utf8')+';({rooms,at,projection})')
+const {rooms,at,projection,wallRuns}=vm.runInNewContext(readFileSync(new URL('../geometry.js',import.meta.url),'utf8')+';({rooms,at,projection,wallRuns})')
 const edges=[[0,0],[6000,0],[6000,4000],[0,4000]]
 const walls=edges.map((a,id)=>({a,id,b:edges[(id+1)%4]}))
 assert.equal(rooms(walls.slice(1)).length,0)
@@ -13,3 +13,12 @@ assert.equal(rooms(walls).length,4)
 assert.deepEqual([...at(walls[4],800,75)],[1925,800])
 assert.equal(projection(walls[4],[1925,800]).side,1)
 console.log('geometry OK')
+const base={a:[0,0],b:[6000,0],t:200}
+const tee={a:[2000,0],b:[2000,4000],t:120}
+const cutLengths=others=>Array.from(wallRuns(base,[base,...others]),r=>Array.from(r.spans,([a,b])=>Math.round(b-a)))
+assert.deepEqual(cutLengths([tee]),[[1940,3940]])
+assert.deepEqual(cutLengths([tee,{...tee,a:[4000,0],b:[4000,4000]}]),[[1940,1880,1940]])
+assert.deepEqual(cutLengths([{...tee,a:[2000,-1000]}]),[[1940,3940],[1940,3940]])
+assert.deepEqual(cutLengths([{...tee,a:[2000,500]}]),[[6000]])
+assert.deepEqual(cutLengths([{...tee,b:[4000,2000]}]),[[2015,3815]])
+assert.deepEqual(cutLengths([{...tee,a:[0,0],b:[0,1000]},tee]),[[1880,3940]])

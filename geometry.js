@@ -62,3 +62,46 @@ function rooms(walls){
  }
  return out
 }
+
+// Intersect each face of the measured wall with the two faces of its neighbours.
+// Distances are measured in the direction from w.a to w.b, in millimetres.
+function wallRuns(w,walls){
+ const len=lengthOf(w)
+ if(!len)return []
+ const direction=delta(w.a,w.b).map(n=>n/len)
+ const cuts=[[],[]]
+ for(const other of walls){
+  if(other===w)continue
+  const size=lengthOf(other)
+  if(!size)continue
+  const v=delta(other.a,other.b).map(n=>n/size)
+  const sin=cross(direction,v)
+  if(Math.abs(sin)<1e-8)continue
+  const rel=delta(w.a,other.a)
+  const along=cross(rel,v)/sin,away=cross(rel,direction)/sin
+  if(along<-.01||along>len+.01||away<-.01||away>size+.01)continue
+  const cos=direction[0]*v[0]+direction[1]*v[1]
+  for(const side of [-1,1]){
+   const reach=sin*side>0?size-away:away
+   if(reach<.01)continue
+   const center=along+side*w.t/2*cos/sin
+   const half=other.t/2/Math.abs(sin)
+   cuts[side===1?1:0].push([Math.max(0,center-half),Math.min(len,center+half)])
+  }
+ }
+ const result=[]
+ for(const [i,intervals] of cuts.entries()){
+  if(!intervals.length)continue
+  let start=0
+  const spans=[]
+  for(const [a,b] of intervals.sort((x,y)=>x[0]-y[0])){
+   if(b<=a)continue
+   if(a-start>=.5)spans.push([start,a])
+   start=Math.max(start,b)
+  }
+  if(len-start>=.5)spans.push([start,len])
+  if(spans.length)result.push({side:i?1:-1,spans})
+ }
+ if(!cuts[0].length&&!cuts[1].length)return [{side:1,spans:[[0,len]]}]
+ return result
+}
