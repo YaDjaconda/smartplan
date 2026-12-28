@@ -97,7 +97,7 @@ function choose(next=''){
  $('hint').hidden=!next
  $('hintText').textContent=instructions[next]||''
  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool))
- if(next){pan=false;selected=null;stage.style.cursor='crosshair';$('pointer').classList.remove('active');$('hand').classList.remove('active')}
+ if(next){selected=null;stage.style.cursor='crosshair'}
  else stage.style.cursor=''
  if(s.vector)drawVector()
 }
@@ -439,11 +439,4 @@ function setupDrawing(){
   if(e.key==='Escape'||e.key==='Enter'&&tool)mode(false)
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
  })
- $('three').onclick=async()=>{
-  popup('Объёмный вид','<div id=scene>Подготовка модели…</div>')
-  try{
-   if(!window.Plan3D)await loadScript('three-view')
-   if($('scene'))Plan3D.show(vplan(),s.items.map((a,i)=>[...locate(a),a[4]?.height||0,types[a[0]][2],i+1]),$('scene'))
-  }catch(err){console.error(err);if($('scene'))$('scene').textContent='Не удалось загрузить модуль 3D. Проверьте соединение.'}
- }
 }

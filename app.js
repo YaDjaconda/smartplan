@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id),icon=n=>icons[n],money=n=>n.toLocaleString('ru-RU')+' ₽'
 document.querySelectorAll('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.icon)))
 const demo={name:'Моя квартира',img:'plan.svg',items:[[0,18,22],[2,37,15],[1,30,43],[5,26,6],[0,67,21],[5,78,6],[6,90,31],[4,57,41],[31,87,48,true],[4,44,61],[1,51,85],[3,9,86],[0,17,72],[3,92,78],[0,72,69],[6,62,91]]}
-let s=structuredClone(demo),back=[],forward=[],z=1,x=0,y=0,pan=false,tab=false,selected=null
+let s=structuredClone(demo),back=[],forward=[],z=1,x=0,y=0,tab=false,selected=null
 const badge=t=>'<i style="--c:'+types[t][2]+'">'+icon(types[t][1])+'</i>'
 const normalize=v=>v.toLowerCase().replaceAll('ё','е').replace(/[еe](?=\d)/g,'e').replace(/[-‑·.,–]/g,'')
 function catalog(){
@@ -48,9 +48,7 @@ new ResizeObserver(layout).observe(stage);$('base').onload=layout
 $('fit').onclick=()=>{z=1;x=y=0;layout()}
 $('plus').onclick=()=>{z=Math.min(6,z+.2);layout()}
 $('minus').onclick=()=>{z=Math.max(.4,z-.2);layout()}
-function mode(v){if(tool)choose();pan=v;selected=null;stage.style.cursor=v?'grab':'';$('hand').classList.toggle('active',v);$('pointer').classList.toggle('active',!v)}
-$('hand').onclick=()=>mode(true);$('pointer').onclick=()=>mode(false)
-
+function mode(){if(tool)choose();selected=null;stage.style.cursor=''}
 const pos=(a,b)=>'left:'+a+'%;top:'+b+'%;'
 function render(){
 if(!s.vector){
@@ -120,9 +118,9 @@ if(!card&&tool){
  pointClick(e);return
 }
 const hit=e.target.closest('[data-wall],[data-hole],[data-room],[data-line]')
-if(hit&&!pan&&selected==null&&hit.dataset.wall)return grabWall(e,wallBy(+hit.dataset.wall))
+if(hit&&selected==null&&hit.dataset.wall)return grabWall(e,wallBy(+hit.dataset.wall))
 const t=card?+card.dataset.t:pin?s.items[+pin.dataset.j][0]:selected
-const moving=!card&&(pan||t==null)
+const moving=!card&&t==null
 let ghost,drag=false
 document.onpointermove=m=>{
 let dx=m.clientX-e.clientX,dy=m.clientY-e.clientY
@@ -135,7 +133,7 @@ ghost.style.left=m.clientX+'px';ghost.style.top=m.clientY+'px'
 document.onpointercancel=()=>{ghost?.remove();document.onpointermove=document.onpointerup=null;layout()}
 document.onpointerup=m=>{
 document.onpointermove=document.onpointerup=null;ghost?.remove()
-if(moving){if(!drag&&hit&&!pan)return editVector(hit);if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
+if(moving){if(!drag&&hit)return editVector(hit);if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
 if(!drag&&card)return info(t)
 if(!drag&&pin)return info(t,+pin.dataset.j)
 const r=$('plan').getBoundingClientRect(),a=100*(m.clientX-r.left)/r.width,b=100*(m.clientY-r.top)/r.height

@@ -89,16 +89,16 @@ dialog input[type=checkbox]{width:18px;height:18px;accent-color:var(--p)}
 <div class="bar tools">
 <button id=sheet title="Новый план и подложка" data-icon=layers></button>
 <button data-tool=calibrate title="Калибровка масштаба" data-icon=scaling></button>
-<button data-tool=rect title="Прямоугольная комната" data-icon=rectangle-horizontal></button>
+
 <button data-tool=wall title="Стены" data-icon=brick-wall></button>
 <button data-tool=door title="Дверь" data-icon=door-open></button>
 <button data-tool=window title="Окно" data-icon=panels-top-left></button>
-<button data-tool=cable title="Кабельная трасса" data-icon=route></button>
+
 <button data-tool=dimension title="Размерная линия" data-icon=ruler></button>
 </div>
 <div id=hint hidden><span id=hintText></span><button id=finish>Готово</button></div>
 <div id=statusPanel><button id=warnings hidden></button><button id=rooms>Комнаты<span id=roomCount></span></button></div>
-<div class=bar><button id=pointer title="Выбор" class=active data-icon=mouse-pointer-2></button><button id=hand title="Перемещение плана" data-icon=hand></button><div class=sep></div><button id=undo title="Отменить" data-icon=undo-2></button><button id=redo title="Повторить" data-icon=redo-2></button><div class=sep></div><button id=dims title="Размеры стен">мм</button><button id=three data-icon=box title="3D-просмотр">3D</button><button id=clearAll title="Очистить план" data-icon=trash-2></button></div>
+<div class=bar><button id=undo title="Отменить" data-icon=undo-2></button><button id=redo title="Повторить" data-icon=redo-2></button><div class=sep></div><button id=dims title="Размеры стен">мм</button><button id=clearAll title="Очистить план" data-icon=trash-2></button></div>
 <div id=plan><img id=base><svg id=vectors xmlns="http://www.w3.org/2000/svg"></svg><div id=pins></div></div>
 <div class="bar bottom"><button id=minus data-icon=minus title="Уменьшить"></button><span id=scale></span><button id=plus data-icon=plus title="Увеличить"></button><div class=sep></div><button id=fit data-icon=maximize title="Вписать план"></button></div></section>
 <aside><nav><button id=spec class=active>Спецификация</button><button id=scenes>Сценарии</button></nav><div id=result></div></aside></main>
@@ -110,4 +110,4 @@ setTimeout(()=>{
 </script>
 <script src="icons.js?v=vector1"></script>
 <script src="catalog.js?v=editor2"></script>
-<script src="geometry.js?v=vector1"></script><script src="editor.js?v=vector1"></script><script src="app.js?v=vector1"></script></html>
+<script src="geometry.js?v=vector1"></script><script src="editor.js?v=compact2"></script><script src="app.js?v=compact2"></script></html>
