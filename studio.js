@@ -105,10 +105,12 @@ function studio(){
  $('sections').innerHTML=$('context').innerHTML=''
  $('stats').textContent=units(roomList.reduce((sum,r)=>sum+r.area,0))+' м²   ·   Помещений '+roomList.length+'   ·   Устройств '+s.items.length+'   ·   Связей '+wires().length+'   ·   Сценариев '+rules().length
  if(page===0){
-  $('sections').innerHTML='<button class=wide id=startBlank>Новый план</button><button class=wide id=loadBase>Подложка</button>'+['wall','door','window','dimension','calibrate'].map(t=>{
+  $('sections').innerHTML='<button class="wide chosen" id=editObjects>'+icon('pencil')+'Редактирование</button><button class=wide id=startBlank>Новый план</button><button class=wide id=loadBase>Подложка</button>'+['wall','door','window','dimension','calibrate'].map(t=>{
    const b=document.querySelector('[data-tool="'+t+'"]')
-   return '<button class="wide toolCopy" data-use="'+t+'">'+b.innerHTML+b.title+'</button>'
+   return '<button class="wide toolCopy '+(tool===t?'chosen':'')+'" data-use="'+t+'">'+b.innerHTML+b.title+'</button>'
   }).join('')
+  $('editObjects').classList.toggle('chosen',!tool)
+  $('editObjects').onclick=()=>mode(false)
   $('loadBase').onclick=()=>$('sheet').click()
   $('startBlank').onclick=()=>{projectMenu();$('newSheet').click()}
   for(const btn of document.querySelectorAll('[data-use]'))btn.onclick=()=>document.querySelector('[data-tool="'+btn.dataset.use+'"]').click()

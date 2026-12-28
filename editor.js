@@ -99,10 +99,10 @@ function drawVector(){
  for(const w of v.walls){
   const l=lengthOf(w)
   html+='<g data-wall="'+w.id+'">'+wallShape(w,'#485260',true)+'</g>'
-  for(const h of openings(w))html+=openingShape(w,h)
   if(dimensions)html+=note(at(w,l*.25,48),'№'+w.id,'#394152',150)
   if(tool==='wall'||dimensions)for(const p of [w.a,w.b])html+='<circle pointer-events="none" cx="'+p[0]+'" cy="'+p[1]+'" r="75" fill="#704ee6"/>'
  }
+ for(const w of v.walls)for(const h of openings(w))html+=openingShape(w,h)
  v.lines.forEach((w,i)=>{
   const cable=w.kind==='Кабель'
   html+='<g data-line="'+i+'">'+segment(w.a,w.b,'stroke="transparent" stroke-width="15" vector-effect="non-scaling-stroke"')+(cable?segment(w.a,w.b,'stroke="#dc6237" stroke-width="40" stroke-dasharray="100 40"')+note(at(w,lengthOf(w)/2,-80),w.name+' · '+mm(lengthOf(w)),'#b64822'):measure(w,0))+'</g>'
@@ -120,6 +120,10 @@ const instructions={wall:'Стена · укажите начало и коне�
 function choose(next=''){
  if(next)closeDock()
  origin=null;tool=next
+ stage.classList.toggle('drawing',!!next)
+ $('objectTip').hidden=true
+ $('editObjects')?.classList.toggle('chosen',!next)
+ for(const b of document.querySelectorAll('[data-use]'))b.classList.toggle('chosen',b.dataset.use===next)
  if($('trace'))$('trace').innerHTML=''
  $('hint').hidden=!next
  $('hintText').textContent=instructions[next]||''
@@ -269,8 +273,8 @@ function wallForm(w){
 function openingShape(w,h,ink){
  const u=h.size,t=w.t
  const door=h.kind==='Дверь'
- const leaf='<path transform="translate('+(h.mirror?u:0)+' 0) scale('+(h.mirror?-1:1)+' '+(h.reverse?-1:1)+')" d="M0 0V'+u+' A'+u+' '+u+' 0 0 0 '+u+' 0" fill="none" stroke="'+(ink||'#939bad')+'" stroke-width="20"/>'
- const glass='<rect y="'+(-t*.38)+'" width="'+u+'" height="'+t*.76+'" fill="#cbeaff" stroke="'+(ink||'#598bab')+'" stroke-width="22"/>'
+ const leaf='<path class="leaf" transform="translate('+(h.mirror?u:0)+' 0) scale('+(h.mirror?-1:1)+' '+(h.reverse?-1:1)+')" d="M0 0V'+u+' A'+u+' '+u+' 0 0 0 '+u+' 0" fill="none" stroke="'+(ink||'#939bad')+'" stroke-width="20"/>'
+ const glass='<rect class="glass" y="'+(-t*.38)+'" width="'+u+'" height="'+t*.76+'" fill="#cbeaff" stroke="'+(ink||'#598bab')+'" stroke-width="22"/>'
  return '<g data-hole="'+h.id+'" transform="translate('+at(w,h.d-u/2)+') rotate('+rotation(w)+')"><rect y="'+(-t/2-1)+'" width="'+u+'" height="'+(t+2)+'" fill="'+(ink?'#f2efff':'white')+'" stroke="'+(ink||'none')+'" stroke-width="28"/>'+(door?leaf:glass)+'<path d="M0 0H'+u+'" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke"/></g>'
 }
 function fitsOpening(w,h){
@@ -510,6 +514,33 @@ function checkProject(data){
  for(const p of Object.values(data.prices||{}))check(Number.isSafeInteger(p)&&p>=0)
 }
 function setupDrawing(){
+ const tip=document.createElement('div')
+ tip.id='objectTip';tip.hidden=true
+ stage.append(tip)
+ stage.addEventListener('pointerleave',()=>tip.hidden=true)
+ stage.addEventListener('pointerdown',()=>tip.hidden=true)
+ stage.addEventListener('pointermove',e=>{
+  tip.hidden=true
+  if(page!==0||tool||e.buttons||e.pointerType==='touch'||$('modal').open)return
+  const d=e.target.closest('[data-hole],[data-wall],[data-room],[data-line]')?.dataset
+  if(!d)return
+  if(d.hole){
+   const h=openingBy(+d.hole)
+   tip.textContent=h.kind+' · '+h.size+' × '+h.h+' мм'
+  }else if(d.wall){
+   const w=wallBy(+d.wall)
+   tip.textContent='Стена №'+w.id+' · толщина '+w.t+' мм'
+  }else if(d.room!=null){
+   const r=roomList[d.room]
+   tip.textContent=roomName(r,+d.room)+' · '+units(r.area)+' м²'
+  }else tip.textContent=vplan().lines[d.line].kind
+  const rect=stage.getBoundingClientRect()
+  tip.hidden=false
+  tip.style.left=Math.max(6,Math.min(e.clientX-rect.left+14,rect.width-tip.offsetWidth-6))+'px'
+  const top=e.clientY-rect.top
+  tip.style.top=(top<48?top+18:top-tip.offsetHeight-12)+'px'
+ })
+
  $('stage').addEventListener('wheel',e=>{
   if(e.target.closest('.tools'))return
   e.preventDefault()

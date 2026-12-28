@@ -3,7 +3,7 @@
 #base,#vectors{position:absolute;inset:0;width:100%;height:100%}
 #vectors{overflow:visible;font-weight:750}
 #vectors g[data-wall],#vectors g[data-room],#vectors g[data-hole],#vectors g[data-line]{cursor:pointer}
-#vectors g[data-wall]:hover polygon{fill:#704ee6}
+#stage:not(.drawing) #vectors g[data-wall]:hover polygon{fill:#704ee6}
 #vectors g[data-room]:hover polygon{opacity:.09}
 #vectors text{user-select:none}
 .bar.tools{left:10px;top:50%;transform:translateY(-50%);flex-direction:column;max-height:calc(100% - 176px);overflow:auto;scrollbar-width:thin}
@@ -74,10 +74,21 @@
 #alpha{color:var(--p);font-weight:700}
 #opacity{padding:0;margin:12px 0 0;accent-color:var(--p);cursor:pointer}
 #vectors g[data-hole]{cursor:grab}
-#vectors g[data-hole]:hover rect:first-child{stroke:#704ee6;stroke-width:36}
+#stage:not(.drawing) #vectors g[data-hole]:hover rect:first-child{stroke:#704ee6;stroke-width:36}
 .adjust{grid-column:1/-1;text-align:center;font-size:12px;color:#505875}
 #openingView{display:block;width:100%;height:116px;background:#f6f6fc;border-radius:12px;margin-bottom:7px}
 .steps{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .steps button{padding:7px;min-width:34px;color:#593add}
 .steps select{margin:0;width:auto;padding:6px}
 @media(max-width:420px){.steps span{font-size:10px}.steps button{min-width:28px;padding:5px}.fields>button{padding:6px}}
+#objectTip{position:absolute;z-index:5;pointer-events:none;background:#24293e;color:white;font-size:12px;padding:7px 11px;border-radius:8px;max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-shadow:0 3px 12px #24293e26}
+body[data-page="0"] #stage:not(.drawing) #vectors .leaf{fill:transparent;pointer-events:all}
+body[data-page="0"] #stage:not(.drawing) #vectors [data-hole]{cursor:pointer}
+#stage:not(.drawing) #vectors [data-hole]:hover :is(.leaf,.glass){stroke:#704ee6;stroke-width:35;fill:#704ee638}
+#stage:not(.drawing) #vectors [data-hole]:hover rect:first-child{fill:#ece6ff}
+#stage:not(.drawing) #vectors [data-room]:hover polygon{fill:#704ee6;opacity:.13}
+#stage:not(.drawing) #vectors [data-room]:hover text{fill:#5632cc}
+#stage:not(.drawing) #vectors [data-line]:hover line:not([stroke="transparent"]){stroke:#704ee6;stroke-width:35}
+#stage:not(.drawing) #vectors [data-line]:hover text{fill:#5632cc}
+#vectors>text{pointer-events:none}
+#stage.drawing #vectors g{cursor:crosshair}

@@ -76,7 +76,7 @@ closeDock()
 $('modal').innerHTML='<h2>'+title+'</h2>'+body+'<hr><div class=row><button id=cancel>Закрыть</button><div class=space></div>'+(ok?'<button class=primary id=ok>'+ok+'</button>':'')+'</div>'
 $('cancel').onclick=()=>$('modal').close()
 if(ok)$('ok').onclick=()=>{if(fn()!==false)$('modal').close()}
-if(side&&innerWidth>820){
+if(side&&page!==0&&innerWidth>820){
  expandInspector()
  $('dock').append($('modal'))
  $('modal').show()
