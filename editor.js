@@ -118,6 +118,7 @@ function drawVector(){
 }
 const instructions={wall:'Стена · укажите начало и конец',rect:'Комната · два противоположных угла',door:'Дверь · нажмите на стену',window:'Окно · нажмите на стену',cable:'Кабель · укажите начало и конец',dimension:'Размер · укажите две точки',calibrate:'Масштаб · отметьте отрезок известной длины'}
 function choose(next=''){
+ if(next)closeDock()
  origin=null;tool=next
  if($('trace'))$('trace').innerHTML=''
  $('hint').hidden=!next
@@ -200,13 +201,13 @@ function valid(){
  for(const el of $('modal').querySelectorAll('input'))if(!el.reportValidity())return false
  return true
 }
-function form(title,content,apply,remove){
+function form(title,content,apply,remove,side=!!remove){
  popup(title,fields(content)+'<p class=muted>Все линейные размеры в миллиметрах.</p><p id=errorText></p>','Применить',()=>{
   if(!valid())return false
   const action=apply()
   if(typeof action==='string'){$('errorText').textContent=action;return false}
   commit(action);mode(false)
- })
+ },side)
  if(remove){
   const del=document.createElement('button');del.textContent='Удалить';del.style.color='#b32e44'
   del.onclick=()=>{commit(remove);$('modal').close();mode(false)}
@@ -338,7 +339,7 @@ function holeForm(h,newHole=false){
    Object.assign(h,draft)
    if(newHole){v.next++;v.holes.push(h)}
   }
- },newHole?null:()=>{detach(m=>m.hole===h.id);v.holes=v.holes.filter(o=>o!==h)})
+ },newHole?null:()=>{detach(m=>m.hole===h.id);v.holes=v.holes.filter(o=>o!==h)},true)
  for(const input of $('modal').querySelectorAll('input'))input.oninput=update
  for(const b of $('modal').querySelectorAll('[data-step]'))b.onclick=()=>{$('dist').value=num('dist')+Number(b.dataset.step);update()}
  if(door)for(const key of ['mirror','reverse'])$(key).onclick=()=>{draft[key]=!draft[key];update()}
@@ -352,7 +353,7 @@ function editVector(target){
  if(d.hole)return holeForm(openingBy(+d.hole))
  if(d.room!=null){
   const r=roomList[d.room],meta=v.names[r.id]
-  return form('Помещение · '+units(r.area)+' м² по осям',word('roomName','Название',roomName(r,+d.room))+field('ceiling','Высота потолка',meta?.height||2700,1),()=>()=>v.names[r.id]={name:$('roomName').value,height:num('ceiling')})
+  return form('Помещение · '+units(r.area)+' м² по осям',word('roomName','Название',roomName(r,+d.room))+word('purpose','Назначение',meta?.purpose||'')+field('ceiling','Высота потолка',meta?.height||2700,1),()=>()=>v.names[r.id]={name:$('roomName').value,purpose:$('purpose').value,height:num('ceiling')},null,true)
  }
  const line=v.lines[d.line]
  form(line.kind+' · '+mm(lengthOf(line))+' мм',word('circuit','Обозначение',line.name)+field('ax','X₁',line.a[0])+field('ay','Y₁',line.a[1])+field('bx','X₂',line.b[0])+field('by','Y₂',line.b[1]),()=>()=>{
@@ -436,7 +437,7 @@ function drawPins(numbered=false){
  const v=vplan()
  return s.items.map((a,j)=>{
   const t=a[0],p=locate(a)
-  return '<button class=pin data-j="'+j+'" title="'+(j+1)+' · '+types[t][0]+'" style="'+pos(100*p[0]/v.width,100*p[1]/v.height)+'--c:'+types[t][2]+'">'+(numbered?j+1:icon(types[t][1]))+'</button>'
+  return '<button class=pin data-j="'+j+'" title="'+(j+1)+' · '+esc(deviceName(j))+'" style="'+pos(100*p[0]/v.width,100*p[1]/v.height)+'--c:'+types[t][2]+'">'+(numbered?j+1:icon(types[t][1]))+'</button>'
  }).join('')
 }
 function report(){
@@ -495,6 +496,7 @@ function projectMenu(){
  }
 }
 function checkProject(data){
+ validateStudio(data)
  const v=data.vector
  function check(ok){if(!ok)throw Error('Формат проекта')}
  const n=a=>Number.isFinite(a)&&Math.abs(a)<1e8
@@ -550,7 +552,7 @@ function setupDrawing(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>editVector(document.querySelector('[data-room="'+b.dataset.r+'"]')))
  }
  $('sheet').onclick=underlayDialog
- $('dims').onclick=()=>{dimensions=!dimensions;$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions)}
+ $('dims').onclick=()=>{dimensions=!dimensions;$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions);drawLinks()}
  stage.addEventListener('pointermove',e=>{
   if($('modal').open)return
   if(origin)preview(coords(e))
@@ -558,6 +560,7 @@ function setupDrawing(){
  })
  stage.addEventListener('pointerleave',()=>{if(tool==='door'||tool==='window')showOpening()})
  document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('dock').contains($('modal'))){closeDock();mode(false);return}
   if($('modal').open||e.target.matches('input,select'))return
   if(e.key==='Escape'||e.key==='Enter'&&tool)mode(false)
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}

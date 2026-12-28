@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id),icon=n=>icons[n],money=n=>n.toLocaleString('ru-RU')+' ₽'
 document.querySelectorAll('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.icon)))
 const demo={name:'Моя квартира',img:'plan.svg',items:[[0,18,22],[2,37,15],[1,30,43],[5,26,6],[0,67,21],[5,78,6],[6,90,31],[4,57,41],[31,87,48,true],[4,44,61],[1,51,85],[3,9,86],[0,17,72],[3,92,78],[0,72,69],[6,62,91]]}
+demo.rules=[{name:'Свет в гостиной',source:7,event:'Есть движение',condition:'После заката',actions:[{target:4,action:'Включить',delay:0},{target:4,action:'Выключить',delay:120}]}]
 let s=structuredClone(demo),back=[],forward=[],z=1,x=0,y=0,tab=false,selected=null
 const badge=t=>'<i style="--c:'+types[t][2]+'">'+icon(types[t][1])+'</i>'
 const normalize=v=>v.toLowerCase().replaceAll('ё','е').replace(/[еe](?=\d)/g,'e').replace(/[-‑·.,–]/g,'')
@@ -51,6 +52,7 @@ $('minus').onclick=()=>{z=Math.max(.4,z-.2);layout()}
 function mode(){if(tool)choose();selected=null;stage.style.cursor=''}
 const pos=(a,b)=>'left:'+a+'%;top:'+b+'%;'
 function render(){
+closeDock()
 if(!s.vector){
  s.vector=s.img===demo.img?sample():drawing(12000,9000,false)
  if(s.img!==demo.img&&s.img!==blank){
@@ -67,12 +69,19 @@ if($('base').getAttribute('src')!==source){$('base').src=source;$('fit').click()
 drawVector()
 $('pins').innerHTML=drawPins(dimensions)
 summary()
+studio()
 }
-function popup(title,body,ok,fn){
+function popup(title,body,ok,fn,side=false){
+closeDock()
 $('modal').innerHTML='<h2>'+title+'</h2>'+body+'<hr><div class=row><button id=cancel>Закрыть</button><div class=space></div>'+(ok?'<button class=primary id=ok>'+ok+'</button>':'')+'</div>'
 $('cancel').onclick=()=>$('modal').close()
 if(ok)$('ok').onclick=()=>{if(fn()!==false)$('modal').close()}
-$('modal').showModal()
+if(side&&innerWidth>820){
+ expandInspector()
+ $('dock').append($('modal'))
+ $('modal').show()
+ $('inspector').scrollTop=0
+}else $('modal').showModal()
 }
 $('edit').onclick=()=>{popup('Название проекта','<input maxlength=36 id=titleInput>','Сохранить',()=>commit(()=>s.name=$('titleInput').value.trim()||s.name));$('titleInput').value=s.name}
 $('upload').onclick=()=>$('file').click()
@@ -87,14 +96,15 @@ $('file').onchange=async e=>{
 const f=e.target.files[0];if(!f)return;e.target.value=''
 try{
 const {image,ratio}=await readUnderlay(f)
-popup('Заменить план?','Стены и расстановка будут очищены. Действие можно отменить.','Загрузить',()=>commit(()=>{s.img=image;s.items=[];s.vector=drawing(12000,12000*ratio,false);choose('calibrate')}))
+popup('Заменить план?','Стены и расстановка будут очищены. Действие можно отменить.','Загрузить',()=>commit(()=>{go(0);s.img=image;s.items=[];s.rules=[];s.wires=[];s.vector=drawing(12000,12000*ratio,false);choose('calibrate')}))
 }catch{popup('Ошибка загрузки','Выберите изображение PNG или JPG.')}
 }
 let selectedOwned=false
 function info(t,j){
  const [name,,,ownedOnly,,g,net,desc,url]=types[t]
  const owned=ownedOnly||(j!=null&&s.items[j][3])
- popup(name,badge(t)+'<p><b>'+net+'</b>'+(ownedOnly?' · Для владельцев':'')+'</p><p>'+desc+'</p><a href="'+url+'" target="_blank" rel="noopener noreferrer">Подробнее у Яндекса '+icon('external-link')+'</a><label class=row id=ownedLabel><input type=checkbox id=owned '+(owned?'checked':'')+(ownedOnly?' disabled':'')+'>Уже есть · исключить из покупок</label>'+(j==null?'':mountFields(j))+'<p class=muted>'+(j==null?'После выбора нажмите на нужное место на плане.':'Переместите маркер перетаскиванием.')+'</p>',j==null?'На план':'Сохранить',()=>{
+ const detail=url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer">Подробнее у Яндекса '+icon('external-link')+'</a>':''
+ popup(name,badge(t)+'<p><b>'+net+'</b>'+(ownedOnly?' · Для владельцев':'')+'</p><p>'+desc+'</p>'+detail+'<label class=row id=ownedLabel><input type=checkbox id=owned '+(owned?'checked':'')+(ownedOnly?' disabled':'')+'>Уже есть · исключить из покупок</label>'+(j==null?'':deviceFields(j)+mountFields(j))+'<p class=muted>'+(j==null?'После выбора нажмите на нужное место на плане.':'Переместите маркер перетаскиванием.')+'</p>',j==null?'На план':'Сохранить',()=>{
   if(j==null){mode(false);selected=t;selectedOwned=$('owned').checked;stage.style.cursor='crosshair';stage.scrollIntoView({block:'nearest'})}
   else {
    if(!valid())return false
@@ -102,21 +112,23 @@ function info(t,j){
    commit(()=>{
     const a=s.items[j],p=$('deviceX').disabled?locate(a):[num('deviceX'),num('deviceY')]
     a[1]=100*p[0]/vplan().width;a[2]=100*p[1]/vplan().height
-    a[3]=$('owned').checked;a[4]=readMount()
+    a[3]=$('owned').checked;a[4]=readMount();saveDevice(j)
    })
   }
- })
+ },j!=null)
  if(j!=null){
   setupMount(j)
   const btn=document.createElement('button')
   btn.textContent='Удалить';btn.style.color='#bf3346'
-  btn.onclick=()=>{commit(()=>s.items.splice(j,1));$('modal').close()}
+  btn.onclick=()=>{commit(()=>removeDevice(j));$('modal').close()}
   $('cancel').after(btn)
  }
 }
 document.onpointerdown=e=>{
 const card=e.target.closest('.item'),pin=e.target.closest('.pin')
 if(e.button||(!card&&(!stage.contains(e.target)||e.target.closest('.bar,#hint,#statusPanel'))))return
+if(page===2&&pin){focusDevice(+pin.dataset.j);return}
+if(page===3&&pin)return
 if(!card&&tool){
  e.preventDefault()
  if(tool==='door'||tool==='window'){
@@ -132,7 +144,7 @@ if(!card&&tool){
  }
  pointClick(e);return
 }
-const hit=e.target.closest('[data-wall],[data-hole],[data-room],[data-line]')
+const hit=page<2&&e.target.closest('[data-wall],[data-hole],[data-room],[data-line]')
 if(hit&&selected==null&&hit.dataset.hole)return grabOpening(e,openingBy(+hit.dataset.hole))
 if(hit&&selected==null&&hit.dataset.wall)return grabWall(e,wallBy(+hit.dataset.wall))
 const t=card?+card.dataset.t:pin?s.items[+pin.dataset.j][0]:selected
@@ -149,11 +161,11 @@ ghost.style.left=m.clientX+'px';ghost.style.top=m.clientY+'px'
 document.onpointercancel=()=>{ghost?.remove();document.onpointermove=document.onpointerup=null;layout()}
 document.onpointerup=m=>{
 document.onpointermove=document.onpointerup=null;ghost?.remove()
-if(moving){if(!drag&&hit)return editVector(hit);if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
+if(moving){if(!drag&&hit)return editVector(hit);if(!drag)closeDock();if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
 if(!drag&&card)return info(t)
 if(!drag&&pin)return info(t,+pin.dataset.j)
 const r=$('plan').getBoundingClientRect(),a=100*(m.clientX-r.left)/r.width,b=100*(m.clientY-r.top)/r.height
-if(a>=0&&a<=100&&b>=0&&b<=100){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b,pin?!!s.items[+pin.dataset.j][3]:card?types[t][3]:selectedOwned,attachment(t,[a*vplan().width/100,b*vplan().height/100],pin?s.items[+pin.dataset.j][4]:null)]);mode(false)}
+if(a>=0&&a<=100&&b>=0&&b<=100){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b,pin?!!s.items[+pin.dataset.j][3]:card?types[t][3]:selectedOwned,attachment(t,[a*vplan().width/100,b*vplan().height/100],pin?s.items[+pin.dataset.j][4]:null),pin?s.items[+pin.dataset.j][5]:null]);mode(false)}
 }
 }
 $('spec').onclick=()=>{tab=false;summary()};$('scenes').onclick=()=>{tab=true;summary()}
@@ -250,9 +262,10 @@ if(!tab)$('shop').onclick=()=>{
  })
 }
 $('pdf').onclick=()=>{
-$('print').innerHTML='<h2></h2>'+$('plan').outerHTML+'<h3>Спецификация · Яндекс</h3>' +bill(true)+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+'<h3>Сценарии</h3>'+scenarios
+$('print').innerHTML='<h2></h2>'+$('plan').outerHTML+'<h3>Спецификация</h3>' +bill(true)+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+documentation()
+$('print').querySelector('#links').remove()
 $('print').querySelector('#pins').innerHTML=drawPins(true)
-$('print').insertAdjacentHTML('beforeend',report())
+$('print').insertAdjacentHTML('beforeend',report()+printLayers())
 $('print').firstChild.textContent='SmartPlan · '+s.name
 window.onafterprint=()=>document.getElementById('print').replaceChildren();window.print()
 }
@@ -291,6 +304,7 @@ async function openLogin(){
  }
 }
 setupDrawing()
+setupStudio()
 if(location.hash==='#login')openLogin()
 else openDemo()
 

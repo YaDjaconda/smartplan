@@ -15,7 +15,7 @@ with sync_playwright() as playwright:
         page.goto(url)
         page.wait_for_selector('main .pin', timeout=10000)
         assert page.locator('.pin').count() == 16
-        assert page.locator('.item').count() == 56
+        assert page.locator('.item').count() == 64
         assert not errors, errors
         page.click('#projects')
         page.wait_for_selector('#field' if mode=='normal' else '#account a[href="./"]')
