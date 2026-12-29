@@ -21,7 +21,7 @@ with sync_playwright() as pw:
   press(key);click(x,.5)
   for cancel in (True,False):
    assert p.is_visible('#quickBar')
-   before=p.inner_text('#gaps')
+   before=p.locator('.measureEdit').all_text_contents()
    move(x,.5);p.mouse.down();move(x+.04,.5)
    assert not p.is_visible('#quickBar') and not p.is_visible('.measureEdit')
    assert p.is_visible('#trace text')
@@ -31,7 +31,17 @@ with sync_playwright() as pw:
    if cancel:press('Escape')
    p.mouse.up()
    assert p.is_visible('#quickBar') and p.locator('.measureEdit:visible').count()==3
-   assert (before==p.inner_text('#gaps'))==cancel
+   assert (before==p.locator('.measureEdit').all_text_contents())==cancel
+  if key=='o':
+   assert p.is_visible('h2 #cancel') and p.is_visible('#openingView')
+   assert not p.locator('#modal :is(#gaps,details,.steps,#dist,#sill)').count()
+   old=p.evaluate('s.vector.holes[0]')
+   p.fill('#wide','120');p.fill('#high','130');p.click('#ok')
+   assert p.evaluate('s.vector.holes[0]')==dict(old,size=1200,h=1300)
+   click(x+.08,.5)
+   p.locator('.measureEdit').first.click();p.keyboard.type('150');press('Enter')
+   assert p.locator('.measureEdit').first.inner_text()=='150 см'
   p.click('#cancel')
+  p.wait_for_selector('#context h2')
  assert not errors
  print('Window and door drag passed')

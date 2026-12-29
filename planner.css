@@ -35,5 +35,5 @@ body[data-page="0"] #stage :is(.bar.tools,#dims,[data-tool="calibrate"],#rooms){
 #inlineSize input{width:50px;min-width:0;height:20px;padding:0;border:0;background:transparent;color:white;font-size:13px;text-align:center;outline:none;box-shadow:none;font-variant-numeric:tabular-nums}
 #inlineSize input::selection{background:#2577bb;color:white}
 
-#modal .wallHeading{display:flex;align-items:center;gap:8px}
-#modal .wallHeading #cancel{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;margin-left:-6px}
+#modal .roomsBackHeading{display:flex;align-items:center;gap:8px}
+#modal .roomsBackHeading #cancel{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;margin-left:-6px}

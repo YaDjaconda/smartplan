@@ -305,11 +305,14 @@ function wallForm(w){
   v.holes=v.holes.filter(o=>o.wid!==w.id);v.walls=v.walls.filter(o=>o!==w)
  })
  if(lockedLayers.has('holes')&&openings(w).length)$('removeObject').disabled=true
+ addRoomsBackButton()
+}
+function addRoomsBackButton(){
  const back=$('cancel'),heading=$('modal').querySelector('h2')
  back.title='К помещениям'
  back.setAttribute('aria-label',back.title)
  back.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>'
- heading.classList.add('wallHeading')
+ heading.classList.add('roomsBackHeading')
  heading.prepend(back)
 }
 function openingShape(w,h,ink){
@@ -371,20 +374,24 @@ function grabOpening(e,h){
 }
 function holeForm(h,newHole=false){
  const v=vplan(),w=wallBy(h.wid),draft={...h},door=h.kind==='Дверь'
- const controls='<div class="adjust"><svg id="openingView" viewBox="0 0 360 124"></svg><div id="gaps"></div></div>'+
+ const controls='<div class="adjust"><svg id="openingView" viewBox="0 0 360 124"></svg>'+(door?'<div id="gaps"></div>':'')+'</div>'+
  (door?'<button id="reverse">↕ Развернуть</button><button id="mirror">↔ Отразить</button>':'')+
- cmField('wide','Ширина',h.size)+cmField('high','Высота',h.h)+shiftBar([[0,'←'],[3,'→']])+
- advanced(field('dist','До центра, мм',h.d)+field('sill',door?'Порог, мм':'Подоконник, мм',h.sill))
+ cmField('wide','Ширина',h.size)+cmField('high','Высота',h.h)+(door?shiftBar([[0,'←'],[3,'→']])+
+ advanced(field('dist','До центра, мм',h.d)+field('sill','Порог, мм',h.sill)):'')
  function update(){
-  Object.assign(draft,{d:num('dist'),size:readCm('wide'),h:readCm('high'),sill:num('sill')})
+  draft.size=readCm('wide')
+  draft.h=readCm('high')
+  if(door)Object.assign(draft,{d:num('dist'),sill:num('sill')})
   const ok=fitsOpening(w,draft),color=ok?'#6947ec':'#ce3046'
   const width=Math.max(16,Math.min(72,draft.size*.06))
   const x=width/2+(360-width)*Math.max(0,Math.min(1,(draft.d-draft.size/2)/Math.max(1,lengthOf(w)-draft.size)))
   const y=door?(draft.reverse?92:32):62
   const line={a:[0,y],b:[360,y],t:12}
   $('openingView').innerHTML=segment(line.a,line.b,'stroke="#515c70" stroke-width="12"')+'<g transform="translate('+x+' '+y+') scale(.06)">'+openingShape({a:[-1000,0],b:[1000,0],t:200},{...draft,d:1000,size:width/.06},color)+'</g>'
-  const [left,right]=openingBounds(w,draft)
-  $('gaps').textContent='До края ← '+cmText(draft.d-draft.size/2-left)+' · '+cmText(right-draft.d-draft.size/2)+' →'
+  if(door){
+   const [left,right]=openingBounds(w,draft)
+   $('gaps').textContent='До края ← '+cmText(draft.d-draft.size/2-left)+' · '+cmText(right-draft.d-draft.size/2)+' →'
+  }
   $('errorText').textContent=ok?'':'Проверьте границы стены и соседние проёмы.'
  }
  form(h.kind+' · стена №'+w.id,controls,()=>{
@@ -397,7 +404,8 @@ function holeForm(h,newHole=false){
   }
  },newHole?null:()=>{detach(m=>m.hole===h.id);v.holes=v.holes.filter(o=>o!==h)},true)
  for(const input of $('modal').querySelectorAll('input'))input.oninput=update
- setupShift()
+ if(door)setupShift()
+ else addRoomsBackButton()
  if(door)for(const key of ['mirror','reverse'])$(key).onclick=()=>{draft[key]=!draft[key];update()}
  update()
 }
