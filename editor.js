@@ -30,6 +30,8 @@ const units=n=>Number.isFinite(n)?n.toFixed(2).replace('.',','):'—'
 const roomName=(r,i)=>vplan().names[r.id]?.name||'Помещение '+(i+1)
 const pinPoint=a=>[a[1]*vplan().width/100,a[2]*vplan().height/100]
 function locate(a){
+ const parent=frameFor(a)
+ if(parent)return locate(parent)
  const m=a[4],o=openingBy(m?.hole),w=wallBy(o?.wid||m?.wid)
  if(!w)return pinPoint(a)
  return at(w,(o?.d||0)+m.offset,m.side*w.t/2)
@@ -114,6 +116,7 @@ function drawVector(){
 }
 const instructions={wall:'Стена · укажите начало и конец',rect:'Комната · два противоположных угла',door:'Дверь · нажмите на стену',window:'Окно · нажмите на стену',cable:'Кабель · укажите начало и конец',dimension:'Размер · укажите две точки',calibrate:'Масштаб · отметьте отрезок известной длины'}
 function choose(next=''){
+ if(next&&page===1)return
  if(next){
   const key=({wall:'walls',door:'holes',window:'holes',dimension:'lines',calibrate:'base'})[next]
   if(lockedLayers.has(key)||hiddenLayers.has(key))return notifyPlan('Сначала покажите и разблокируйте слой.')
@@ -452,7 +455,7 @@ function attachment(t,p,old){
   m.kind=kind==='leak'?'Пол':kind==='light'?'Потолок':'Свободно'
   if(m.kind==='Потолок')m.height=2700
  }
- if(candidate&&candidate.gap<22*vplan().width/$('plan').clientWidth&&(old?.wid||old?.hole||['socket','wired','button','relay','curtain','door','camera','motion','heat'].includes(kind))){
+ if(candidate&&candidate.gap<22*vplan().width/$('plan').clientWidth&&(old?.wid||old?.hole||['frame','socket','wired','button','relay','curtain','door','camera','motion','heat'].includes(kind))){
   const {w,d,side}=candidate
   const o=openings(w).find(h=>Math.abs(h.d-d)<=h.size/2)
   m.wid=w.id;m.side=side;m.kind='Стена';m.offset=mm(d)
@@ -461,48 +464,11 @@ function attachment(t,p,old){
  }else if(old?.wid||old?.hole)m.kind='Свободно'
  return m
 }
-function mountFields(j){
- const a=s.items[j],m=a[4]||attachment(a[0],pinPoint(a),{kind:'Свободно'})
- const v=vplan(),near=nearest(pinPoint(a))
- const targets=['Свободно','Пол','Потолок',...v.walls.map(w=>'Стена №'+w.id),...v.holes.map(o=>o.kind+' №'+o.id)]
- const o=openingBy(m.hole),label=o?o.kind+' №'+o.id:m.wid?'Стена №'+m.wid:m.kind
- return '<hr><b>Монтаж · №'+(j+1)+'</b>'+fields(options('mount','Привязка',targets,label)+lengthField('height','От пола',m.height,0)+lengthField('offset','От начала стены или центра проёма',m.wid?m.offset:mm(near?.d||0),-100000)+options('side','Сторона по направлению стены',['Слева','Справа'],m.side===-1?'Слева':'Справа')+lengthField('deviceX','X от левого края',locate(a)[0],-100000)+lengthField('deviceY','Y от верха',locate(a)[1],-100000)+field('direction','Поворот, °',m.orientation,-360,360)+word('method','Способ монтажа',m.method||'')+word('comment','Комментарий',m.comment))
-}
-function setupMount(j){
- const a=s.items[j],point=locate(a)
- const target=$('mount')
- for(const option of target.options){
-  const id=Number(option.value.split('№')[1])
-  const obj=id&&(openingBy(id)||wallBy(id))
-  if(!obj)continue
-  option.value=option.textContent
-  option.textContent=objectName(obj)+' · №'+id
- }
- function refresh(reset){
-  const id=Number(target.value.split('№')[1])||0,o=openingBy(id),w=wallBy(o?.wid||id)
-  $('side').disabled=$('offset').disabled=!w
-  $('deviceX').disabled=$('deviceY').disabled=!!w
-  if(!reset)return
-  if(w){
-   const hit=projection(w,point)
-   $('offset').value=o?0:displayLength(hit.d)
-   $('side').selectedIndex=hit.side===1?1:0
-  }else if(target.value==='Пол')$('height').value=0
-  else if(target.value==='Потолок')$('height').value=displayLength(2700)
- }
- target.onchange=()=>refresh(true)
- refresh(false)
-}
-function readMount(){
- const label=$('mount').value,id=Number(label.split('№')[1])||0
- const o=openingBy(id)
- return {kind:o?'Проём':id?'Стена':label,wid:o?.wid||id,hole:o?.id||0,height:readLength('height'),offset:readLength('offset'),side:$('side').selectedIndex?1:-1,orientation:num('direction'),method:$('method').value,comment:$('comment').value}
-}
 function drawPins(numbered=false){
  const v=vplan()
  return s.items.map((a,j)=>{
-  const t=a[0],p=locate(a)
-  return '<button class=pin data-j="'+j+'" title="'+(j+1)+' · '+esc(deviceName(j))+'" style="'+pos(100*p[0]/v.width,100*p[1]/v.height)+'--c:'+types[t][2]+'">'+(numbered?j+1:icon(types[t][1]))+'</button>'
+  const t=a[0],p=locate(a),look=deviceLook(a)
+  return '<button class=pin data-j="'+j+'" title="'+(j+1)+' · '+esc(deviceName(j))+'" style="'+pos(100*p[0]/v.width,100*p[1]/v.height)+'--c:'+look.color+';'+frameStyle(a)+'">'+(numbered?j+1:icon(look.icon))+'</button>'
  }).join('')
 }
 function report(){
@@ -625,7 +591,16 @@ function setupDrawing(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>editVector(document.querySelector('[data-room="'+b.dataset.r+'"]')))
  }
  $('sheet').onclick=underlayDialog
- $('dims').onclick=()=>{dimensions=!dimensions;$('dims').setAttribute('aria-pressed',String(dimensions));$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions);drawLinks();selectionUI()}
+ $('dims').onclick=()=>{dimensions=!dimensions;$('dims').setAttribute('aria-pressed',String(dimensions));$('dims').classList.toggle('active',dimensions);drawVector()
+ const activePin=document.querySelector('.pin.pickedDevice')
+ $('pins').innerHTML=drawPins(dimensions)
+ if(activePin){
+  const pin=$('pins').children[activePin.dataset.j]
+  pin.classList.add('pickedDevice')
+  pin.style.setProperty('--c',activePin.style.getPropertyValue('--c'))
+  if(!dimensions)pin.innerHTML=$('iconPreview').innerHTML
+ }
+ drawLinks();selectionUI()}
  stage.addEventListener('pointermove',e=>{
   if(placingOpening()){
    if($('modal').matches(':modal')||e.target.closest('[data-tool],[data-use]'))return
@@ -695,7 +670,7 @@ function setupShortcuts(){
   if(action){
    e.preventDefault()
    if(!e.repeat||action==='plus'||action==='minus')$(action).click()
-  }else if(page<2&&!e.repeat&&!e.shiftKey&&(tools[code]||code==='KeyV')){
+  }else if(page===0&&!e.repeat&&!e.shiftKey&&(tools[code]||code==='KeyV')){
    e.preventDefault();mode(false)
    if(tools[code])choose(tools[code])
   }

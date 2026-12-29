@@ -1,16 +1,4 @@
 // Device indices are shared with mounting numbers. Deletion remaps references atomically.
-groups.push(['Электрика','plug','#536580'],['Оборудование','thermometer','#277d87'])
-for(const [name,kind,g,symbol,desc] of [
- ['Розетка 230 В','outlet',9,'plug','Точка питания бытовых приборов.'],
- ['Клавишный выключатель','switch',9,'toggle-left','Проводное управление светом.'],
- ['Светильник','lamp',9,'lightbulb','Люстра или группа светильников.'],
- ['Электрощит','panel',9,'plug','Точка распределения питания.'],
- ['Вентилятор','fan',10,'scan-eye','Вытяжная вентиляция.'],
- ['Тёплый пол','floor',10,'thermometer','Контур обогрева с внешним управлением.'],
- ['Кондиционер','ac',10,'thermometer','Охлаждение и обогрев помещения.'],
- ['Электрокарниз','motor',10,'toggle-left','Привод штор с внешним управлением.']
-])types.push([name,symbol,groups[g][2],false,name,g,'Обычное оборудование',desc,'',kind])
-
 let page=1,ruleIndex=0,layer='none',simulation,documentIndex=0
 const rules=()=>s.rules||[],wires=()=>s.wires||[]
 const deviceName=i=>s.items[i]?.[5]?.label||types[s.items[i][0]][0]
@@ -18,6 +6,7 @@ const caption=i=>'№'+(i+1)+' · '+deviceName(i)
 const kind=i=>types[s.items[i][0]][9]
 const participants=r=>[r.source,...(r.guard!=null?[r.guard]:[]),...r.actions.map(a=>a.target)]
 function validateStudio(data){
+ validateDevices(data)
  const id=n=>Number.isInteger(n)&&n>=0&&n<data.items.length
  const str=n=>typeof n==='string'&&n.length<=500
  for(const a of data.items)if(a[5]&&!str(a[5].label))throw Error()
@@ -29,6 +18,7 @@ function removeDevice(i){
  const shift=j=>j>i?j-1:j
  s.wires=wires().filter(w=>!w.includes(i)).map(w=>w.map(shift))
  s.rules=rules().filter(r=>r.source!==i).map(r=>({...r,source:shift(r.source),guard:r.guard==null||r.guard===i?null:shift(r.guard),actions:r.actions.filter(a=>a.target!==i).map(a=>({...a,target:shift(a.target)}))})).filter(r=>r.actions.length)
+ detachDeviceReferences(i,shift)
  s.items.splice(i,1)
 }
 function roomOf(i){
@@ -48,18 +38,8 @@ const roomTitle=i=>roomList[i]?roomName(roomList[i],i):'Вне комнат'
 function selectBox(id,title,rows,current){
  return '<label>'+esc(title)+'<select id="'+id+'">'+rows.map(([k,v])=>'<option value="'+esc(k)+'" '+(k===current?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'
 }
-function deviceFields(i){
- const data=s.items[i][5],assigned=roomList.findIndex(r=>r.id===data?.room)
- const list=rules().filter(r=>participants(r).includes(i))
- return '<hr>'+word('nickname','Название',deviceName(i))+selectBox('assigned','Помещение',[[-1,'Авто'+(assigned<0?' · '+roomTitle(roomOf(i)):'')],...roomList.map((r,j)=>[j,roomTitle(j)])],assigned)+
- '<h3>Физические связи</h3><div class=connections>'+s.items.map((a,j)=>j===i?'':'<label><input type=checkbox data-wire="'+j+'" '+(wires().some(w=>w.includes(i)&&w.includes(j))?'checked':'')+'>'+esc(caption(j))+'</label>').join('')+'</div><h3>Сценарии · '+list.length+'</h3>'+list.map(r=>'<p>'+esc(r.name)+'</p>').join('')+(list.length?'<small>При удалении устройства его действия и сценарии с его триггером будут удалены.</small>':'')
-}
-function saveDevice(i){
- s.items[i][5]={label:$('nickname').value.trim(),room:roomList[num('assigned')]?.id}
- s.wires=wires().filter(w=>!w.includes(i)).concat([...$('modal').querySelectorAll('[data-wire]:checked')].map(b=>[i,+b.dataset.wire]))
- if(s.wires.length&&layer==='none')layer='physical'
-}
 function closeDock(){
+ clearDeviceSelection()
  clearPick()
  if($('dock').contains($('modal'))){$('modal').close();document.body.append($('modal'))}
 }
@@ -104,9 +84,10 @@ function studio(){
  $('layer').value=layer
  $('products').hidden=page!==1
  $('overview').hidden=page!==1
- document.querySelector('.catalogHead h2').textContent=['Планировка','Каталог','Сценарии','Документы'][page]
+ document.querySelector('.catalogHead h2').textContent=['Планировка','Устройства','Сценарии','Документы'][page]
  $('sections').innerHTML=$('context').innerHTML=''
- $('stats').textContent=units(roomList.reduce((sum,r)=>sum+r.area,0))+' м²   ·   Помещений '+roomList.length+'   ·   Устройств '+s.items.length+'   ·   Связей '+wires().length+'   ·   Сценариев '+rules().length
+ if(page===1)devicePanel()
+ $('stats').textContent=units(roomList.reduce((sum,r)=>sum+r.area,0))+' м²   ·   Помещений '+roomList.length+'   ·   Устройств '+s.items.length+'   ·   Связей '+(wires().length+logicalLinks().length)+'   ·   Сценариев '+rules().length
  if(page===0){
   $('sections').innerHTML='<button class="wide chosen" id=editObjects>'+icon('pencil')+'Редактирование</button>'+['wall','door','window'].map(t=>{
    const b=document.querySelector('[data-tool="'+t+'"]')
@@ -133,6 +114,7 @@ function drawLinks(){
   svg.insertAdjacentHTML('beforeend',segment(w.a,at(w,length-gap),physical?'stroke="#138790" stroke-width="32"':'stroke="#7148ea" stroke-width="30" stroke-dasharray="85 58" marker-end="url(#arrow)"'))
  }
  if(['physical','both'].includes(layer))for(const [i,j] of wires())line(i,j,true)
+ if(['logical','both'].includes(layer))for(const [i,j] of logicalLinks())line(i,j,false)
  if(['logical','both'].includes(layer))for(const rule of r?[r]:rules()){
   if(rule.guard!=null)line(rule.guard,rule.source,false)
   for(const a of rule.actions)line(rule.source,a.target,false)
@@ -146,8 +128,8 @@ function drawLinks(){
   p.hidden=page===3&&!inDocument(i)
  })
 }
-const eventsFor=i=>({motion:['Есть движение','Нет движения'],leak:['Обнаружена протечка'],door:['Открыто','Закрыто'],button:['Нажатие','Двойное нажатие'],temp:['Температура выше порога','Температура ниже порога'],wired:['Включено','Выключено'],relay:['Включено','Выключено'],socket:['Включено','Выключено'],speaker:['Голосовая команда'],hub:s.items[i][0]!==7?['Голосовая команда']:[],camera:['Есть движение']})[kind(i)]||[]
-const actionsFor=i=>({light:['Включить','Выключить','Яркость 20%'],strip:['Включить','Выключить','Яркость 20%'],curtain:['Открыть','Закрыть'],heat:['Включить','Выключить'],wired:['Включить','Выключить'],relay:['Включить','Выключить'],socket:['Включить','Выключить'],speaker:['Озвучить сообщение'],tv:['Включить','Выключить'],ir:['Отправить команду'],controller:['Перекрыть воду']})[kind(i)]||[]
+const legacyEvents=i=>({motion:['Есть движение','Нет движения'],leak:['Обнаружена протечка'],door:['Открыто','Закрыто'],button:['Нажатие','Двойное нажатие'],temp:['Температура выше порога','Температура ниже порога'],wired:['Включено','Выключено'],relay:['Включено','Выключено'],socket:['Включено','Выключено'],speaker:['Голосовая команда'],hub:s.items[i][0]!==7?['Голосовая команда']:[],camera:['Есть движение']})[kind(i)]||[]
+const legacyActions=i=>({light:['Включить','Выключить','Яркость 20%'],strip:['Включить','Выключить','Яркость 20%'],curtain:['Открыть','Закрыть'],heat:['Включить','Выключить'],wired:['Включить','Выключить'],relay:['Включить','Выключить'],socket:['Включить','Выключить'],speaker:['Озвучить сообщение'],tv:['Включить','Выключить'],ir:['Отправить команду'],controller:['Перекрыть воду']})[kind(i)]||[]
 const deviceRows=fn=>s.items.flatMap((a,i)=>fn(i).length?[[i,caption(i)+' · '+roomTitle(roomOf(i))]]:[])
 const actionText=a=>(a.delay?'Через '+a.delay+' с · ':'')+caption(a.target)+' — '+a.action
 function focusDevice(i){
@@ -234,14 +216,15 @@ function automation(){
 const sheets=['Все устройства','Обмерный план','Розетки','Освещение','Выключатели','Автоматизация']
 function inDocument(i,n=documentIndex){
  const k=kind(i)
- return [true,false,['socket','outlet'].includes(k),['light','strip','lamp'].includes(k),['wired','switch','button','relay'].includes(k),rules().some(r=>participants(r).includes(i))][n]
+ return [true,false,['socket','outlet'].includes(k),['light','strip','lamp'].includes(k),['wired','switch','button','relay'].includes(k),logicalLinks().some(w=>w.includes(i))||rules().some(r=>participants(r).includes(i))][n]
 }
 function tables(){
  const counts=new Map()
  for(const a of s.items)if(!a[3])counts.set(a[0],(counts.get(a[0])||0)+1)
  return [
  ['Помещения',['Название','Назначение','Чистая площадь, м²','Потолок, '+lengthUnit()],roomList.map((r,i)=>[roomTitle(i),vplan().names[r.id]?.purpose||'',Number.isFinite(r.area)?+r.area.toFixed(2):'—',displayLength(vplan().names[r.id]?.height||2700)])],
- ['Оборудование',['№','Название','Модель','Помещение','Высота, '+lengthUnit(),'Комментарий'],s.items.map((a,i)=>[i+1,deviceName(i),types[a[0]][0],roomTitle(roomOf(i)),a[4]?.height==null?'—':displayLength(a[4].height),a[4]?.comment||''])],
+ ['Оборудование',['№','Название','Тип','Помещение','Высота, '+lengthUnit(),'Комментарий'],s.items.map((a,i)=>[i+1,deviceName(i),types[a[0]][0],roomTitle(roomOf(i)),a[4]?.height==null?'—':displayLength(a[4].height),a[4]?.comment||''])],
+ ['Логические связи',['Объект','Соединён с'],logicalLinks().map(w=>w.map(caption))],
  ['Физические связи',['Объект','Соединён с'],wires().map(w=>w.map(caption))],
  ['Сценарии',['Название','Если','Условие','Тогда'],rules().map(r=>[r.name,caption(r.source)+' · '+r.event,(r.guard!=null?caption(r.guard)+' · ':'')+r.condition,r.actions.map(actionText).join(' → ')])],
  ['Покупки',['Модель','Количество','Цена, ₽','Сумма, ₽'],[...counts].map(([t,n])=>[types[t][0],n,s.prices?.[t]!=null?s.prices[t]/100:'',s.prices?.[t]!=null?s.prices[t]*n/100:''])]
@@ -277,7 +260,7 @@ function printLayers(){
  for(const n of [2,3,4,5,6]){
   const ids=s.items.map((a,i)=>i).filter(i=>n===6?wires().some(w=>w.includes(i)):inDocument(i,n))
   if(!ids.length)continue
-  const lines=n===6?wires():n===5?rules().flatMap(r=>r.actions.map(a=>[r.source,a.target])):[]
+  const lines=n===6?wires():n===5?logicalLinks().concat(rules().flatMap(r=>r.actions.map(a=>[r.source,a.target]))):[]
   const geometry=$('vectors').cloneNode(true)
   geometry.querySelectorAll('#trace,[data-runs]').forEach(el=>el.remove())
   const connections=lines.map(([i,j])=>segment(locate(s.items[i]),locate(s.items[j]),n===6?'stroke="#138790" stroke-width="24"':'stroke="#7148ea" stroke-width="24" stroke-dasharray="75 50"')).join('')

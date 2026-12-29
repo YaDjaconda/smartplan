@@ -18,7 +18,8 @@ with sync_playwright() as pw:
  assert not p.locator('#purpose').count() and p.inner_text('#modal h2').endswith('м²')
  p.fill('#ceiling','280');p.click('#ok')
  assert p.evaluate("Object.values(s.vector.names).some(v=>v.purpose==='Отдых')")
- go(1);p.click('.pin[data-j="0"]');p.fill('#nickname','Ночник');p.check('[data-wire="2"]');p.click('#ok')
+ go(1);p.click('.pin[data-j="0"]');p.fill('#nickname','Ночник');p.locator('#deviceForm summary').last.click();p.select_option('#link2','1');p.click('#ok')
+ p.select_option("#layer","physical")
  assert p.locator('#links line').count()==1
  go(2);p.click('#createRule');p.fill('#ruleName','Ночной свет');p.select_option('#trigger','7');p.fill('#condition','23:00–07:00')
  p.select_option('#target0','0');p.click('#addAction');p.select_option('#act1','Выключить');p.fill('#wait1','120');p.click('#saveRule')

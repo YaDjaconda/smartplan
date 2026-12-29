@@ -4,30 +4,11 @@ const demo={name:'Моя квартира',img:'plan.svg',items:[[0,18,22],[2,37
 demo.rules=[{name:'Свет в гостиной',source:7,event:'Есть движение',condition:'После заката',actions:[{target:4,action:'Включить',delay:0},{target:4,action:'Выключить',delay:120}]}]
 let s={name:'Моя квартира',img:blank,vector:drawing(),items:[]},back=[],forward=[],z=1,x=0,y=0,tab=false,selected=null
 const badge=t=>'<i style="--c:'+types[t][2]+'">'+icon(types[t][1])+'</i>'
-const normalize=v=>v.toLowerCase().replaceAll('ё','е').replace(/[еe](?=\d)/g,'e').replace(/[-‑·.,–]/g,'')
-function catalog(){
- const q=normalize($('query').value).replace(/лампочки|лампу/g,'ламп').replace(/шторы|штору/g,'штор').replace(/протечки/g,'протеч').replace(/розетки/g,'розетк').replace(/датчики/g,'датчик').trim().split(/\s+/)
- const searching=!!q[0]
- let found=0
- const html=groups.map(([title,symbol,color],g)=>{
-  let rows='',size=0
-  for(let t=0;t<types.length;t++){
-   const [name,,,,,group,net,desc]=types[t]
-   const hay=normalize([g===5?'климат':g===2?'':g===3?'':g===4?'':title,name,net,desc,'Яндекс',[0,8].includes(g)?'колонка':'',g===1?'свет лампа':'',g===7?'протечка вода neptun':'',t===7?'шлюз':''].join(' '))
-   if(group!==g||!q.every(word=>hay.includes(word)))continue
-   found++;size++
-   rows+='<button class=item data-t="'+t+'" title="Описание и добавление на план">'+badge(t)+'<span>'+name+'</span>'+icon('info')+'</button>'
-  }
-  if(!rows)return ''
-  return '<details '+(searching||g===1?'open':'')+'><summary><i style="--c:'+color+'">'+icon(symbol)+'</i>'+title+'<div class=space></div><small>'+size+'</small>'+icon('chevron-down')+'</summary>'+rows+'</details>'
- }).join('')
- $('catalog').innerHTML=(searching?'<small>Найдено · '+found+'</small>':'')+html
-}
+$('query').oninput=deviceList
 $('catalog').onclick=e=>{
- const card=e.target.closest('.item')
- if(card&&e.detail===0)info(+card.dataset.t)
+ const row=e.target.closest('[data-device]')
+ if(row)inspectDevice(+row.dataset.device,true)
 }
-catalog();$('query').oninput=catalog
 function remember(){
 back.push(structuredClone(s));if(back.length>50)back.shift()
 forward=[]
@@ -49,7 +30,7 @@ new ResizeObserver(layout).observe(stage);$('base').onload=layout
 $('fit').onclick=fitCanvas
 $('plus').onclick=()=>{z=Math.min(6,z+.2);layout()}
 $('minus').onclick=()=>{z=Math.max(.4,z-.2);layout()}
-function mode(){if(tool)choose();selected=null;stage.style.cursor=''}
+function mode(){document.querySelector('.item.chosen')?.classList.remove('chosen');if(tool)choose();selected=null;stage.style.cursor=''}
 const pos=(a,b)=>'left:'+a+'%;top:'+b+'%;'
 function render(){
 closeDock()
@@ -97,36 +78,11 @@ $('file').onchange=async e=>{
 const f=e.target.files[0];if(!f)return;e.target.value=''
 try{
 const {image,ratio}=await readUnderlay(f)
-popup('Заменить план?','Стены и расстановка будут очищены. Действие можно отменить.','Загрузить',()=>commit(()=>{go(0);s.img=image;s.items=[];s.rules=[];s.wires=[];s.vector=drawing(12000,12000*ratio,false);choose('calibrate')}))
+popup('Заменить план?','Стены и расстановка будут очищены. Действие можно отменить.','Загрузить',()=>commit(()=>{go(0);s.img=image;s.items=[];s.rules=[];s.wires=[];s.logical=[];s.vector=drawing(12000,12000*ratio,false);choose('calibrate')}))
 }catch{popup('Ошибка загрузки','Выберите изображение PNG или JPG.')}
 }
-let selectedOwned=false
-function info(t,j){
- const [name,,,ownedOnly,,g,net,desc,url]=types[t]
- const owned=ownedOnly||(j!=null&&s.items[j][3])
- const detail=url?'<a href="'+url+'" target="_blank" rel="noopener noreferrer">Подробнее у Яндекса '+icon('external-link')+'</a>':''
- popup(name,badge(t)+'<p><b>'+net+'</b>'+(ownedOnly?' · Для владельцев':'')+'</p><p>'+desc+'</p>'+detail+'<label class=row id=ownedLabel><input type=checkbox id=owned '+(owned?'checked':'')+(ownedOnly?' disabled':'')+'>Уже есть · исключить из покупок</label>'+(j==null?'':deviceFields(j)+mountFields(j))+'<p class=muted>'+(j==null?'После выбора нажмите на нужное место на плане.':'Переместите маркер перетаскиванием.')+'</p>',j==null?'На план':'Сохранить',()=>{
-  if(j==null){mode(false);selected=t;selectedOwned=$('owned').checked;stage.style.cursor='crosshair';stage.scrollIntoView({block:'nearest'})}
-  else {
-   if(!valid())return false
-   if(!$('deviceX').disabled&&!inside([readLength('deviceX'),readLength('deviceY')])){alert('Проверьте координаты точки.');return false}
-   commit(()=>{
-    const a=s.items[j],p=$('deviceX').disabled?locate(a):[readLength('deviceX'),readLength('deviceY')]
-    a[1]=100*p[0]/vplan().width;a[2]=100*p[1]/vplan().height
-    a[3]=$('owned').checked;a[4]=readMount();saveDevice(j)
-   })
-  }
- },j!=null)
- if(j!=null){
-  setupMount(j)
-  const btn=document.createElement('button')
-  btn.textContent='Удалить';btn.style.color='#bf3346'
-  btn.onclick=()=>{commit(()=>removeDevice(j));$('modal').close()}
-  $('cancel').after(btn)
- }
-}
 document.onpointerdown=e=>{
-const card=e.target.closest('.item'),pin=e.target.closest('.pin')
+const card=e.target.closest('.item'),pin=selected==null?e.target.closest('.pin'):null
 if(e.button||(!card&&(!stage.contains(e.target)||e.target.closest('.bar,#hint,#statusPanel'))))return
 if((card||pin||selected!=null)&&lockedLayers.has('pins'))return
 if(page===2&&pin){focusDevice(+pin.dataset.j);return}
@@ -151,7 +107,7 @@ if(!card&&tool){
  }
  pointClick(e);return
 }
-const hit=page<2&&e.target.closest('[data-wall],[data-hole],[data-room],[data-line]')
+const hit=page===0&&e.target.closest('[data-wall],[data-hole],[data-room],[data-line]')
 if(hit&&selected==null&&hit.dataset.hole)return grabOpening(e,openingBy(+hit.dataset.hole))
 if(hit&&selected==null&&hit.dataset.wall)return grabWall(e,wallBy(+hit.dataset.wall))
 const t=card?+card.dataset.t:pin?s.items[+pin.dataset.j][0]:selected
@@ -162,18 +118,18 @@ let dx=m.clientX-e.clientX,dy=m.clientY-e.clientY
 if(!drag&&Math.hypot(dx,dy)<4)return
 drag=true
 if(moving){panPreview(dx,dy);return}
-if(!ghost){ghost=document.createElement('div');ghost.style='position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-50%)';ghost.innerHTML=badge(t);document.body.append(ghost)}
+if(!ghost){ghost=document.createElement('div');ghost.style='position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-50%)';ghost.innerHTML=pin?deviceBadge(+pin.dataset.j):badge(t);document.body.append(ghost)}
 ghost.style.left=m.clientX+'px';ghost.style.top=m.clientY+'px'
 }
 document.onpointercancel=()=>{ghost?.remove();document.onpointermove=document.onpointerup=null;layout()}
 document.onpointerup=m=>{
 document.onpointermove=document.onpointerup=null;ghost?.remove()
 if(moving){if(!drag&&hit){if(page===0){const key=Object.keys(hit.dataset)[0];return selectPlan(key,+hit.dataset[key])}return editVector(hit)}if(!drag)closeDock();if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
-if(!drag&&card)return info(t)
-if(!drag&&pin)return info(t,+pin.dataset.j)
+if(!drag&&card)return selectDeviceType(t)
+if(!drag&&pin)return inspectDevice(+pin.dataset.j)
 const r=$('plan').getBoundingClientRect(),a=100*(m.clientX-r.left)/r.width,b=100*(m.clientY-r.top)/r.height
 const view=stage.getBoundingClientRect()
-if(m.clientX>=view.left&&m.clientX<=view.right&&m.clientY>=view.top&&m.clientY<=view.bottom&&stage.contains(document.elementFromPoint(m.clientX,m.clientY))){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b,pin?!!s.items[+pin.dataset.j][3]:card?types[t][3]:selectedOwned,attachment(t,[a*vplan().width/100,b*vplan().height/100],pin?s.items[+pin.dataset.j][4]:null),pin?s.items[+pin.dataset.j][5]:null]);mode(false)}
+if(m.clientX>=view.left&&m.clientX<=view.right&&m.clientY>=view.top&&m.clientY<=view.bottom&&stage.contains(document.elementFromPoint(m.clientX,m.clientY)))placeDevice(t,a,b,pin?+pin.dataset.j:null)
 }
 }
 $('spec').onclick=()=>{tab=false;summary()};$('scenes').onclick=()=>{tab=true;summary()}
@@ -211,26 +167,14 @@ function bill(printing=false){
  if(!purchases.length)return rows
  return '<button class="wide budgetToggle" id=budgetToggle>'+icon('pencil')+(s.estimate?'Скрыть поля цен':totals().hasPrice?'Изменить цены':'Указать цены')+'</button>'+rows+'<div id=budget aria-live=polite>'+(s.estimate||totals().hasPrice?totals().html:'')+'</div>'
 }
-let tips=[]
-const supports=net=>types.some((v,i)=>count[i]&&[0,6,8].includes(v[5])&&v[6].includes(net))
-const needs=net=>types.some((v,i)=>count[i]&&v[6]===net)
-if(needs(Z)&&!supports(Z))tips.push('Для Zigbee добавьте Хаб или совместимую Станцию. Если колонка уже куплена, отметьте «Уже есть».')
-if(needs(M)&&!supports('Matter'))tips.push('Проверьте поддержку Matter у своей Станции или добавьте Хаб Яндекса.')
-if(count[17]>7*count[16])tips.push('К одной ленте 3 м можно подключить до семи удлинителей по 1 м.')
-if(!has('leak')&&!has('kit'))tips.push('Поставьте датчики протечки под мойкой и рядом со стиральной машиной.')
-if(has('wired')||has('relay'))tips.push('Попросите электрика проверить проводку и нагрузку перед монтажом.')
-if(!tips.length)tips.push('Отметьте уже купленные устройства на плане, чтобы исключить их из списка покупок.')
-const checks='На плане поддержка Zigbee '+(supports(Z)?'есть':'не указана')+', Matter '+(supports('Matter')?'есть':'не указана')+'. Проверьте точную версию устройства в приложении «Дом с Алисой».'
-const scenarios=[['Свет по движению',['motion','light'],'При движении включить свет, при отсутствии движения выключить.'],['Уведомление о протечке',['leak'],'Если датчик обнаружит воду, отправить уведомление.'],['Доброе утро',['curtain'],'В будни в 07:30 открыть шторы.'],['Я ухожу',['button','socket'],'По нажатию отключить выбранные розетки.'],['Открыто окно',['door','heat'],'При открытии окна снизить заданную температуру радиатора.']].map(([n,req,d])=>{
- const need=req.filter(k=>!has(k)&&!(k==='light'&&['strip','wired','relay'].some(has))).map(k=>types.find(v=>v[9]===k)[0])
-for(const [net,proto] of [[Z,Z],[M,'Matter']]){
- if(!supports(proto)&&req.some(k=>types.some((v,i)=>count[i]&&v[9]===k&&v[6]===net)))need.push('хаб с '+proto)
-}
-return '<p><b>'+n+'</b><br><small>'+(need.length?'Добавьте устройства — '+need.join(', '):d)+'</small></p>'
-}).join('')
+const tips=['Проверьте нагрузку и схему подключения с электриком.']
+const protocols=[...new Set(s.items.map(a=>a[5]?.protocol).filter(p=>p&&p!=='Не указан'))]
+const checks=protocols.length?'Протоколы проекта · '+esc(protocols.join(', ')):'Протоколы не указаны.'
+if(protocols.includes('Zigbee')&&!s.items.some(a=>a[5]?.hub||types[a[0]][9]==='hub'))tips.unshift('Для Zigbee понадобится совместимый хаб.')
+const scenarios='<p>Настройте действия и условия в разделе «Автоматизации».</p>'
 $('spec').classList.toggle('active',!tab);$('scenes').classList.toggle('active',tab)
 $('result').innerHTML=(tab?scenarios:'<small>Устройств на плане · '+s.items.length+'</small>' +bill()+'<button class=wide id=shop>'+icon('shopping-cart')+'Список покупок</button>')+'<div class=tip><b class=row>'+icon('sparkles')+'Рекомендации</b><p>'+tips[0]+'</p><button class=plain id=more>Подробнее '+icon('arrow-right')+'</button></div>'
-$('more').onclick=()=>popup('Совместимость и рекомендации','<b>'+'Яндекс'+'</b><p>'+checks+'</p>'+tips.map(t=>'<p>'+t+'</p>').join('')+'<small>Проверяем наличие типов устройств. Совместимость конкретных моделей требует уточнения.</small>')
+$('more').onclick=()=>popup('Совместимость и рекомендации','<p>'+checks+'</p>'+tips.map(t=>'<p>'+t+'</p>').join('')+'<small>Проверяем наличие типов устройств. Совместимость конкретных моделей требует уточнения.</small>')
 if($('budgetToggle'))$('budgetToggle').onclick=()=>{s.estimate=!s.estimate;summary()}
 for(const input of $('result').querySelectorAll('[data-price]')){
  const t=Number(input.dataset.price)

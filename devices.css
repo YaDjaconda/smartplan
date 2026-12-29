@@ -1,0 +1,41 @@
+body[data-page="1"] #stage :is(.tools,#rooms,[data-tool=calibrate],#sheet){display:none}
+body[data-page="1"] #vectors{pointer-events:none}
+body[data-page="1"] #vectors *{pointer-events:none!important}
+body[data-page="1"] #sections .item{border:1px solid var(--b);border-radius:10px;padding:7px 12px;gap:10px;flex-direction:row;touch-action:none}
+body[data-page="1"] #sections .item.chosen{border-color:#aa99ff}
+#placedTitle{border-top:1px solid var(--b);padding-top:16px;margin:18px 0 12px;font-size:15px}
+#catalog [data-device]{display:flex;align-items:center;width:100%;border:0;padding:8px;text-align:left;font-size:13px;overflow-wrap:anywhere}
+#catalog [data-device] i{flex:none;width:26px;height:26px;border-radius:8px}
+#catalog [data-device] small{display:block;margin-top:3px;font-size:11px;font-weight:400}
+#catalog .pickedDevice{color:var(--p);background:#eeeaff}
+#stage .pin:is(.overPin,.pickedDevice){outline:3px solid #8064ef;outline-offset:2px;z-index:2}
+#deviceForm{font-size:13px}
+#deviceForm label{display:block;color:#586176;font-size:12px;overflow-wrap:anywhere}
+#deviceForm :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;margin:4px 0 10px;padding:9px;font:inherit;font-size:13px;border:1px solid var(--b);border-radius:9px;color:#22283a;background:white;box-sizing:border-box}
+#deviceForm textarea{resize:vertical}
+#deviceForm h4{margin:10px 0 5px;font-weight:500;color:#586176;font-size:12px}
+#deviceForm h3{margin:15px 0 10px;font-size:14px}
+#deviceForm details{border-block:1px solid var(--b);margin:12px 0}
+#deviceForm summary{font-size:13px;padding:10px 0;gap:10px}
+#deviceForm summary:after{content:'⌄';margin-left:auto}
+#deviceForm details[open] summary:after{transform:rotate(180deg)}
+#iconPreview{width:24px;height:24px;color:var(--p)}
+#deviceForm .choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:10px}
+#deviceForm .choices button{padding:6px 0;justify-content:center;gap:3px}
+#deviceForm #colors{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+#deviceForm #colors button{padding:3px;border:1px solid transparent;border-radius:50%}
+#colors span{width:100%;aspect-ratio:1;border-radius:50%}
+#deviceForm .choices button[aria-pressed=true]{color:var(--p);background:#f1edff;border-color:var(--p)}
+#deviceForm #colors button[aria-pressed=true]{border-color:var(--p)}
+#deviceForm #lampType{grid-template-columns:repeat(3,1fr)}
+#lampType button{flex-direction:column;font-size:11px}
+#deviceForm label.deviceFlag{display:flex;align-items:center;gap:7px;margin:9px 0;font-size:13px;color:#32384c;cursor:pointer}
+#deviceForm input[type=checkbox]{accent-color:var(--p);width:16px;height:16px;margin:0}
+#deviceForm .deviceGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#deviceLinks{max-height:270px;overflow:auto;padding-right:5px}
+#distances,#deviceForm #channels>div{padding:9px 10px;border-radius:9px;background:#f6f6fc;margin:6px 0 10px}
+.distRow{display:flex;gap:8px;justify-content:space-between;font-size:12px;line-height:1.8;overflow-wrap:anywhere}
+.distRow b{white-space:nowrap}
+#deviceForm p{overflow-wrap:anywhere}
+#modal:has(#deviceForm) #removeObject{color:#ba2344}
+@media(max-width:820px){body[data-page="1"] #catalog{display:block}#deviceForm .choices button{min-height:32px}}

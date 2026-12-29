@@ -1,0 +1,431 @@
+const palette=['#7851df','#4267cf','#0395bb','#079682','#559032','#df8800','#ec603b','#db4986','#a54bb8','#536077']
+const symbols=['plug','toggle-left','lightbulb','scan-eye','cpu','rectangle-horizontal','lamp','thermometer','droplets','person-standing','sun','heater','router','radio','speaker','tv','video','blinds','door-open','house-wifi']
+const protocols=['Не указан','Zigbee','Matter','Wi-Fi','Bluetooth','Thread','Z-Wave','KNX','Другой']
+const readings=['Температура','Влажность','CO₂','Движение','Присутствие (микроволновый датчик)']
+const sensors=['Не указан','Температура и влажность','Качество воздуха','Движение','Присутствие']
+const lamps=['LED-лента','E14','E27','E40','G4','GU5.3','GU10','GX53','G13']
+const logicalLinks=()=>s.logical||[]
+const deviceGroup=a=>familyOf(a[0])
+function deviceLook(a){
+ const d=a[5]||{},t=types[a[0]]
+ return {icon:symbols.includes(d.icon)?d.icon:t[1],color:palette.includes(d.color)?d.color:t[2]}
+}
+function deviceBadge(i){
+ const look=deviceLook(s.items[i])
+ return '<i style="--c:'+look.color+'">'+icon(look.icon)+'</i>'
+}
+function frameFor(a){
+ const i=a[5]?.frame
+ if(deviceGroup(a)>1||!Number.isInteger(i))return null
+ const parent=s.items[i]
+ return parent&&deviceGroup(parent)===5?parent:null
+}
+function frameStyle(a){
+ if(!frameFor(a))return ''
+ return 'margin-left:'+((a[5].slot%2)*32-16)+'px;margin-top:'+(-32-32*Math.floor(a[5].slot/2))+'px'
+}
+function validateDevices(data){
+ if(!Array.isArray(data.logical??[]))throw Error()
+ const validIndex=n=>Number.isInteger(n)&&!!data.items[n]
+ for(const pair of data.logical||[])if(!Array.isArray(pair)||pair.length!==2||!pair.every(validIndex))throw Error()
+ for(const a of data.items){
+  const d=a[5]
+  if(!d)continue
+  if(d.frame!=null&&(!validIndex(d.frame)||deviceGroup(data.items[d.frame])!==5||deviceGroup(a)>1||!Number.isInteger(d.slot)||d.slot<0||d.slot>3))throw Error()
+  if(d.channels&&(!Array.isArray(d.channels)||!d.channels.length||d.channels.length>6||d.channels.some(c=>!c||typeof c!=="object"||(c.label!=null&&typeof c.label!=="string"))))throw Error()
+  if(d.metrics&&(!Array.isArray(d.metrics)||!d.metrics.every(k=>readings.includes(k))))throw Error()
+  if(d.sections!=null&&![1,2,3,4].includes(d.sections))throw Error()
+ }
+}
+function releaseSlot(a){
+ const p=locate(a)
+ a[1]=100*p[0]/vplan().width;a[2]=100*p[1]/vplan().height
+ a[4]={...a[4],kind:'Свободно',wid:0,hole:0}
+ delete a[5].frame;delete a[5].slot
+}
+function detachDeviceReferences(i,shift){
+ s.logical=logicalLinks().filter(pair=>!pair.includes(i)).map(pair=>pair.map(shift))
+ for(const a of s.items){
+  if(a[5]?.frame===i)releaseSlot(a)
+  else if(frameFor(a))a[5].frame=shift(a[5].frame)
+ }
+}
+function makeDevice(t,x,y){
+ const name=types[t][0],used=new Set(s.items.map((_,i)=>deviceName(i)))
+ let n=1
+ while(used.has(name+' '+n))n++
+ const a=[t,x,y,false,null,{label:name+' '+n}]
+ a[4]=attachment(t,pinPoint(a))
+ return a
+}
+function selectDeviceType(t){
+ if(page!==1)return
+ const cancel=selected===t
+ mode(false);closeDock()
+ if(cancel)return
+ selected=t
+ document.querySelector('.item[data-t="'+t+'"]').classList.add('chosen')
+ stage.style.cursor='crosshair'
+ stage.scrollIntoView({block:'nearest'})
+}
+function placeDevice(t,x,y,i){
+ if(page!==1)return
+ mode(false)
+ if(i!=null&&frameFor(s.items[i]))i=s.items[i][5].frame
+ commit(()=>{
+  if(i==null){i=s.items.length;s.items.push(makeDevice(t,x,y))}
+  else{
+   const a=s.items[i]
+   a[1]=x;a[2]=y
+   a[4]=attachment(a[0],pinPoint(a),a[4])
+   if(a[5])delete a[5].room
+   if(deviceGroup(a)===5)syncFrame(i)
+  }
+ })
+ inspectDevice(i)
+}
+const deviceExpanded=new Set()
+function devicePanel(){
+ $('sections').innerHTML=families.map(([name],i)=>'<button class="wide item" data-t="'+(64+i)+'">'+badge(64+i)+'<span>'+name+'</span>'+icon('plus')+'</button>').join('')
+ for(const b of $('sections').querySelectorAll('.item'))b.onclick=e=>{if(!e.detail)selectDeviceType(+b.dataset.t)}
+ deviceList()
+}
+function deviceList(){
+ const q=$('query').value.trim().toLowerCase()
+ $('placedTitle').textContent='На плане · '+s.items.length
+ const root=$('catalog')
+ root.replaceChildren()
+ for(const [g,[name,,,kind,plural]] of families.entries()){
+  const ids=s.items.flatMap((a,i)=>deviceGroup(a)===g&&[name,deviceName(i),roomTitle(roomOf(i))].join(' ').toLowerCase().includes(q)?[i]:[])
+  if(!ids.length)continue
+  const group=document.createElement('details')
+  group.open=!!q||deviceExpanded.has(g)||s.items.length<=6
+  group.innerHTML='<summary>'+badge(64+g)+plural+'<div class=space></div><small>'+ids.length+'</small>'+icon('chevron-down')+'</summary>'
+  group.ontoggle=()=>{if(!q&&group.isConnected)group.open?deviceExpanded.add(g):deviceExpanded.delete(g)}
+  for(const i of ids){
+   const b=document.createElement('button')
+   b.dataset.device=i
+   b.innerHTML=deviceBadge(i)+'<span>'+esc(deviceName(i))+'<small>'+esc(roomTitle(roomOf(i)))+'</small></span>'
+   b.onmouseenter=()=>$('pins').children[i]?.classList.add('overPin')
+   b.onmouseleave=()=>$('pins').children[i]?.classList.remove('overPin')
+   group.append(b)
+  }
+  root.append(group)
+ }
+ if(!root.children.length)root.innerHTML='<small>'+(q?'Ничего не найдено':'Выберите тип и нажмите на план')+'</small>'
+}
+function clearDeviceSelection(){
+ const pin=document.querySelector('.pin.pickedDevice')
+ if(pin&&s.items[pin.dataset.j]){
+  const look=deviceLook(s.items[pin.dataset.j])
+  pin.style.setProperty('--c',look.color)
+  if(!dimensions)pin.innerHTML=icon(look.icon)
+ }
+ document.querySelectorAll('.pickedDevice').forEach(el=>el.classList.remove('pickedDevice'))
+}
+function highlightDevice(i,center){
+ let row=document.querySelector('[data-device="'+i+'"]')
+ if(!row){$('query').value='';deviceList();row=document.querySelector('[data-device="'+i+'"]')}
+ if(!row)return
+ row.parentElement.open=true
+ row.classList.add('pickedDevice')
+ if(innerWidth>820)row.scrollIntoView({block:'nearest'})
+ const pin=$('pins').children[i]
+ pin.classList.add('pickedDevice')
+ if(center){
+  const box=pin.getBoundingClientRect(),r=stage.getBoundingClientRect()
+  if(box.left<r.left||box.right>r.right||box.top<r.top+65||box.bottom>r.bottom){
+   x+=r.left+r.width/2-box.left-box.width/2;y+=r.top+r.height/2-box.top-box.height/2;layout()
+  }
+ }
+}
+function sensorMetrics(subtype){
+ return [[0,1],[2],[3],[4]][sensors.indexOf(subtype)-1]?.map(i=>readings[i])||[]
+}
+function deviceData(i){
+ const a=s.items[i],k=kind(i),d=a[5]||{}
+ const sensor=d.sensor||(k==='motion'?sensors[3]:k==='temp'?sensors[1]:sensors[0])
+ return {smart:a[0]<56,protocol:protocols[0],hub:k==='hub',lamp:k==='strip'?lamps[0]:'E27',voltage:'24 В',sensor,metrics:sensorMetrics(sensor),sections:1,channels:[{}],...d,...deviceLook(a)}
+}
+function eventsFor(i){
+ const d=deviceData(i),g=deviceGroup(s.items[i])
+ if(g===3&&d.metrics.length)return d.metrics.flatMap(m=>m===readings[3]?['Есть движение','Нет движения']:m===readings[4]?['Есть присутствие','Нет присутствия']:[m+' выше порога',m+' ниже порога'])
+ if(g===1)return d.channels.map((c,j)=>'Нажатие · '+(c.label||'Клавиша '+(j+1))).concat(legacyEvents(i))
+ if(g===4&&kind(i)==='device')return ['Включено','Выключено']
+ return legacyEvents(i)
+}
+function actionsFor(i){
+ const d=deviceData(i),g=deviceGroup(s.items[i])
+ if(g===1)return d.channels.flatMap((c,j)=>{
+  const name=d.channels.length>1?' · '+(c.label||'Клавиша '+(j+1)):''
+  return ['Включить','Выключить',...(c.dim?['Яркость 20%']:[])].map(v=>v+name)
+ })
+ if(g===2)return ['Включить','Выключить',...(d.dim||s.items[i][0]<56?['Яркость 20%']:[]),...(d.rgb?['Изменить цвет']:[])]
+ if([0,4].includes(g)&&!legacyActions(i).length)return ['Включить','Выключить']
+ return legacyActions(i)
+}
+const flag=(id,label,on)=>'<label class="deviceFlag"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+'>'+esc(label)+'</label>'
+const numberSelect=(id,title,max,value)=>selectBox(id,title,Array.from({length:max},(_,i)=>[i+1,i+1]),value)
+function lampSketch(name){
+ const idx=lamps.indexOf(name)
+ const bulb='M7 14C7 11 4 11 4 7a6 6 0 0 1 12 0c0 4-3 4-3 7Z'
+ const path=idx===0?'M1 8h18v6H1zM4 11h1m4 0h2m4 0h1':idx===7?'M1 9h18v6H1zM5 9V6h10v3':idx===8?'M1 7h18v6H1zM3 7v6m14-6v6M5 13v5m10-5v5':idx>3?(idx===4?'M7 14V5a3 3 0 0 1 6 0v9Z':'M1 4h18L14 14H6Z')+'M7 14v5m6-5v5'+(idx===6?'M6 19h2m4 0h2':''):bulb+'M'+(8-idx)+' 16h'+(4+2*idx)+'m0 2h-'+(4+2*idx)
+ return '<svg viewBox="0 0 20 20" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>'
+}
+function choices(id,list,current,render,title){
+ return '<div class="choices" id="'+id+'" role="group" aria-label="'+title+'">'+list.map((v,j)=>'<button type="button" data-choice="'+j+'" aria-label="'+esc(title+' '+(j+1))+'" aria-pressed="'+(current===v)+'">'+render(v)+'</button>').join('')+'</div>'
+}
+function setupChoices(id,list,update){
+ const group=$(id)
+ group.onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b)return
+  for(const node of group.children)node.setAttribute('aria-pressed',node===b)
+  update(list[+b.dataset.choice])
+ }
+}
+function typeFields(g,d,i){
+ let html=''
+ if(g===0)html+=flag('usb','USB',d.usb)
+ if(g===1)html+=numberSelect('channelCount','Количество клавиш / каналов',6,d.channels.length)+'<div id="channels"></div>'
+ if(g===2)html+='<h4>Тип лампы</h4>'+choices('lampType',lamps,d.lamp,v=>lampSketch(v)+v,'Тип лампы')+'<div id="stripPower">'+options('voltage','Питание',['24 В','12 В'],d.voltage)+'</div>'
+ if(g===3)html+=options('sensor','Подтип',sensors,d.sensor)+'<h4>Показатели</h4><div id="metrics"></div>'
+ if(g===4)html+=flag('hub','Хаб',d.hub)
+ if(g===5)return numberSelect('sectionCount','Количество секций',4,d.sections)+'<div id="sectionsFrame"></div>'
+ if(g!==3)html+=flag('smart',['Умная розетка','Умный выключатель','Умная лампа','','Умное устройство'][g],d.smart)
+ return html+'<div id="network">'+options('protocol','Протокол связи',protocols,d.protocol)+(g===2?flag('rgb','RGB',d.rgb)+flag('dim','Регулировка яркости',d.dim):'')+'</div>'
+}
+function setupType(g,d,i){
+ if(g===5){
+  const slots=Array.from({length:4},(_,slot)=>s.items.findIndex(a=>a[5]?.frame===i&&a[5].slot===slot))
+  function frameRows(){
+   $('sectionsFrame').innerHTML=Array.from({length:num('sectionCount')},(_,slot)=>selectBox('slot'+slot,'Секция '+(slot+1),[[-1,'Пусто'],[-2,'＋ Новая розетка'],[-3,'＋ Новый выключатель'],...s.items.flatMap((a,j)=>deviceGroup(a)<2&&(!frameFor(a)||a[5].frame===i)?[[j,caption(j)]]:[])],slots[slot])).join('')
+  }
+  $('sectionsFrame').onchange=e=>slots[+e.target.id.slice(4)]=+e.target.value
+  $('sectionCount').onchange=frameRows
+  frameRows()
+  return
+ }
+ if(g!==3){
+  $('smart').onchange=()=>$('network').hidden=!$('smart').checked
+  $('smart').onchange()
+ }
+ if(g===1){
+  $('channels').innerHTML=Array.from({length:6},(_,j)=>'<div>'+word('keyName'+j,'Клавиша '+(j+1),d.channels[j]?.label||'')+flag('keyDim'+j,'Диммер',d.channels[j]?.dim)+'</div>').join('')
+  $('channelCount').onchange=()=>[...$('channels').children].forEach((row,j)=>{
+   row.hidden=j>=num('channelCount');row.firstChild.hidden=num('channelCount')===1
+  })
+  $('channelCount').onchange()
+ }
+ if(g===2){
+  const update=v=>{d.lamp=v;$('stripPower').hidden=v!==lamps[0]}
+  setupChoices('lampType',lamps,update);update(d.lamp)
+ }
+ if(g===3){
+  function show(metrics){
+   $('metrics').innerHTML=readings.map((name,j)=>flag('metric'+j,name,metrics.includes(name))).join('')
+  }
+  $('sensor').onchange=()=>show(sensorMetrics($('sensor').value))
+  show(d.metrics)
+ }
+}
+function readType(g,d){
+ if(g===5){
+  d.sections=num('sectionCount')
+  const slots=Array.from({length:d.sections},(_,j)=>num('slot'+j))
+  const assigned=slots.filter(n=>n>=0)
+  if(new Set(assigned).size!==assigned.length)throw Error('Выберите разные устройства для секций.')
+  return slots
+ }
+ d.smart=g===3||$('smart').checked
+ d.protocol=d.smart?$('protocol').value:protocols[0]
+ if(g===0)d.usb=$('usb').checked
+ if(g===1)d.channels=Array.from({length:num('channelCount')},(_,j)=>({label:$('keyName'+j).value.trim(),dim:$('keyDim'+j).checked}))
+ if(g===2){
+  d.voltage=$('voltage').value
+  d.rgb=d.smart&&$('rgb').checked;d.dim=d.smart&&$('dim').checked
+ }
+ if(g===3){d.sensor=$('sensor').value;d.metrics=readings.filter((_,j)=>$('metric'+j).checked)}
+ if(g===4)d.hub=$('hub').checked
+}
+function assignSlots(i,slots){
+ const frame=s.items[i]
+ for(const a of s.items)if(a[5]?.frame===i)releaseSlot(a)
+ slots.forEach((id,slot)=>{
+  if(id===-1)return
+  if(id<0){id=s.items.push(makeDevice(id===-2?64:65,frame[1],frame[2]))-1}
+  const a=s.items[id]
+  a[5]={label:deviceName(id),...a[5],frame:i,slot,room:frame[5].room}
+  a[4]={...frame[4],comment:a[4]?.comment||''}
+ })
+}
+function frameChoices(i){
+ return s.items.flatMap((a,j)=>deviceGroup(a)!==5?[]:Array.from({length:a[5]?.sections||1},(_,k)=>[j,k]).filter(([j,k])=>!s.items.some((b,n)=>n!==i&&b[5]?.frame===j&&b[5]?.slot===k)).map(([j,k])=>[j+':'+k,caption(j)+' · секция '+(k+1)]))
+}
+function syncFrame(i){
+ const frame=s.items[i]
+ for(const a of s.items)if(a[5]?.frame===i){
+  a[4]={...frame[4],comment:a[4]?.comment||''}
+  a[5].room=frame[5]?.room
+  a[1]=frame[1];a[2]=frame[2]
+ }
+}
+function floorDistances(p){
+ const walls=vplan().walls.map(w=>({w,d:Math.max(0,projection(w,p).gap-w.t/2)})).sort((a,b)=>a.d-b.d).slice(0,4)
+ return walls.length?walls.map(({w,d})=>distanceRow(objectName(w),d)).join(''):'На плане нет стен'
+}
+function distanceRow(label,d){
+ return '<div class="distRow"><span>'+esc(label)+'</span><b>'+lengthText(d)+'</b></div>'
+}
+function horizontalDistances(w,d,side){
+ const face=wallRuns(w,vplan().walls).find(f=>f.side===side)
+ const bounds=face?.spans.find(([l,r])=>l<=d&&d<=r)||[0,lengthOf(w)]
+ let left=[bounds[0],'Угол'],right=[bounds[1],'Угол']
+ for(const h of openings(w)){
+  const a=h.d-h.size/2,b=h.d+h.size/2
+  if(d>a&&d<b)return '<span>Точка на проёме · '+esc(objectName(h))+'</span>'
+  if(b<=d&&b>left[0])left=[b,objectName(h)]
+  if(a>=d&&a<right[0])right=[a,objectName(h)]
+ }
+ return distanceRow('← '+left[1],Math.abs(d-left[0]))+distanceRow(right[1]+' →',Math.abs(right[0]-d))
+}
+function locationFields(i){
+ const a=s.items[i],m=a[4],o=openingBy(m?.hole),f=frameFor(a)
+ const current=f?'Рамка':o?o.kind:wallBy(m?.wid)?'Стена':['Пол','Потолок'].includes(m?.kind)?m.kind:'Произвольное'
+ const mounts=['Произвольное','Пол','Потолок','Стена',...(deviceGroup(a)<2?['Рамка']:[]),'Дверь','Окно']
+ const assigned=roomList.findIndex(r=>r.id===a[5]?.room)
+ return options('mount','Расположение',mounts,current)+selectBox('assigned','Помещение',[[-1,'Авто · '+roomTitle(roomOf(i))],...roomList.map((r,j)=>[j,roomTitle(j)])],assigned)+'<div id="mountControls"></div>'
+}
+function setupLocation(i){
+ const a=s.items[i],m=a[4]||{},v=vplan(),p=locate(a),area=$('mountControls')
+ const ceiling=()=>v.names[roomList[num('assigned')<0?roomOf(i):num('assigned')]?.id]?.height||2700
+ const onWall=()=>['Стена','Дверь','Окно'].includes($('mount').value)
+ function refreshDistances(){
+  if(!$('distances'))return
+  if(!onWall()){
+   $('distances').innerHTML=floorDistances([readLength('deviceX'),readLength('deviceY')])
+   return
+  }
+  const w=wallBy(num('surface'))
+  if(w&&$('mount').value==='Стена')$('distances').innerHTML=horizontalDistances(w,readLength('offset'),num('side'))
+ }
+ function surface(){
+  const wall=$('mount').value==='Стена'
+  const o=wall?null:openingBy(num('surface')),w=wallBy(o?.wid||num('surface'))
+  const hit=projection(w,p),offset=(o?m.hole===o.id:m.wid===w.id&&!m.hole)?m.offset:o?0:hit.d
+  const h=m.height||0
+  $('positionFields').innerHTML=selectBox('side','Сторона по направлению стены',[[1,'Справа'],[-1,'Слева']],m.wid===w.id?m.side:hit.side)+
+   lengthField('offset',wall?'От начала стены':'От центра проёма',offset,wall?0:-Math.floor(o.size/2),wall?mm(lengthOf(w)):Math.floor(o.size/2))+
+   (wall?'<div id="distances"></div>':'')+'<div class="deviceGrid">'+lengthField('height','От чистового пола',h,0,ceiling())+lengthField('toCeiling','От потолка',ceiling()-h,0,ceiling())+'</div>'
+  $('height').oninput=()=>$('toCeiling').value=displayLength(ceiling()-readLength('height'))
+  $('toCeiling').oninput=()=>$('height').value=displayLength(ceiling()-readLength('toCeiling'))
+  refreshDistances()
+ }
+ function renderMount(){
+  const k=$('mount').value
+  $('assigned').disabled=k==='Рамка'
+  if(k==='Рамка'){
+   const rows=frameChoices(i)
+   area.innerHTML=rows.length?selectBox('frameSlot','Рамка и секция',rows,a[5]?.frame+':'+a[5]?.slot):'<p>Добавьте рамку со свободной секцией.</p>'
+  }else if(onWall()){
+   const list=k==='Стена'?v.walls:v.holes.filter(h=>h.kind===k)
+   const rows=list.map(obj=>[obj.id,objectName(obj)+' · №'+obj.id])
+   const current=k==='Стена'?m.wid||nearest(p)?.w.id:m.hole
+   area.innerHTML=rows.length?selectBox('surface',k,rows,current)+'<div id="positionFields"></div>':'<p>Сначала добавьте объект в «Планировке».</p>'
+   if(rows.length){$('surface').onchange=surface;surface()}
+  }else{
+   area.innerHTML='<div class="deviceGrid">'+lengthField('deviceX','X',p[0],-99999999,99999999)+lengthField('deviceY','Y',p[1],-99999999,99999999)+'</div>'+
+    (k==='Произвольное'?lengthField('height','От пола',m.height||0,0):'<h4>До ближайших стен</h4><div id="distances"></div>')
+   refreshDistances()
+  }
+ }
+ $('assigned').onchange=()=>{if($('toCeiling')){for(const id of ['height','toCeiling'])$(id).max=displayLength(ceiling());$('height').oninput()}}
+ $('mount').onchange=renderMount
+ area.oninput=refreshDistances
+ renderMount()
+ return d=>{
+  const k=$('mount').value
+  const mount={kind:k==='Произвольное'?'Свободно':k,orientation:0,height:0,side:1,offset:0,...m,comment:$('comment').value.trim(),wid:0,hole:0}
+  d.room=roomList[num('assigned')]?.id
+  delete d.frame;delete d.slot
+  let point=p
+  if(k==='Рамка'){
+   if(!$('frameSlot'))throw Error('Нет свободных секций.')
+   const [frame,slot]=$('frameSlot').value.split(':').map(Number)
+   Object.assign(d,{frame,slot,room:s.items[frame][5]?.room})
+   return {mount:{...s.items[frame][4],comment:mount.comment},point:locate(s.items[frame])}
+  }
+  if(onWall()){
+   if(!$('surface'))throw Error('Выберите доступный объект для привязки.')
+   const o=k==='Стена'?null:openingBy(num('surface'))
+   Object.assign(mount,{kind:o?'Проём':'Стена',hole:o?.id||0,wid:o?.wid||num('surface'),offset:readLength('offset'),side:num('side'),height:readLength('height')})
+  }else{
+   mount.kind=k==='Произвольное'?'Свободно':k
+   mount.height=k==='Пол'?0:k==='Потолок'?ceiling():readLength('height')
+   point=['deviceX','deviceY'].map((id,j)=>readLength(id)===mm(p[j])?p[j]:readLength(id))
+   if(!inside(point))throw Error('Проверьте координаты.')
+  }
+  return {mount,point}
+ }
+}
+function linkFields(i){
+ return '<div id="deviceLinks">'+s.items.map((a,j)=>{
+  if(i===j)return ''
+  const linked=pair=>pair.includes(i)&&pair.includes(j)
+  const value=wires().some(linked)?1:logicalLinks().some(linked)?2:0
+  return selectBox('link'+j,caption(j),[[0,'Нет'],[1,'Физическая'],[2,'Логическая']],value)
+ }).join('')+(s.items.length<2?'<small>Добавьте ещё одно устройство для связи.</small>':'')+'</div>'
+}
+function saveLinks(i){
+ s.wires=wires().filter(pair=>!pair.includes(i))
+ s.logical=logicalLinks().filter(pair=>!pair.includes(i))
+ s.items.forEach((_,j)=>{
+  if(i===j||!$('link'+j))return
+  const k=num('link'+j)
+  if(k)(k===1?s.wires:s.logical).push([i,j])
+ })
+}
+function inspectDevice(i,center=false){
+ if(page!==1)return
+ mode(false)
+ const a=s.items[i],g=deviceGroup(a),d=deviceData(i)
+ const related=rules().filter(r=>participants(r).includes(i))
+ const links=[...wires(),...logicalLinks()].filter(pair=>pair.includes(i)).length
+ const body='<div id="deviceForm">'+word('nickname','Название',deviceName(i))+
+  '<label>Комментарий<textarea id="comment" maxlength="500" rows="2">'+esc(a[4]?.comment)+'</textarea></label>'+
+  '<h4>Цвет</h4>'+choices('colors',palette,d.color,c=>'<span style="background:'+c+'"></span>','Цвет')+
+  '<details><summary>Иконка <i id="iconPreview">'+icon(d.icon)+'</i></summary>'+choices('symbols',symbols,d.icon,icon,'Иконка')+'</details>'+
+  '<h3>Параметры</h3>'+typeFields(g,d,i)+'<h3>Размещение</h3>'+locationFields(i)+
+  '<details><summary>Связи · '+links+'</summary>'+linkFields(i)+'</details>'+
+  '<h3>Автоматизации · '+related.length+'</h3>'+related.map(r=>'<p>'+esc(r.name)+'</p>').join('')+
+  (related.length?'':'<small>Нет автоматизаций</small>')+flag('owned','Уже есть · исключить из покупок',a[3])+'<p id="errorText" role="alert"></p></div>'
+ popup(types[a[0]][0],body,'Сохранить',()=>{
+  if(!valid())return false
+  try{
+   d.label=$('nickname').value.trim()||types[a[0]][0]
+   const slots=readType(g,d)
+   const {mount,point}=readLocation(d),owned=$('owned').checked
+   commit(()=>{
+    saveLinks(i)
+    a[1]=point[0]*100/vplan().width;a[2]=point[1]*100/vplan().height
+    a[3]=owned;a[4]=mount;a[5]=d
+    if(slots){assignSlots(i,slots);syncFrame(i)}
+   })
+  }catch(error){$('errorText').textContent=error.message;return false}
+ },true)
+ addRoomsBackButton()
+ $('cancel').title='К устройствам';$('cancel').setAttribute('aria-label','К устройствам')
+ $('ok').parentElement.insertAdjacentHTML('afterbegin','<button id="removeObject">Удалить</button>')
+ $('removeObject').onclick=()=>{commit(()=>removeDevice(i));$('modal').close()}
+ setupType(g,d,i)
+ const readLocation=setupLocation(i)
+ highlightDevice(i,center)
+ const preview=()=>{
+  const pin=$('pins').children[i]
+  pin.style.setProperty('--c',d.color)
+  if(!dimensions)pin.innerHTML=icon(d.icon)
+  $('iconPreview').innerHTML=icon(d.icon)
+ }
+ setupChoices('colors',palette,v=>{d.color=v;preview()})
+ setupChoices('symbols',symbols,v=>{d.icon=v;preview()})
+}
