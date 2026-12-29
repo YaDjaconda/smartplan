@@ -12,7 +12,8 @@ with sync_playwright() as pw:
  def go(i):p.click('[data-page="'+str(i)+'"]:is(button)')
  for section in [0,1,2,3,0]:
   go(section)
-  assert p.is_visible("#steps label:has(#layer)")==bool(section)
+  assert p.is_visible("#steps label:has(#layer)")==(section>=2)
+ assert p.locator("#steps button").evaluate_all("bs=>bs.every(b=>getComputedStyle(b,'::before').content==='none')")
  for width in [1680,820,390,320]:
   p.set_viewport_size({'width':width,'height':840})
   box=p.locator('header #projects').bounding_box()

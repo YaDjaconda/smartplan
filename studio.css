@@ -1,9 +1,7 @@
 [hidden],.lock #steps,.lock #stats,#dock:has(dialog[open])~*,body[data-page="0"] #stage #pins,body:is([data-page="2"],[data-page="3"]) .tools{display:none!important}
-#steps{display:flex;align-items:center;gap:8px;padding:0 20px;height:58px;border-bottom:1px solid var(--b);counter-reset:step}
-#steps button{counter-increment:step;border:0;padding:8px 13px;color:#565e72;font-size:13px}
-#steps button:before{content:counter(step);border-radius:50%;background:#eef0f6;line-height:21px;width:21px;font-size:12px}
+#steps{display:flex;align-items:center;gap:8px;padding:0 20px;height:58px;border-bottom:1px solid var(--b)}
+#steps button{border:0;padding:8px 13px;color:#565e72;font-size:13px}
 #steps button[aria-pressed=true],button.chosen{color:var(--p);background:#f1eeff}
-#steps button[aria-pressed=true]:before{color:white;background:var(--p)}
 #steps label{margin-left:auto;font-size:12px;color:#676d81}
 #steps select{width:auto;margin-left:10px;padding:7px}
 #stats{height:34px;border-top:1px solid var(--b);font-size:12px;color:#656d83;line-height:34px;padding-left:22px;white-space:pre;overflow:auto}

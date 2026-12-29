@@ -81,7 +81,7 @@ function studio(){
  document.body.dataset.page=page
  applyLayers()
  for(const b of document.querySelectorAll('#steps button'))b.setAttribute('aria-pressed',String(+b.dataset.page===page))
- $('layer').closest('label').hidden=page===0
+ $('layer').closest('label').hidden=page<2
  $('layer').value=layer
  $('products').hidden=page!==1
  $('overview').hidden=true
