@@ -263,9 +263,9 @@ function detach(check){
 const cmField=(id,label,value,max=1000000,min=1)=>'<label>'+label+', см<input required type="number" step="0.1" id="'+id+'" min="'+min/10+'" max="'+max/10+'" value="'+mm(value)/10+'"></label>'
 const readCm=id=>mm(num(id)*10)
 const cmText=value=>(mm(value)/10).toLocaleString('ru-RU')+' см'
-function advanced(content,shift=true){
+function advanced(content){
  return '<details class="advanced"><summary>Дополнительно'+icon('chevron-down')+'</summary>'+fields(
-  (shift?'<label>Шаг сдвига<select id="shiftSize"><option value="1">1 мм</option><option value="10" selected>1 см</option><option value="100">10 см</option></select></label>':'')+content)+'</details>'
+  '<label>Шаг сдвига<select id="shiftSize"><option value="1">1 мм</option><option value="10" selected>1 см</option><option value="100">10 см</option></select></label>'+content)+'</details>'
 }
 function shiftBar(arrows){
  return '<div class="adjust steps"><span id="shiftLabel">Сдвиг · 1 см</span>'+arrows.map(([i,text])=>'<button data-shift="'+i+'">'+text+'</button>').join('')+'</div>'
@@ -291,8 +291,8 @@ function shiftObject(dir,fast){
 function wallForm(w){
  const v=vplan()
  const main=cmField('len','Длина',lengthOf(w))+cmField('thick','Толщина',w.t,2000)
- const more=advanced(options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+
-  word('material','Материал',w.material)+field('angle','Угол, °',rotation(w),-360,360),false)
+ const more=options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+
+  word('material','Материал',w.material)+field('angle','Угол, °',rotation(w),-360,360)
  form('Стена №'+w.id,main+more,()=>{
   const a=w.a
   const angle=(num('angle')===mm(rotation(w))?rotation(w):num('angle'))*Math.PI/180
@@ -310,6 +310,7 @@ function wallForm(w){
  back.setAttribute('aria-label',back.title)
  back.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>'
  heading.classList.add('wallHeading')
+ heading.parentNode.querySelector('.fields+.muted').remove()
  heading.prepend(back)
 }
 function openingShape(w,h,ink){
