@@ -11,6 +11,13 @@ with sync_playwright() as pw:
  open_demo(p)
  p.wait_for_timeout(300)
  p.click('button[data-page="0"]')
+ assert p.inner_text("[data-use=wall]").strip()=="Стена · W"
+ p.click("[data-use=wall]")
+ for hover in (False,True):
+  if hover:p.hover("#finish")
+  assert p.eval_on_selector("#finish","el=>getComputedStyle(el).color !== getComputedStyle(el).backgroundColor")
+ p.click("#finish")
+ assert not p.evaluate("tool")
  assert not p.locator('#stage .tools:visible,#stage [data-tool=calibrate]:visible,#rooms:visible').count()
  assert p.is_visible('#sheet') and p.is_visible('#keys')
  assert not p.locator("#layers").count()

@@ -11,6 +11,8 @@
 #hint,#statusPanel{position:absolute;display:flex;align-items:center;gap:5px;z-index:4;font-size:12px}
 #hint{bottom:78px;background:#28253e;color:white;border-radius:10px;padding:6px 8px 6px 14px}
 #hint button,#statusPanel button{font-size:12px;padding:7px 10px}
+#finish{color:#28253e;background:#fff}
+#finish:hover,#finish:focus-visible{color:#4b29b9;background:#eeeaff}
 #statusPanel{bottom:24px;left:12px}
 #warnings,#errorText{color:#b44520}
 #rooms{display:block}
