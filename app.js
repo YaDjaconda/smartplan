@@ -33,6 +33,8 @@ $('minus').onclick=()=>{z=Math.max(.4,z-.2);layout()}
 function mode(){document.querySelector('.item.chosen')?.classList.remove('chosen');if(tool)choose();selected=null;stage.style.cursor=''}
 const pos=(a,b)=>'left:'+a+'%;top:'+b+'%;'
 function render(){
+ // Legacy projects can also arrive from the account library.
+ for(const a of s.items)if(a[4]?.kind==='Пол')a[4].kind='Свободно'
 closeDock()
 if(!s.vector){
  s.vector=s.img===demo.img?sample():drawing(12000,9000,s.img===blank)
@@ -143,14 +145,11 @@ if(m.clientX>=view.left&&m.clientX<=view.right&&m.clientY>=view.top&&m.clientY<=
 $('spec').onclick=()=>{tab=false;summary()};$('scenes').onclick=()=>{tab=true;summary()}
 function summary(){
 const count=types.map((_,t)=>s.items.filter(a=>a[0]===t).length)
-const has=kind=>types.some((v,i)=>count[i]&&v[9]===kind)
-const lines=[]
+const purchases=[]
 count.forEach((n,t)=>{
  if(!n)return
- const own=s.items.filter(a=>a[0]===t&&a[3]).length
- lines.push({t,n,own,buy:n-own,name:types[t][0],url:types[t][8]})
+ purchases.push({t,buy:n,name:types[t][0],url:types[t][8]})
 })
-const purchases=lines.filter(row=>row.buy)
 const price=t=>s.prices?.[t]
 const amount=cents=>money(cents/100)
 function totals(){
@@ -163,10 +162,9 @@ function totals(){
  return {total,label,note,hasPrice,html:html+(note?'<small>'+note+'</small>':'')}
 }
 function bill(printing=false){
- const rows=lines.map(({t,name,n,own,buy})=>{
+ const rows=purchases.map(({t,name,buy})=>{
   const p=price(t)
-  const qty=own?'<br><small>Уже есть · '+own+(buy?' · Купить '+buy:'')+'</small>':''
-  const main='<div class=line>'+badge(t)+'<span>'+name+qty+'</span><small>× '+n+'</small></div>'
+  const main='<div class=line>'+badge(t)+'<span>'+name+'</span><small>× '+buy+'</small></div>'
   if(!buy||(!s.estimate&&!printing))return main
   if(printing)return main+(p!=null?'<p>'+buy+' × '+amount(p)+' = '+amount(buy*p)+'</p>':'')
   return main+'<div class=unit><label><input inputmode=decimal autocomplete=off aria-label="Цена за штуку — '+name+'" data-price="'+t+'" value="'+(p==null?'':String(p/100).replace('.',','))+'" placeholder="Цена"> ₽/шт.</label><b id="cost'+t+'">'+(p==null?'—':amount(buy*p))+'</b></div>'

@@ -83,16 +83,16 @@ function previewFace(e){
  tip.style.left=Math.max(0,Math.min(e.clientX-rect.left+14,rect.width-tip.offsetWidth-5))+'px'
  tip.style.top=Math.max(5,e.clientY-rect.top-tip.offsetHeight-12)+'px'
 }
-function openSurface(r,f,kind='Пол'){
+function openSurface(r,f){
  closeDock();mode(false)
- surfaceView=r?{id:r.id,kind:f?'Стены':kind,key:f?.key||r.faces[0]?.key}:null
+ surfaceView=r?{id:r.id,kind:f?'Стены':'Потолок',key:f?.key||r.faces[0]?.key}:null
  surfaceZoom=1;surfacePan=[0,0]
  studio()
 }
 function surfaceOf(i){
  const a=s.items[markerIndex(i)],f=deviceFace(a)
  const r=roomSurfaces[f?.room??roomOf(i)]
- return {r,f,kind:f?'Стены':mountInfo(a)[0]==='ceiling'?'Потолок':'Пол'}
+ return {r,f,kind:f?'Стены':mountInfo(a)[0]==='ceiling'?'Потолок':null}
 }
 function currentRoom(){return roomSurfaces.find(r=>r.id===surfaceView?.id)}
 function currentFace(){return surfaceView?.kind==='Стены'?currentRoom()?.faces.find(f=>f.key===surfaceView.key):null}
@@ -140,7 +140,7 @@ function paintRoom(){
  $('facePreview').replaceChildren()
  $('objectTip').hidden=true
  if(!r){panel.replaceChildren();$('scale').textContent=Math.round(z*100)+'%';return}
- const tabs=['Пол','Потолок','Стены']
+ const tabs=['Потолок','Стены']
  panel.innerHTML='<div class="roomHeader"><button id="exitRoom">← Вся квартира</button><b>'+esc(roomTitle(r.index))+'</b></div>'+
  '<div id="surfaceTabs">'+tabs.map(t=>'<button data-kind="'+t+'" aria-pressed="'+(surfaceView.kind===t)+'">'+t+'</button>').join('')+'</div>'+
  '<div id="surfaceArea"><svg id="elevation"></svg><div id="facePins"></div></div>'+
@@ -149,7 +149,7 @@ function paintRoom(){
  $('exitRoom').onclick=()=>openSurface()
  for(const b of $('surfaceTabs').children)b.onclick=()=>{
   const key=surfaceView.key
-  openSurface(r,b.dataset.kind==='Стены'?r.faces.find(v=>v.key===key):null,b.dataset.kind)
+  openSurface(r,b.dataset.kind==='Стены'?r.faces.find(v=>v.key===key):null)
   surfaceView.key=key
  }
  for(const line of $('roomMini').querySelectorAll('[data-face]'))line.onclick=()=>openSurface(r,r.faces[+line.dataset.face])
@@ -266,7 +266,7 @@ function saveSurfacePoint(t,i,p){
   if(i==null)i=s.items.push(makeDevice(t,x,y))-1
   const a=s.items[i]
   a[1]=x;a[2]=y
-  a[4]={orientation:0,comment:a[4]?.comment||'',kind:f?'Стена':surfaceView.kind,wid:f?.w.id||0,side:f?.side||1,hole:0,offset:d,height:f?mm(r.ceiling-p[1]):surfaceView.kind==='Пол'?0:r.ceiling}
+  a[4]={orientation:0,comment:a[4]?.comment||'',kind:f?'Стена':surfaceView.kind,wid:f?.w.id||0,side:f?.side||1,hole:0,offset:d,height:f?mm(r.ceiling-p[1]):r.ceiling}
   if(f)Object.assign(a[4],{faceKey:f.key,left:mm(p[0])})
   a[5]={label:deviceName(i),...a[5],room:r.id}
   if(deviceGroup(a)===5)syncFrame(i)
@@ -356,7 +356,7 @@ function setupRooms(){
   const pin=e.target.closest('.pin')
   if(page!==1||!pin||surfaceView)return
   const i=+pin.dataset.j,{r,f,kind}=surfaceOf(i)
-  if(r){openSurface(r,f,kind);inspectDevice(i)}
+  if(r&&kind){openSurface(r,f);inspectDevice(i)}
  })
  document.addEventListener('keydown',e=>{
   if(!surfaceView||e.target.matches('input,textarea,select')||$('modal').matches(':modal'))return

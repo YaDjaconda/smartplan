@@ -454,7 +454,7 @@ function attachment(t,p,old){
  const m={kind:'Свободно',height:0,offset:0,side:1,orientation:0,comment:'',...old,wid:0,hole:0}
  delete m.faceKey;delete m.left
  if(!old){
-  m.kind=kind==='leak'?'Пол':kind==='light'?'Потолок':'Свободно'
+  m.kind=kind==='light'?'Потолок':'Свободно'
   if(m.kind==='Потолок')m.height=2700
  }
  if(candidate&&candidate.gap<22*vplan().width/$('plan').clientWidth&&(old?.wid||old?.hole||['frame','socket','wired','button','relay','curtain','door','camera','motion','heat'].includes(kind))){

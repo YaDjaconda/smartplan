@@ -10,6 +10,7 @@ with sync_playwright() as pw:
  p.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8087/')
  open_demo(p)
  p.wait_for_timeout(300)
+ assert p.evaluate("tables().at(-1)[2].reduce((n,row)=>n+row[1],0)===s.items.length")
  p.set_default_timeout(6000)
  p.screenshot(path='/tmp/device-home.png')
  assert p.locator('.item').count()==6
@@ -23,7 +24,10 @@ with sync_playwright() as pw:
  def save():
   p.click('#ok')
   p.wait_for_selector('#deviceForm',state='hidden')
+ assert p.evaluate("()=>{const a=s.items[0],old=a[4];a[4]={kind:'Пол',height:0};render();const ok=a[4].kind==='Свободно';a[4]=old;render();return ok}")
  place(0,.48,.54)
+ assert "Пол" not in p.locator("#mount option").all_text_contents()
+ assert not p.locator('#owned').count()
  p.screenshot(path='/tmp/device-panel.png')
  p.fill('#nickname','Test socket')
  p.click('#smartMode button:last-child');p.select_option('#protocol','Matter');p.click('#usb')

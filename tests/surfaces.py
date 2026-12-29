@@ -43,7 +43,8 @@ with sync_playwright() as pw:
  p.keyboard.press('Escape')
  assert not p.is_visible('#roomView')
  p.mouse.click(*xy('vectors',2450,2230))
- assert p.evaluate('surfaceView.kind==="Пол"')
+ assert p.evaluate('surfaceView.kind==="Потолок"')
+ assert p.locator("#surfaceTabs button").all_text_contents()==["Потолок","Стены"]
  assert not errors, errors
  print('surfaces OK')
  p.click('#exitRoom')

@@ -314,8 +314,8 @@ function syncFrame(i){
 function locationFields(i){
  if(surfaceView&&currentFace()&&deviceFace(s.items[i])&&!frameFor(s.items[i])&&!s.items[i][4].hole)return faceLocation(i)
  const a=s.items[i],m=a[4],o=openingBy(m?.hole),f=frameFor(a)
- const current=f?'Рамка':o?o.kind:wallBy(m?.wid)?'Стена':['Пол','Потолок'].includes(m?.kind)?m.kind:mountInfo(a)[0]==='ceiling'?'Потолок':'Произвольное'
- const mounts=['Произвольное','Пол','Потолок','Стена',...(deviceGroup(a)<2?['Рамка']:[]),'Дверь','Окно']
+ const current=f?'Рамка':o?o.kind:wallBy(m?.wid)?'Стена':mountInfo(a)[0]==='ceiling'?'Потолок':'Произвольное'
+ const mounts=['Произвольное','Потолок','Стена',...(deviceGroup(a)<2?['Рамка']:[]),'Дверь','Окно']
  const assigned=roomList.findIndex(r=>r.id===a[5]?.room)
  return '<div class=deviceGrid>'+options('mount','Расположение',mounts,current)+selectBox('assigned','Помещение',[[-1,'Авто · '+roomTitle(roomOf(i))],...roomList.map((r,j)=>[j,roomTitle(j)])],assigned)+'</div><div id="mountControls"></div>'
 }
@@ -411,7 +411,7 @@ function setupLocation(i){
    }
   }else{
    mount.kind=k==='Произвольное'?'Свободно':k
-   mount.height=k==='Пол'?0:k==='Потолок'?ceiling():readLength('height')
+   mount.height=k==='Потолок'?ceiling():readLength('height')
    point=['deviceX','deviceY'].map((id,j)=>readLength(id)===mm(p[j])?p[j]:readLength(id))
    if(!inside(point))throw Error('Проверьте координаты.')
   }
@@ -472,7 +472,7 @@ function inspectDevice(i,center=false){
  const body='<div id="deviceForm"><div class="row"><button id="appearance" aria-label="Цвет и иконка" title="Цвет и иконка"><i id="iconPreview">'+icon(d.icon)+'</i>⌄</button><input aria-label="Название" id="nickname" maxlength="70" value="'+esc(deviceName(i))+'"></div>'+
   '<div hidden id="appearanceMenu">'+choices('colors',palette,d.color,c=>'<span style="background:'+c+'"></span>','Цвет')+choices('symbols',symbols,d.icon,icon,'Иконка')+'</div>'+
   '<div class="deviceTabs">'+['Основное','Размещение','Связи'].map((v,j)=>'<button data-pane="'+j+'">'+v+'</button>').join('')+'</div>'+
-  '<div class="devicePane">'+typeFields(g,d,i)+flag('owned','Уже есть',a[3])+
+  '<div class="devicePane">'+typeFields(g,d,i)+
   '<details '+(a[4]?.comment?'open':'')+'><summary>Комментарий</summary><textarea aria-label="Комментарий" id="comment" maxlength="500" rows="2">'+esc(a[4]?.comment)+'</textarea></details></div>'+
   '<div class="devicePane" hidden>'+locationFields(i)+'</div>'+
   '<div class="devicePane" hidden>'+linkFields(i)+'<hr><h3>Автоматизации</h3>'+related.map(r=>'<button class="wide" data-scenario="'+rules().indexOf(r)+'">'+esc(r.name)+' ›</button>').join('')+
@@ -484,11 +484,11 @@ function inspectDevice(i,center=false){
   try{
    d.label=$('nickname').value.trim()||types[a[0]][0]
    const slots=readType(g,d)
-   const {mount,point}=readLocation(d),owned=$('owned').checked
+   const {mount,point}=readLocation(d)
    commit(()=>{
     saveLinks(i)
     a[1]=point[0]*100/vplan().width;a[2]=point[1]*100/vplan().height
-    a[3]=owned;a[4]=mount;a[5]=d
+    a[4]=mount;a[5]=d
     if(slots){assignSlots(i,slots);syncFrame(i)}
    })
   }catch(error){$('errorText').textContent=error.message;return false}

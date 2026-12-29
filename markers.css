@@ -1,6 +1,5 @@
 body[data-page="1"] #stage .pin{width:18px;height:18px;background:none;box-shadow:none;border:none;outline:none;display:grid;place-items:center;overflow:visible}
 body[data-page="1"] #stage .pin::before{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:var(--c);border:1px solid white;box-shadow:0 1px 3px #16244442;transition:width .13s,height .13s,border-radius .13s;pointer-events:none;box-sizing:border-box}
-body[data-page="1"] #stage .pin[data-shape=floor]::before{box-shadow:0 0 0 1px var(--c),inset 0 0 0 1px white}
 body[data-page="1"] #stage .pin[data-shape=free]::before{background:white;border:2px solid var(--c)}
 body[data-page="1"] #stage .pin[data-shape=hole]::before{transform:rotate(45deg);border-radius:2px}
 body[data-page="1"] #stage .pin[data-shape=wall]::before{width:14px;height:8px;border-radius:0 0 9px 9px;transform:rotate(var(--angle)) translateY(4px)}

@@ -32,7 +32,6 @@ function mountInfo(a){
  if(frameFor(a))return ['slot','В рамке']
  if(openingBy(m.hole))return ['hole',openingBy(m.hole).kind]
  if(w)return ['wall','Стена']
- if(m.kind==='Пол')return ['floor','Пол']
  if(m.kind==='Потолок'||(!a[4]&&deviceGroup(a)===2))return ['ceiling','Потолок']
  return ['free','Произвольное']
 }
@@ -91,7 +90,7 @@ function mountMeasurements(a,full){
   const end=n=>at(w,n,m.side*w.t/2)
   return [{end:end(l),value:d-l},{end:end(r),value:r-d},{value:m.height}]
  }
- if(!['floor','ceiling'].includes(mountInfo(a)[0]))return []
+ if(mountInfo(a)[0]!=='ceiling')return []
  const room=roomList.find(r=>roomContains([r.points],p))
  if(!room)return []
  if(!roomCache.has(room))roomCache.set(room,finishedRoom(room))

@@ -235,7 +235,7 @@ function inDocument(i,n=documentIndex){
 }
 function tables(){
  const counts=new Map()
- for(const a of s.items)if(!a[3])counts.set(a[0],(counts.get(a[0])||0)+1)
+ for(const a of s.items)counts.set(a[0],(counts.get(a[0])||0)+1)
  return [
  ['Помещения',['Название','Назначение','Чистая площадь, м²','Потолок, '+lengthUnit()],roomList.map((r,i)=>[roomTitle(i),vplan().names[r.id]?.purpose||'',Number.isFinite(r.area)?+r.area.toFixed(2):'—',displayLength(vplan().names[r.id]?.height||2700)])],
  ['Оборудование',['№','Название','Тип','Помещение','Высота, '+lengthUnit(),'Комментарий'],s.items.map((a,i)=>[i+1,deviceName(i),types[a[0]][0],roomTitle(roomOf(i)),a[4]?.height==null?'—':displayLength(a[4].height),a[4]?.comment||''])],
