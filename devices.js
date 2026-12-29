@@ -209,7 +209,7 @@ function typeFields(g,d,i){
  let html=''
  if(g===0)html+=flag('usb','USB',d.usb)
  if(g===1)html+=numberSelect('channelCount','Количество клавиш / каналов',6,d.channels.length)+'<div id="channels"></div>'
- if(g===2)html+='<h4>Тип лампы</h4>'+choices('lampType',lamps,d.lamp,v=>lampSketch(v)+v,'Тип лампы')+'<div id="stripPower">'+options('voltage','Питание',['24 В','12 В'],d.voltage)+'</div>'
+ if(g===2)html+='<details id=lampMenu><summary></summary>'+choices('lampType',lamps,d.lamp,v=>lampSketch(v)+v,'Тип лампы')+'</details><div id="stripPower">'+options('voltage','Питание',['24 В','12 В'],d.voltage)+'</div>'
  if(g===3)html+=options('sensor','Подтип',sensors,d.sensor)+'<h4>Показатели</h4><div id="metrics"></div>'
  if(g===4)html+=flag('hub','Хаб',d.hub)
  if(g===5)return numberSelect('sectionCount','Количество секций',4,d.sections)+'<div id="sectionsFrame"></div>'
@@ -219,10 +219,23 @@ function typeFields(g,d,i){
 function setupType(g,d,i){
  if(g===5){
   const slots=Array.from({length:4},(_,slot)=>s.items.findIndex(a=>a[5]?.frame===i&&a[5].slot===slot))
+  function frameGraphic(){
+   $('frameGraphic').innerHTML=slots.slice(0,num('sectionCount')).map((j,n)=>{
+    const symbol=j<0?({'-1':'plus','-2':'plug','-3':'toggle-left'})[j]:deviceLook(s.items[j]).icon
+    return '<button title="Секция '+(n+1)+'">'+icon(symbol)+(n+1)+'</button>'
+   }).join('')
+   Array.from($('frameGraphic').children).forEach((b,n)=>b.onclick=()=>{
+    const select=$('slot'+n)
+    select.focus()
+    select.showPicker?.()
+   })
+  }
   function frameRows(){
    $('sectionsFrame').innerHTML=Array.from({length:num('sectionCount')},(_,slot)=>selectBox('slot'+slot,'Секция '+(slot+1),[[-1,'Пусто'],[-2,'＋ Новая розетка'],[-3,'＋ Новый выключатель'],...s.items.flatMap((a,j)=>deviceGroup(a)<2&&(!frameFor(a)||a[5].frame===i)?[[j,caption(j)]]:[])],slots[slot])).join('')
+   $('sectionsFrame').insertAdjacentHTML('afterbegin','<div id="frameGraphic"></div>')
+   frameGraphic()
   }
-  $('sectionsFrame').onchange=e=>slots[+e.target.id.slice(4)]=+e.target.value
+  $('sectionsFrame').onchange=e=>{slots[+e.target.id.slice(4)]=+e.target.value;frameGraphic()}
   $('sectionCount').onchange=frameRows
   frameRows()
   return
@@ -239,7 +252,7 @@ function setupType(g,d,i){
   $('channelCount').onchange()
  }
  if(g===2){
-  const update=v=>{d.lamp=v;$('stripPower').hidden=v!==lamps[0]}
+  const update=v=>{d.lamp=v;$('lampMenu').open=false;$('lampMenu').firstChild.innerHTML=lampSketch(v)+v;$('stripPower').hidden=v!==lamps[0]}
   setupChoices('lampType',lamps,update);update(d.lamp)
  }
  if(g===3){
@@ -291,31 +304,12 @@ function syncFrame(i){
   a[1]=frame[1];a[2]=frame[2]
  }
 }
-function floorDistances(p){
- const walls=vplan().walls.map(w=>({w,d:Math.max(0,projection(w,p).gap-w.t/2)})).sort((a,b)=>a.d-b.d).slice(0,4)
- return walls.length?walls.map(({w,d})=>distanceRow(objectName(w),d)).join(''):'На плане нет стен'
-}
-function distanceRow(label,d){
- return '<div class="distRow"><span>'+esc(label)+'</span><b>'+lengthText(d)+'</b></div>'
-}
-function horizontalDistances(w,d,side){
- const face=wallRuns(w,vplan().walls).find(f=>f.side===side)
- const bounds=face?.spans.find(([l,r])=>l<=d&&d<=r)||[0,lengthOf(w)]
- let left=[bounds[0],'Угол'],right=[bounds[1],'Угол']
- for(const h of openings(w)){
-  const a=h.d-h.size/2,b=h.d+h.size/2
-  if(d>a&&d<b)return '<span>Точка на проёме · '+esc(objectName(h))+'</span>'
-  if(b<=d&&b>left[0])left=[b,objectName(h)]
-  if(a>=d&&a<right[0])right=[a,objectName(h)]
- }
- return distanceRow('← '+left[1],Math.abs(d-left[0]))+distanceRow(right[1]+' →',Math.abs(right[0]-d))
-}
 function locationFields(i){
  const a=s.items[i],m=a[4],o=openingBy(m?.hole),f=frameFor(a)
  const current=f?'Рамка':o?o.kind:wallBy(m?.wid)?'Стена':['Пол','Потолок'].includes(m?.kind)?m.kind:'Произвольное'
  const mounts=['Произвольное','Пол','Потолок','Стена',...(deviceGroup(a)<2?['Рамка']:[]),'Дверь','Окно']
  const assigned=roomList.findIndex(r=>r.id===a[5]?.room)
- return options('mount','Расположение',mounts,current)+selectBox('assigned','Помещение',[[-1,'Авто · '+roomTitle(roomOf(i))],...roomList.map((r,j)=>[j,roomTitle(j)])],assigned)+'<div id="mountControls"></div>'
+ return '<div class=deviceGrid>'+options('mount','Расположение',mounts,current)+selectBox('assigned','Помещение',[[-1,'Авто · '+roomTitle(roomOf(i))],...roomList.map((r,j)=>[j,roomTitle(j)])],assigned)+'</div><div id="mountControls"></div>'
 }
 function setupLocation(i){
  const a=s.items[i],m=a[4]||{},v=vplan(),p=locate(a),area=$('mountControls')
@@ -323,23 +317,25 @@ function setupLocation(i){
  const onWall=()=>['Стена','Дверь','Окно'].includes($('mount').value)
  function refreshDistances(){
   if(!$('distances'))return
-  if(!onWall()){
-   $('distances').innerHTML=floorDistances([readLength('deviceX'),readLength('deviceY')])
-   return
-  }
-  const w=wallBy(num('surface'))
-  if(w&&$('mount').value==='Стена')$('distances').innerHTML=horizontalDistances(w,readLength('offset'),num('side'))
+  placementView($('distances'),onWall()?wallBy(num('surface')):null,ceiling,()=>roomList[num('assigned')<0?roomOf(i):num('assigned')])
  }
  function surface(){
   const wall=$('mount').value==='Стена'
   const o=wall?null:openingBy(num('surface')),w=wallBy(o?.wid||num('surface'))
   const hit=projection(w,p),offset=(o?m.hole===o.id:m.wid===w.id&&!m.hole)?m.offset:o?0:hit.d
-  const h=m.height||0
-  $('positionFields').innerHTML=selectBox('side','Сторона по направлению стены',[[1,'Справа'],[-1,'Слева']],m.wid===w.id?m.side:hit.side)+
+  const h=Math.min(m.height||0,ceiling())
+  $('positionFields').innerHTML=selectBox('side','Сторона стены',[[1,'Справа'],[-1,'Слева']],m.wid===w.id?m.side:hit.side)+
    lengthField('offset',wall?'От начала стены':'От центра проёма',offset,wall?0:-Math.floor(o.size/2),wall?mm(lengthOf(w)):Math.floor(o.size/2))+
    (wall?'<div id="distances"></div>':'')+'<div class="deviceGrid">'+lengthField('height','От чистового пола',h,0,ceiling())+lengthField('toCeiling','От потолка',ceiling()-h,0,ceiling())+'</div>'
   $('height').oninput=()=>$('toCeiling').value=displayLength(ceiling()-readLength('height'))
   $('toCeiling').oninput=()=>$('height').value=displayLength(ceiling()-readLength('toCeiling'))
+  if(wall){
+   $('surface').parentElement.parentElement.querySelector('label:nth-child(2)')?.remove()
+   $('surface').parentElement.after($('side').parentElement)
+   $('positionFields').prepend($('distances'))
+   $('positionFields').insertAdjacentHTML('beforeend','<details><summary>Координаты</summary></details>')
+   $('positionFields').lastChild.append($('offset').parentElement,$('height').closest('.deviceGrid'))
+  }
   refreshDistances()
  }
  function renderMount(){
@@ -348,19 +344,37 @@ function setupLocation(i){
   if(k==='Рамка'){
    const rows=frameChoices(i)
    area.innerHTML=rows.length?selectBox('frameSlot','Рамка и секция',rows,a[5]?.frame+':'+a[5]?.slot):'<p>Добавьте рамку со свободной секцией.</p>'
+   if(rows.length){
+    area.insertAdjacentHTML('beforeend','<div id="frameSlots"></div>')
+    const slots=$('frameSlot')
+    slots.onchange=()=>{
+     const frame=+slots.value.split(':')[0]
+     $('frameSlots').innerHTML=Array.from({length:s.items[frame][5].sections},(_,n)=>{
+      const key=frame+':'+n,child=s.items.find((b,j)=>j!==i&&b[5]?.frame===frame&&b[5].slot===n)
+      return '<button data-slot="'+key+'" aria-pressed="'+(slots.value===key)+'" '+(child?'disabled':'')+'>'+icon(child?deviceLook(child).icon:slots.value===key?deviceLook(a).icon:'plus')+ (n+1)+'</button>'
+     }).join('')
+     for(const b of $('frameSlots').children)b.onclick=()=>{slots.value=b.dataset.slot;slots.onchange()}
+    }
+    slots.onchange()
+   }
   }else if(onWall()){
    const list=k==='Стена'?v.walls:v.holes.filter(h=>h.kind===k)
    const rows=list.map(obj=>[obj.id,objectName(obj)+' · №'+obj.id])
    const current=k==='Стена'?m.wid||nearest(p)?.w.id:m.hole
-   area.innerHTML=rows.length?selectBox('surface',k,rows,current)+'<div id="positionFields"></div>':'<p>Сначала добавьте объект в «Планировке».</p>'
-   if(rows.length){$('surface').onchange=surface;surface()}
+   area.innerHTML=rows.length?'<div class="deviceGrid">'+selectBox('surface',k,rows,current)+'</div><div id="positionFields"></div>':'<p>Сначала добавьте объект в «Планировке».</p>'
+   if(rows.length){if(k!=='Стена')area.firstChild.className='';$('surface').onchange=surface;surface()}
   }else{
    area.innerHTML='<div class="deviceGrid">'+lengthField('deviceX','X',p[0],-99999999,99999999)+lengthField('deviceY','Y',p[1],-99999999,99999999)+'</div>'+
     (k==='Произвольное'?lengthField('height','От пола',m.height||0,0):'<h4>До ближайших стен</h4><div id="distances"></div>')
+   if(k!=='Произвольное'){
+    area.insertAdjacentHTML('beforeend','<details><summary>Координаты</summary></details>')
+    area.lastChild.append(area.firstChild)
+    area.querySelector('h4').remove()
+   }
    refreshDistances()
   }
  }
- $('assigned').onchange=()=>{if($('toCeiling')){for(const id of ['height','toCeiling'])$(id).max=displayLength(ceiling());$('height').oninput()}}
+ $('assigned').onchange=()=>{if($('toCeiling')){for(const id of ['height','toCeiling'])$(id).max=displayLength(ceiling());$('height').oninput()}refreshDistances()}
  $('mount').onchange=renderMount
  area.oninput=refreshDistances
  renderMount()
@@ -390,12 +404,41 @@ function setupLocation(i){
  }
 }
 function linkFields(i){
- return '<div id="deviceLinks">'+s.items.map((a,j)=>{
-  if(i===j)return ''
-  const linked=pair=>pair.includes(i)&&pair.includes(j)
-  const value=wires().some(linked)?1:logicalLinks().some(linked)?2:0
-  return selectBox('link'+j,caption(j),[[0,'Нет'],[1,'Физическая'],[2,'Логическая']],value)
- }).join('')+(s.items.length<2?'<small>Добавьте ещё одно устройство для связи.</small>':'')+'</div>'
+ const targets=s.items.flatMap((a,j)=>j===i?[]:[j])
+ const kind=j=>wires().some(p=>p.includes(i)&&p.includes(j))?1:logicalLinks().some(p=>p.includes(i)&&p.includes(j))?2:0
+ return '<div class="row"><h3>Связи</h3><div class="space"></div><button id="addLink">＋ Добавить</button></div>'+
+  '<div id="pickLink" hidden><input type="search" placeholder="Найти или выбрать на плане" aria-label="Поиск устройства"><div></div></div>'+
+  '<div id="deviceLinks">'+targets.map(j=>'<div '+(kind(j)?'':'hidden')+'>'+selectBox('link'+j,caption(j),[[0,'Нет'],[1,'Физическая'],[2,'Логическая']],kind(j))+'<button aria-label="Удалить связь">×</button></div>').join('')+'</div>'
+}
+function setupLinks(i){
+ const picker=$('pickLink'),input=picker.firstChild
+ function list(){
+  picker.lastChild.replaceChildren()
+  s.items.forEach((a,j)=>{
+   if(i===j||num('link'+j)||!caption(j).toLowerCase().includes(input.value.trim().toLowerCase()))return
+   const b=document.createElement('button')
+   b.textContent=caption(j)
+   b.className='wide'
+   b.onclick=()=>picker.choose(j)
+   picker.lastChild.append(b)
+  })
+  if(!picker.lastChild.children.length)picker.lastChild.textContent='Нет доступных устройств'
+ }
+ picker.choose=j=>{
+  if(i===j)return
+  const select=$('link'+j)
+  if(!num(select.id))select.value='1'
+  select.parentElement.parentElement.hidden=false
+  picker.hidden=true
+  select.focus()
+ }
+ $('addLink').onclick=()=>{picker.hidden=!picker.hidden;input.value='';list();input.focus()}
+ input.oninput=list
+ for(const row of $('deviceLinks').children){
+  const select=row.querySelector('select')
+  select.onchange=()=>{row.hidden=!num(select.id);list()}
+  row.lastChild.onclick=()=>{select.value='0';select.onchange()}
+ }
 }
 function saveLinks(i){
  s.wires=wires().filter(pair=>!pair.includes(i))
@@ -411,16 +454,17 @@ function inspectDevice(i,center=false){
  mode(false)
  const a=s.items[i],g=deviceGroup(a),d=deviceData(i)
  const related=rules().filter(r=>participants(r).includes(i))
- const links=[...wires(),...logicalLinks()].filter(pair=>pair.includes(i)).length
- const body='<div id="deviceForm">'+word('nickname','Название',deviceName(i))+
-  '<label>Комментарий<textarea id="comment" maxlength="500" rows="2">'+esc(a[4]?.comment)+'</textarea></label>'+
-  '<h4>Цвет</h4>'+choices('colors',palette,d.color,c=>'<span style="background:'+c+'"></span>','Цвет')+
-  '<details><summary>Иконка <i id="iconPreview">'+icon(d.icon)+'</i></summary>'+choices('symbols',symbols,d.icon,icon,'Иконка')+'</details>'+
-  '<h3>Параметры</h3>'+typeFields(g,d,i)+'<h3>Размещение</h3>'+locationFields(i)+
-  '<details><summary>Связи · '+links+'</summary>'+linkFields(i)+'</details>'+
-  '<h3>Автоматизации · '+related.length+'</h3>'+related.map(r=>'<p>'+esc(r.name)+'</p>').join('')+
-  (related.length?'':'<small>Нет автоматизаций</small>')+flag('owned','Уже есть · исключить из покупок',a[3])+'<p id="errorText" role="alert"></p></div>'
+ const body='<div id="deviceForm"><div class="row"><button id="appearance" aria-label="Цвет и иконка" title="Цвет и иконка"><i id="iconPreview">'+icon(d.icon)+'</i>⌄</button><input aria-label="Название" id="nickname" maxlength="70" value="'+esc(deviceName(i))+'"></div>'+
+  '<div hidden id="appearanceMenu">'+choices('colors',palette,d.color,c=>'<span style="background:'+c+'"></span>','Цвет')+choices('symbols',symbols,d.icon,icon,'Иконка')+'</div>'+
+  '<div class="deviceTabs">'+['Основное','Размещение','Связи'].map((v,j)=>'<button data-pane="'+j+'">'+v+'</button>').join('')+'</div>'+
+  '<div class="devicePane">'+typeFields(g,d,i)+flag('owned','Уже есть',a[3])+
+  '<details '+(a[4]?.comment?'open':'')+'><summary>Комментарий</summary><textarea aria-label="Комментарий" id="comment" maxlength="500" rows="2">'+esc(a[4]?.comment)+'</textarea></details></div>'+
+  '<div class="devicePane" hidden>'+locationFields(i)+'</div>'+
+  '<div class="devicePane" hidden>'+linkFields(i)+'<hr><h3>Автоматизации</h3>'+related.map(r=>'<button class="wide" data-scenario="'+rules().indexOf(r)+'">'+esc(r.name)+' ›</button>').join('')+
+  (related.length?'':'<small>Нет автоматизаций</small>')+'</div><p id="errorText" role="alert"></p></div>'
  popup(types[a[0]][0],body,'Сохранить',()=>{
+  const bad=$('deviceForm').querySelector('input:invalid')
+  if(bad)showPane(bad.closest(".devicePane"))
   if(!valid())return false
   try{
    d.label=$('nickname').value.trim()||types[a[0]][0]
@@ -435,18 +479,48 @@ function inspectDevice(i,center=false){
   }catch(error){$('errorText').textContent=error.message;return false}
  },true)
  addRoomsBackButton()
+ $('iconPreview').style.color=d.color
  $('cancel').title='К устройствам';$('cancel').setAttribute('aria-label','К устройствам')
  $('ok').parentElement.insertAdjacentHTML('afterbegin','<button id="removeObject">Удалить</button>')
  $('removeObject').onclick=()=>{commit(()=>removeDevice(i));$('modal').close()}
  setupType(g,d,i)
  const readLocation=setupLocation(i)
+ const panes=[...$('deviceForm').querySelectorAll('.devicePane')]
+ const tabs=[...$('deviceForm').querySelectorAll('[data-pane]')]
+ function showPane(current){
+  $('appearanceMenu').hidden=true
+  panes.forEach((pane,j)=>{pane.hidden=pane!==current;tabs[j].setAttribute('aria-pressed',String(!pane.hidden))})
+  if(current===panes[1])$('mountControls').oninput()
+ }
+ tabs.forEach((b,j)=>b.onclick=()=>showPane(panes[j]))
+ showPane(panes[0])
+ setupLinks(i)
+ for(const b of $('deviceForm').querySelectorAll('[data-scenario]'))b.onclick=()=>{
+  $('ok').click()
+  if(!$('modal').open){ruleIndex=+b.dataset.scenario;go(2)}
+ }
+ $('appearance').onclick=()=>$('appearanceMenu').hidden=!$('appearanceMenu').hidden
+ $('deviceForm').addEventListener('click',e=>{if(!e.target.closest('#appearanceMenu,#appearance'))$('appearanceMenu').hidden=true})
+ if($('smart')){
+  const ending=['ая','ый','ая','','ое'][g]
+  const smart=$('smart'),label=smart.parentElement
+  label.hidden=true
+  label.insertAdjacentHTML('beforebegin','<div id="smartMode"><button>Обычн'+ending+'</button><button>Умн'+ending+'</button></div>')
+  function updateSmart(value){
+   smart.checked=value;smart.onchange()
+   Array.from($('smartMode').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(!!j===value)))
+  }
+  Array.from($('smartMode').children).forEach((b,j)=>b.onclick=()=>updateSmart(!!j))
+  updateSmart(smart.checked)
+ }
  highlightDevice(i,center)
  const preview=()=>{
   const pin=$('pins').children[i]
   pin.style.setProperty('--c',d.color)
   if(!dimensions)pin.innerHTML=icon(d.icon)
+  $('iconPreview').style.color=d.color
   $('iconPreview').innerHTML=icon(d.icon)
  }
  setupChoices('colors',palette,v=>{d.color=v;preview()})
- setupChoices('symbols',symbols,v=>{d.icon=v;preview()})
+ setupChoices('symbols',symbols,v=>{d.icon=v;preview();$('appearanceMenu').hidden=true})
 }

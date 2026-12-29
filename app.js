@@ -85,6 +85,7 @@ document.onpointerdown=e=>{
 const card=e.target.closest('.item'),pin=selected==null?e.target.closest('.pin'):null
 if(e.button||(!card&&(!stage.contains(e.target)||e.target.closest('.bar,#hint,#statusPanel'))))return
 if((card||pin||selected!=null)&&lockedLayers.has('pins'))return
+if(pin&&$('modal').open&&$('pickLink')?.offsetWidth)return $('pickLink').choose(+pin.dataset.j)
 if(page===2&&pin){focusDevice(+pin.dataset.j);return}
 if(page===3&&pin)return
 if(!card&&tool){
