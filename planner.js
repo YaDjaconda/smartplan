@@ -263,7 +263,7 @@ function selectionUI(){
    atButton(pos,side,cmText(value),e=>editOpeningSize(e.currentTarget,w,obj,key,value,a,b))
   }
  }else{
-  atButton(lengthOf(w)/2,-1,'Ось · '+cmText(lengthOf(w)),()=>editAxis(w))
+  atButton(lengthOf(w)/2,-1,cmText(lengthOf(w)),()=>editAxis(w))
  }
 }
 function editOpeningSize(button,w,obj,key,value,a,b){
@@ -312,7 +312,7 @@ function openingBounds(w,h){
  return freeRuns(w,vplan().walls,vplan().holes,h.id).find(([a,b])=>h.d>=a&&h.d<=b)||[0,lengthOf(w)]
 }
 function editMeasure(title,value,change,min=1){
- popup(title,cmField('measureValue','Размер',value,1000000,min)+'<p id="measureError"></p>','Применить',()=>{
+ popup(title,cmField('measureValue','Размер',value,1000000,min)+'<p id="measureError"></p>','Сохранить',()=>{
   if(!valid())return false
   const result=change(readCm('measureValue'))
   if(result.error){$('measureError').textContent=result.error;return false}
@@ -322,7 +322,7 @@ function editMeasure(title,value,change,min=1){
  $('measureValue').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('ok').click()}}
 }
 function editAxis(w){
- editMeasure('Длина стены по оси',lengthOf(w),n=>wallChange(w,w.a,at(w,n)),10)
+ editMeasure('Длина стены',lengthOf(w),n=>wallChange(w,w.a,at(w,n)),10)
 }
 function editRun(el){
  const w=wallBy(+el.closest('[data-runs]').dataset.runs)

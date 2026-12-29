@@ -79,7 +79,8 @@ with sync_playwright() as w:
  print('width',p.evaluate('s.vector.width'))
  assert abs(p.evaluate('s.vector.width')-9000)<60
  p.click('[data-use=wall]');click(.1,.2);click(.6,.2);p.keyboard.press('Escape')
- click(.3,.2);p.click('[data-shift="3"]');assert p.input_value('#ax')=='910';p.fill('#len','340');p.fill('#thick','17');p.click('#ok')
+ click(.3,.2);before=p.evaluate("s.vector.walls[0]");p.fill("#len","340");p.fill("#thick","17");p.click("#ok")
+ assert all(p.evaluate("s.vector.walls[0]")[k]==before[k] for k in ("a","h"))
  print('wall',p.evaluate('s.vector.walls'))
  p.click('#undo');p.click('#redo');assert p.evaluate('s.vector.walls[0].t')==170
  p.set_viewport_size({'width':390,'height':844})

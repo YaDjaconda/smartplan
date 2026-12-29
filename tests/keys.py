@@ -29,10 +29,16 @@ with sync_playwright() as pw:
  p.locator('#vectors [data-wall="5"]').click()
  assert not p.is_visible('#ax') and p.input_value('#thick')=='13.5'
  p.locator('#modal').screenshot(path='/tmp/wall-small.png')
- p.click('.advanced summary');p.select_option('#shiftSize','1');p.click('[data-shift="3"]');assert p.input_value('#ax')=='5101'
- p.click('[data-shift="0"]');p.select_option('#shiftSize','10');p.click('.advanced summary')
- x=int(p.input_value('#ax'))
- press('Shift+ArrowRight');assert int(p.input_value('#ax'))==x+100
+ p.click('.advanced summary')
+ assert not p.locator('#modal :is(#shiftSize,#ax,#ay,#high,[data-shift])').count()
+ assert p.inner_text('#ok')=='Сохранить'
+ p.fill('#thick','20');p.click('h2 #cancel')
+ assert p.evaluate('wallBy(5).t')==135
+ p.locator('#inspector').get_by_text('Помещения',exact=True).first.wait_for()
+ p.locator('#vectors [data-wall="5"]').click()
+ x=p.evaluate('wallBy(5).a[0]')
+ press('Shift+ArrowRight');assert p.evaluate('wallBy(5).a[0]')==x+100
+ press('Control+z')
  press('Escape')
  p.locator('#vectors [data-hole="15"] .leaf').click()
  d=int(p.input_value('#dist'));press('ArrowRight');press('r');press('f');press('Escape')

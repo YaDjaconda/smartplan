@@ -79,11 +79,6 @@ function wallDimensions(w){
  }
  return html+'</g>'
 }
-function runSummary(w){
- return wallRuns(w,vplan().walls).map(({side,spans})=>
-  (side===1?'Справа':'Слева')+' · '+spans.map(([a,b])=>mm(b-a)).join(' + ')+' мм'
- ).join('<br>')
-}
 function wallShape(w,color,hit=false){
  const pieces=wallPieces(w,vplan().walls)
  const mid=(a,b)=>a.map((n,i)=>(n+b[i])/2)
@@ -231,7 +226,7 @@ function valid(){
  return true
 }
 function form(title,content,apply,remove,side=!!remove){
- popup(title,fields(content)+'<p class=muted>Все линейные размеры в миллиметрах.</p><p id=errorText></p>','Применить',()=>{
+ popup(title,fields(content)+'<p class=muted>Все линейные размеры в миллиметрах.</p><p id=errorText></p>','Сохранить',()=>{
   if(!valid())return false
   const action=apply()
   if(typeof action==='string'){$('errorText').textContent=action;return false}
@@ -268,9 +263,9 @@ function detach(check){
 const cmField=(id,label,value,max=1000000,min=1)=>'<label>'+label+', см<input required type="number" step="0.1" id="'+id+'" min="'+min/10+'" max="'+max/10+'" value="'+mm(value)/10+'"></label>'
 const readCm=id=>mm(num(id)*10)
 const cmText=value=>(mm(value)/10).toLocaleString('ru-RU')+' см'
-function advanced(content){
+function advanced(content,shift=true){
  return '<details class="advanced"><summary>Дополнительно'+icon('chevron-down')+'</summary>'+fields(
-  '<label>Шаг сдвига<select id="shiftSize"><option value="1">1 мм</option><option value="10" selected>1 см</option><option value="100">10 см</option></select></label>'+content)+'</details>'
+  (shift?'<label>Шаг сдвига<select id="shiftSize"><option value="1">1 мм</option><option value="10" selected>1 см</option><option value="100">10 см</option></select></label>':'')+content)+'</details>'
 }
 function shiftBar(arrows){
  return '<div class="adjust steps"><span id="shiftLabel">Сдвиг · 1 см</span>'+arrows.map(([i,text])=>'<button data-shift="'+i+'">'+text+'</button>').join('')+'</div>'
@@ -295,24 +290,27 @@ function shiftObject(dir,fast){
 }
 function wallForm(w){
  const v=vplan()
- const main=cmField('len','Длина по оси',lengthOf(w))+cmField('thick','Толщина',w.t,2000)+
-  shiftBar([[0,'←'],[1,'↑'],[2,'↓'],[3,'→']])
- const more=advanced(field('high','Высота, мм',w.h,1)+options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+
-  word('material','Материал',w.material)+field('ax','Начало X, мм',w.a[0],-99999999,99999999)+field('ay','Начало Y, мм',w.a[1],-99999999,99999999)+
-  field('angle','Угол, °',rotation(w),-360,360)+'<small><b>Участки по граням</b><br>'+runSummary(w)+'</small>')
+ const main=cmField('len','Длина',lengthOf(w))+cmField('thick','Толщина',w.t,2000)
+ const more=advanced(options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+
+  word('material','Материал',w.material)+field('angle','Угол, °',rotation(w),-360,360),false)
  form('Стена №'+w.id,main+more,()=>{
-  const a=[num('ax'),num('ay')].map((n,i)=>n===mm(w.a[i])?w.a[i]:n)
+  const a=w.a
   const angle=(num('angle')===mm(rotation(w))?rotation(w):num('angle'))*Math.PI/180
   const len=readCm('len')===mm(lengthOf(w))?lengthOf(w):readCm('len')
   const b=[a[0]+len*Math.cos(angle),a[1]+len*Math.sin(angle)].map(n=>Math.round(n*1000)/1000)
-  const result=wallChange(w,a,b,{t:readCm('thick'),h:num('high'),material:$('material').value,type:$('nature').value})
+  const result=wallChange(w,a,b,{t:readCm('thick'),material:$('material').value,type:$('nature').value})
   return result.error||result.apply
  },()=>{
   detach(m=>m.wid===w.id||openingBy(m.hole)?.wid===w.id)
   v.holes=v.holes.filter(o=>o.wid!==w.id);v.walls=v.walls.filter(o=>o!==w)
  })
  if(lockedLayers.has('holes')&&openings(w).length)$('removeObject').disabled=true
- setupShift()
+ const back=$('cancel'),heading=$('modal').querySelector('h2')
+ back.title='К помещениям'
+ back.setAttribute('aria-label',back.title)
+ back.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>'
+ heading.classList.add('wallHeading')
+ heading.prepend(back)
 }
 function openingShape(w,h,ink){
  const u=h.size,t=w.t
@@ -640,7 +638,7 @@ function setupShortcuts(){
  const help=[
   ['На плане',['Число + Enter','Длина стены в см по направлению курсора'],['Ctrl + D','Дублировать'],['Ctrl + C / V','Копировать / вставить'],['Стрелки','Сдвинуть выбранный объект']],
   ['Планировка',['V','Редактирование'],['W','Стена'],['D','Дверь'],['O','Окно'],['L','Размерная линия'],['C','Калибровка'],['Alt','Удерживайте для отключения привязки'],['Esc','Выйти из инструмента']],
-  ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на шаг (1 см)'],['← →','Сдвинуть проём вдоль стены на шаг'],['Shift + стрелка','Сдвиг на 10 шагов'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить объект'],['Enter / Esc','Применить / закрыть']],
+  ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на шаг (1 см)'],['← →','Сдвинуть проём вдоль стены на шаг'],['Shift + стрелка','Сдвиг на 10 шагов'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить объект'],['Enter / Esc','Сохранить / закрыть']],
   ['Холст и проект',['+ / −','Масштаб'],['0','Вписать план'],['M','Показать или скрыть размеры'],['Ctrl + Z','Отменить'],['Ctrl + Shift + Z / Ctrl + Y','Повторить'],['Ctrl + S','Скачать проект JSON'],['? / F1','Быстрые клавиши']]
  ]
  $('keys').onclick=()=>popup('Быстрые клавиши','<small>Работают и в русской раскладке. На Mac вместо Ctrl можно использовать ⌘. Для сдвига выйдите из поля ввода.</small>'+help.map(([name,...rows])=>'<h3>'+name+'</h3>'+rows.map(([key,label])=>'<div class="keyRow"><span>'+label+'</span><kbd>'+key+'</kbd></div>').join('')).join(''))
@@ -705,7 +703,7 @@ function underlayDialog(){
   <div id="bgSettings">
    <label for="opacity">Прозрачность <output id="alpha"></output></label>
    <input id="opacity" type="range" min="0" max="100" value="${100-vplan().opacity}">
-  </div>`, 'Применить',()=>{
+  </div>`, 'Сохранить',()=>{
     const opacity=100-num('opacity')
     if(pending!==s.img||opacity!==vplan().opacity)commit(()=>{
       s.img=pending
