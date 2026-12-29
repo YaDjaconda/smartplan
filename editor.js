@@ -529,7 +529,7 @@ function downloadProject(){
 }
 function projectMenu(){
  popup('Проект','<button class=wide id=newSheet>Новый чистый план</button><button class=wide id=saveFile>Скачать проект .json</button><button class=wide id=loadFile>Открыть проект .json</button><button class=wide id=report>Монтажное задание</button><button class=wide id=restore>Демоплан</button><input hidden type=file id=importFile accept=".json">')
- $('report').onclick=()=>popup('Документация',report(),'Печать / PDF',()=>{$('modal').close();$('pdf').click()})
+ $('report').onclick=()=>popup('Документация',report(),'Печать / PDF',()=>{$('modal').close();exportProjectPDF()})
  $('newSheet').onclick=()=>form('Чистый план',field('pageW','Ширина листа',12000,500)+field('pageH','Высота листа',9000,500)+'<small>Заменит текущий чертёж с возможностью отмены.</small>',()=>()=>{s={name:'Новый план',img:blank,vector:drawing(num('pageW'),num('pageH')),items:[]};mode(false);$('fit').click()})
  $('restore').onclick=()=>popup('Заменить чертёж демопланом?','Действие можно отменить.','Заменить',()=>commit(()=>{s=structuredClone(demo);mode(false)}))
  $('saveFile').onclick=downloadProject

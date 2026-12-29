@@ -86,7 +86,7 @@ if(side&&innerWidth>820){
 }else $('modal').showModal()
 }
 $('edit').onclick=()=>{popup('Название проекта','<input maxlength=36 id=titleInput>','Сохранить',()=>commit(()=>s.name=$('titleInput').value.trim()||s.name));$('titleInput').value=s.name}
-$('upload').onclick=()=>$('file').click()
+let exportProjectPDF
 async function readUnderlay(f){
 if(!['image/png','image/jpeg'].includes(f.type))throw Error()
 const a=await createImageBitmap(f),c=document.createElement('canvas'),k=Math.min(1,2000/Math.max(a.width,a.height))
@@ -264,7 +264,7 @@ if(!tab)$('shop').onclick=()=>{
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  })
 }
-$('pdf').onclick=()=>{
+exportProjectPDF=()=>{
 $('print').innerHTML='<h2></h2>'+$('plan').outerHTML+'<h3>Спецификация</h3>' +bill(true)+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+documentation()
 $('print').querySelector('#links').remove()
 $('print').querySelector('#pins').innerHTML=drawPins(true)

@@ -254,7 +254,7 @@ function documentation(){
  return '<div class=report>'+tables().filter(t=>t[2].length).map(([name,head,rows])=>'<h3>'+name+'</h3><table>'+[head,...rows].map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table>').join('')+'</div>'
 }
 function documentsPanel(){
- $('sections').innerHTML=sheets.map((v,i)=>'<button class="wide '+(documentIndex===i?'chosen':'')+'" data-doc="'+i+'">'+v+'</button>').join('')+'<hr><button class=wide id=mountReport>Монтажное задание</button><button class=wide id=shopping>Список покупок</button>'
+ $('sections').innerHTML='<button class=wide id=upload>'+icon('upload')+'Загрузить план</button><hr>'+sheets.map((v,i)=>'<button class="wide '+(documentIndex===i?'chosen':'')+'" data-doc="'+i+'">'+v+'</button>').join('')+'<hr><button class=wide id=mountReport>Монтажное задание</button><button class=wide id=shopping>Список покупок</button>'
  for(const b of document.querySelectorAll('[data-doc]'))b.onclick=()=>{
   documentIndex=+b.dataset.doc
   if(dimensions!==(documentIndex===1))$('dims').click()
@@ -264,7 +264,8 @@ function documentsPanel(){
  $('shopping').onclick=()=>{tab=false;summary();$('shop').click()}
  $('context').innerHTML='<h2>Выгрузка</h2><p>'+sheets[documentIndex]+'</p><button class="primary wide" id=printSheet>План в PDF</button><button class=wide id=fullPDF>Весь проект в PDF</button><button class=wide id=excel>Таблицы Excel</button><button class=wide id=estimate>Спецификация и цены</button><p class=muted>Связи показывают принцип подключения. Трассы и расчёты электрики проверяет специалист.</p>'
  $('estimate').onclick=()=>{tab=false;summary();go(1)}
- $('fullPDF').onclick=()=>$('pdf').click()
+ $('upload').onclick=()=>$('file').click()
+ $('fullPDF').onclick=()=>exportProjectPDF()
  $('excel').onclick=()=>workbook(tables())
  $('printSheet').onclick=()=>{
   $('print').innerHTML='<h2>'+esc(s.name)+' · '+sheets[documentIndex]+'</h2>'+$('plan').outerHTML

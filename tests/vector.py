@@ -66,14 +66,14 @@ with sync_playwright() as w:
  assert p.evaluate('s.vector.lines.length')==1
  assert p.evaluate('s.vector.holes[0].mirror && s.vector.holes[0].reverse')
  p.click('#files');p.click('#report');assert 'У двери' in p.inner_text('#modal') and 'Участки стен по граням' in p.inner_text('#modal') and p.locator('#modal [data-runs]').count();p.click('#cancel')
- p.evaluate('window.print=()=>{}');p.click('#pdf');p.pdf(path='/tmp/vector.pdf',format='A4')
+ p.evaluate('window.print=()=>{}');p.click('button[data-page="3"]');p.click('#fullPDF');p.pdf(path='/tmp/vector.pdf',format='A4')
  p.evaluate("document.getElementById('print').replaceChildren()")
  p.set_input_files('#file','/tmp/vector.png');p.click('#ok')
  click(.15,.2);click(.65,.2)
  p.fill('#known','4500');p.click('#ok')
  print('width',p.evaluate('s.vector.width'))
  assert abs(p.evaluate('s.vector.width')-9000)<60
- tool('wall');click(.1,.2);click(.6,.2);p.keyboard.press('Escape')
+ p.click('[data-use=wall]');click(.1,.2);click(.6,.2);p.keyboard.press('Escape')
  click(.3,.2);p.click('[data-shift="3"]');assert p.input_value('#ax')=='910';p.fill('#len','340');p.fill('#thick','17');p.click('#ok')
  print('wall',p.evaluate('s.vector.walls'))
  p.click('#undo');p.click('#redo');assert p.evaluate('s.vector.walls[0].t')==170
