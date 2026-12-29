@@ -160,18 +160,19 @@ function addWall(a,b){
  const v=vplan()
  if(!v.walls.some(w=>[w.a,w.b].every(p=>distance(p,a)<1||distance(p,b)<1)))v.walls.push(wall(v.next++,a,b,v.lastThickness))
 }
+function placingOpening(){return tool==='door'||tool==='window'}
 function pointClick(e,exact){
  const v=vplan(),p=exact||coords(e)
  if(!inside(p))return
- if(['door','window'].includes(tool)){
+ if(placingOpening()){
   const h=candidate(p)
   showOpening()
   if(!h)return
-  mode(false)
   // A narrower opening can still be configured when the default doesn't fit.
   if(!fitsOpening(wallBy(h.wid),h))return holeForm(h,true)
   commit(()=>{v.next++;v.holes.push(h)})
-  selectPlan('hole',h.id)
+  // A modal inspector would block the next placement on small screens.
+  if(innerWidth>820)selectPlan('hole',h.id)
   return
  }
  if(!origin){origin=p;$('hintText').textContent=tool==='calibrate'?'Укажите вторую точку':tool==='wall'?'Укажите направление и введите длину в см':'Укажите следующую точку';preview(p);return}
@@ -225,13 +226,13 @@ function valid(){
  }
  return true
 }
-function form(title,content,apply,remove,side=!!remove){
+function form(title,content,apply,remove,side=!!remove,keepTool=false){
  popup(title,fields(content)+'<p class=muted>Все линейные размеры в миллиметрах.</p><p id=errorText></p>','Сохранить',()=>{
   if(!valid())return false
   const action=apply()
   if(typeof action==='string'){$('errorText').textContent=action;return false}
   if(action)commit(action)
-  mode(false)
+  if(!keepTool)mode(false)
  },side)
  if(side){const heading=$('modal').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})}
  if(remove){
@@ -378,7 +379,7 @@ function holeForm(h,newHole=false){
    Object.assign(h,draft)
    if(newHole){v.next++;v.holes.push(h)}
   }
- },newHole?null:()=>{detach(m=>m.hole===h.id);v.holes=v.holes.filter(o=>o!==h)},true)
+ },newHole?null:()=>{detach(m=>m.hole===h.id);v.holes=v.holes.filter(o=>o!==h)},true,placingOpening())
  for(const input of $('modal').querySelectorAll('input'))input.oninput=update
  addRoomsBackButton()
 
@@ -608,9 +609,11 @@ function setupDrawing(){
  $('sheet').onclick=underlayDialog
  $('dims').onclick=()=>{dimensions=!dimensions;if($('wallSizes'))$('wallSizes').checked=dimensions;$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions);drawLinks();selectionUI()}
  stage.addEventListener('pointermove',e=>{
-  if($('modal').open)return
-  if(origin)preview(coords(e))
-  else if(tool==='door'||tool==='window')showOpening(candidate(coords(e)))
+  if(placingOpening()){
+   if($('modal').matches(':modal'))return
+   return showOpening(e.target.closest('#selectionUI,[data-hole],.bar,#hint')?null:candidate(coords(e)))
+  }
+  if(origin&&!$('modal').open)preview(coords(e))
  })
  stage.addEventListener('pointerleave',()=>{if(tool==='door'||tool==='window')showOpening()})
  setupShortcuts()
@@ -635,6 +638,11 @@ function setupShortcuts(){
   if(e.defaultPrevented||e.isComposing||e.altKey||document.body.classList.contains('lock'))return
   const editing=e.target.matches('input,select,textarea,[role=separator]')||e.target.isContentEditable
   const ctrl=e.ctrlKey||e.metaKey,code=e.code
+  if(placingOpening()&&!editing&&!ctrl&&!e.shiftKey&&(tools[code]||code==='KeyV')){
+   e.preventDefault()
+   if(!e.repeat){closeDock();choose(tools[code]||'')}
+   return
+  }
   if($('modal').open){
    if(code==='Escape'&&$('dock').contains($('modal'))){closeDock();mode(false);return}
    if(!$('modal').contains(e.target)||!$('modal').querySelector('.fields')||!$('ok'))return

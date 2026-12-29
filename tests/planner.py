@@ -32,8 +32,9 @@ with sync_playwright() as pw:
  press('d');click(5320/12000,.45)
  assert not p.locator("#quickBar [data-act=duplicate]").count()
  assert p.is_visible('#vectors [data-hole="6"].picked') and p.is_visible('#dock #wide')
- assert p.evaluate("!tool && openingBy(6).size===900")
+ assert p.evaluate("tool==='door' && openingBy(6).size===900")
  p.click('#cancel')
+ press('Escape')
  assert p.evaluate('s.vector.holes.length===1')
  click(5320/12000,.45)
  assert p.locator('.measureEdit').count()==3

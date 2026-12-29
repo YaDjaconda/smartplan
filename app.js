@@ -133,7 +133,12 @@ if(page===2&&pin){focusDevice(+pin.dataset.j);return}
 if(page===3&&pin)return
 if(!card&&tool){
  e.preventDefault()
- if(tool==='door'||tool==='window'){
+ if(placingOpening()){
+  const existing=e.target.closest('#vectors [data-hole]')
+  if(existing){
+   mode(false)
+   return grabOpening(e,openingBy(+existing.dataset.hole))
+  }
   const active=tool
   showOpening(candidate(coords(e)))
   document.onpointerup=document.onpointercancel=m=>{
