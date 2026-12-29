@@ -35,7 +35,7 @@ with sync_playwright() as pw:
  assert p.inner_text('#ok')=='Сохранить'
  p.fill('#thick','20');p.click('h2 #cancel')
  assert p.evaluate('wallBy(5).t')==135
- p.locator('#inspector').get_by_text('Помещения',exact=True).first.wait_for()
+ p.wait_for_selector('#planSummary')
  p.locator('#vectors [data-wall="5"]').click()
  x=p.evaluate('wallBy(5).a[0]')
  press('Shift+ArrowRight');assert p.evaluate('wallBy(5).a[0]')==x+100

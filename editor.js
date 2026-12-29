@@ -27,7 +27,7 @@ const wallBy=id=>vplan().walls.find(w=>w.id===id)
 const openingBy=id=>vplan().holes.find(o=>o.id===id)
 const openings=w=>vplan().holes.filter(o=>o.wid===w.id).sort((a,b)=>a.d-b.d)
 const units=n=>Number.isFinite(n)?n.toFixed(2).replace('.',','):'—'
-const roomName=(r,i)=>vplan().names[r.id]?.name||'Комната '+(i+1)
+const roomName=(r,i)=>vplan().names[r.id]?.name||'Помещение '+(i+1)
 const pinPoint=a=>[a[1]*vplan().width/100,a[2]*vplan().height/100]
 function locate(a){
  const m=a[4],o=openingBy(m?.hole),w=wallBy(o?.wid||m?.wid)
@@ -276,12 +276,12 @@ function wallForm(w){
  const main=cmField('len','Длина',lengthOf(w))+cmField('thick','Толщина',w.t,2000)
  const more=options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+
   word('material','Материал',w.material)+field('angle','Угол, °',rotation(w),-360,360)
- form('Стена №'+w.id,main+more,()=>{
+ form('Стена №'+w.id,objectField(w)+main+more,()=>{
   const a=w.a
   const angle=(num('angle')===mm(rotation(w))?rotation(w):num('angle'))*Math.PI/180
   const len=readCm('len')===mm(lengthOf(w))?lengthOf(w):readCm('len')
   const b=[a[0]+len*Math.cos(angle),a[1]+len*Math.sin(angle)].map(n=>Math.round(n*1000)/1000)
-  const result=wallChange(w,a,b,{t:readCm('thick'),material:$('material').value,type:$('nature').value})
+  const result=wallChange(w,a,b,{name:editedName(w),t:readCm('thick'),material:$('material').value,type:$('nature').value})
   return result.error||result.apply
  },()=>{
   detach(m=>m.wid===w.id||openingBy(m.hole)?.wid===w.id)
@@ -292,7 +292,7 @@ function wallForm(w){
 }
 function addRoomsBackButton(){
  const back=$('cancel'),heading=$('modal').querySelector('h2')
- back.title='К помещениям'
+ back.title='К планировке'
  back.setAttribute('aria-label',back.title)
  back.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>'
  heading.classList.add('roomsBackHeading')
@@ -371,7 +371,9 @@ function holeForm(h,newHole=false){
   $('openingView').innerHTML=segment(line.a,line.b,'stroke="#515c70" stroke-width="12"')+'<g transform="translate('+x+' '+y+') scale(.06)">'+openingShape({a:[-1000,0],b:[1000,0],t:200},{...draft,d:1000,size:width/.06},color)+'</g>'
   $('errorText').textContent=ok?'':'Проверьте границы стены и соседние проёмы.'
  }
- form(h.kind+' · стена №'+w.id,controls,()=>{
+ form(h.kind+' · стена №'+w.id,objectField(h)+controls,()=>{
+  const name=editedName(h)
+  if(h.name||name)draft.name=name
   update()
   if(!fitsOpening(w,draft))return 'Не хватает места. Проверьте границы стены и соседние проёмы.'
   if(!newHole&&Object.keys(draft).every(key=>draft[key]===h[key]))return null
@@ -394,7 +396,8 @@ function editVector(target){
  if(d.hole)return holeForm(openingBy(+d.hole))
  if(d.room!=null){
   const r=roomList[d.room],meta=v.names[r.id]
-  return form('Помещение · '+units(r.area)+' м² внутри',word('roomName','Название',roomName(r,+d.room))+word('purpose','Назначение',meta?.purpose||'')+field('ceiling','Высота потолка',meta?.height||2700,1),()=>()=>v.names[r.id]={name:$('roomName').value,purpose:$('purpose').value,height:num('ceiling')},null,true)
+  form('Помещение · '+units(r.area)+' м² внутри',word('roomName','Название',roomName(r,+d.room))+word('purpose','Назначение',meta?.purpose||'')+field('ceiling','Высота потолка, мм',meta?.height||2700,1),()=>()=>v.names[r.id]={name:editedName(r,+d.room),purpose:$('purpose').value,height:num('ceiling')},null,true)
+  return addRoomsBackButton()
  }
  const line=v.lines[d.line]
  form(line.kind+' · '+mm(lengthOf(line))+' мм',word('circuit','Обозначение',line.name)+field('ax','X₁',line.a[0],-99999999,99999999)+field('ay','Y₁',line.a[1],-99999999,99999999)+field('bx','X₂',line.b[0],-99999999,99999999)+field('by','Y₂',line.b[1],-99999999,99999999),()=>()=>{
@@ -461,6 +464,13 @@ function mountFields(j){
 function setupMount(j){
  const a=s.items[j],point=locate(a)
  const target=$('mount')
+ for(const option of target.options){
+  const id=Number(option.value.split('№')[1])
+  const obj=id&&(openingBy(id)||wallBy(id))
+  if(!obj)continue
+  option.value=option.textContent
+  option.textContent=objectName(obj)+' · №'+id
+ }
  function refresh(reset){
   const id=Number(target.value.split('№')[1])||0,o=openingBy(id),w=wallBy(o?.wid||id)
   $('side').disabled=$('offset').disabled=!w
@@ -503,9 +513,9 @@ function report(){
  const lines=v.lines.filter(l=>l.kind==='Кабель')
  if(lines.length)html+='<h3>Кабельные трассы</h3>'+table(['Линия','Начало X, Y','Конец X, Y','Длина'],lines.map(l=>[l.name,l.a.map(mm).join(', '),l.b.map(mm).join(', '),mm(lengthOf(l))]))+'<p>По плану '+units(lines.reduce((t,l)=>t+lengthOf(l),0)/1000)+' м без подъёмов, спусков и запаса.</p>'
  html+='<h3>Помещения</h3>'+table(['Название','Чистая площадь, м²','Высота'],roomList.map((r,i)=>[roomName(r,i),units(r.area),v.names[r.id]?.height||2700]))
- html+='<h3>Стены и проёмы</h3>'+table(['№','Начало → конец','Длина × толщина × высота','Тип и материал'],v.walls.map(w=>[w.id,w.a.map(mm).join(', ')+' → '+w.b.map(mm).join(', '),[mm(lengthOf(w)),w.t,w.h].join(' × '),w.type+' · '+w.material]))
+ html+='<h3>Стены и проёмы</h3>'+table(['№','Название','Начало → конец','Длина × толщина × высота','Тип и материал'],v.walls.map(w=>[w.id,objectName(w),w.a.map(mm).join(', ')+' → '+w.b.map(mm).join(', '),[mm(lengthOf(w)),w.t,w.h].join(' × '),w.type+' · '+w.material]))
  html+='<h3>Участки стен по граням</h3>'+table(['Стена','Сторона','Длины участков по порядку, мм'],v.walls.flatMap(w=>wallRuns(w,v.walls).map(({side,spans})=>[w.id,side===1?'Правая':'Левая',spans.map(([a,b])=>mm(b-a)).join(' · ')])))
- if(v.holes.length)html+=table(['Проём','Стена','До центра','Ширина × высота','От пола'],v.holes.map(o=>[o.kind+' '+o.id,o.wid,o.d,o.size+' × '+o.h,o.sill]))
+ if(v.holes.length)html+=table(['Проём','Стена','До центра','Ширина × высота','От пола'],v.holes.map(o=>[objectName(o)+' · №'+o.id,o.wid,o.d,o.size+' × '+o.h,o.sill]))
  html+='<h3>Развёртки стен</h3>'
  for(const w of v.walls){
   const l=lengthOf(w)
@@ -552,6 +562,7 @@ function checkProject(data){
  check(typeof data.name==='string'&&typeof data.img==='string'&&([demo.img,blank].includes(data.img)||/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(data.img)))
  check(v.lastThickness===undefined||n(v.lastThickness)&&v.lastThickness>=1&&v.lastThickness<=2000)
  check(n(v.width)&&n(v.height)&&v.width>0&&v.height>0&&n(v.next)&&n(v.opacity)&&v.names&&Array.isArray(v.walls)&&v.walls.length<=500&&Array.isArray(v.lines)&&v.lines.length<=3000&&Array.isArray(v.holes)&&v.holes.length<=1000&&Array.isArray(data.items)&&data.items.length<=2000)
+ for(const obj of [...v.walls,...v.holes,...Object.values(v.names)])check(obj?.name==null||typeof obj.name==='string')
  for(const w of [...v.walls,...v.lines])check(pt(w.a)&&pt(w.b))
  for(const w of v.walls)check(n(w.id)&&n(w.t)&&n(w.h)&&lengthOf(w)>0)
  for(const h of v.holes)check([h.wid,h.id,h.h,h.d,h.size,h.sill].every(n)&&v.walls.some(w=>w.id===h.wid))
@@ -571,10 +582,10 @@ function setupDrawing(){
   if(!d)return
   if(d.hole){
    const h=openingBy(+d.hole)
-   tip.textContent=h.kind+' · '+h.size+' × '+h.h+' мм'
+   tip.textContent=objectName(h)+' · '+h.size+' × '+h.h+' мм'
   }else if(d.wall){
    const w=wallBy(+d.wall)
-   tip.textContent='Стена №'+w.id+' · толщина '+w.t+' мм'
+   tip.textContent=objectName(w)+' · толщина '+w.t+' мм'
   }else if(d.room!=null){
    const r=roomList[d.room]
    tip.textContent=roomName(r,+d.room)+' · '+units(r.area)+' м²'

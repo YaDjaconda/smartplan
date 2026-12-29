@@ -155,32 +155,6 @@ const layerList=[
 ]
 const hiddenLayers=new Set(),lockedLayers=new Set()
 let showPlanPins=false
-function layerPanel(){
- $('sections').insertAdjacentHTML('beforeend','<details id="layers"><summary>Слои'+icon('chevron-down')+'</summary>'+layerList.map(([key,title])=>
-  '<div class="layerRow"><label><input type="checkbox" data-show="'+key+'" '+((key==='pins'?showPlanPins:key==='links'?layer!=='none':!hiddenLayers.has(key))?'checked':'')+'>'+title+'</label>'+
-  (['walls','holes','rooms','lines','pins','base'].includes(key)?'<button data-lock="'+key+'" aria-pressed="'+lockedLayers.has(key)+'">'+(lockedLayers.has(key)?'Заблокирован':'Блокировать')+'</button>':'')+'</div>').join('')+'</details>')
- $('layers').querySelector('summary').insertAdjacentHTML('afterend','<div class="layerRow"><label><input type=checkbox id=wallSizes>Размеры стен · M</label></div>')
- $('wallSizes').checked=dimensions
- $('wallSizes').onchange=e=>{e.target.blur();$('dims').click()}
- $('layers').open=layersOpen
- $('layers').ontoggle=e=>{if(e.target.isConnected)layersOpen=e.target.open}
- for(const el of $('layers').querySelectorAll('[data-show]'))el.onchange=()=>{
-  const key=el.dataset.show
-  if(key==='pins')showPlanPins=el.checked
-  else if(key==='links'){layer=el.checked?'both':'none';$('layer').value=layer;drawLinks()}
-  else if(el.checked)hiddenLayers.delete(key);else hiddenLayers.add(key)
-
-  closeDock();mode(false);applyLayers()
- }
- for(const b of $('layers').querySelectorAll('[data-lock]'))b.onclick=()=>{
-  const k=b.dataset.lock
-  if(lockedLayers.has(k))lockedLayers.delete(k);else lockedLayers.add(k)
-  b.setAttribute('aria-pressed',String(lockedLayers.has(k)))
-  b.textContent=lockedLayers.has(k)?'Заблокирован':'Блокировать'
-  mode(false);closeDock();applyLayers()
- }
-}
-let layersOpen=false
 function applyLayers(){
  document.body.classList.toggle('showPlanPins',showPlanPins)
  $('planLayers').textContent=layerList.map(([key,,selectors])=>{
@@ -189,7 +163,6 @@ function applyLayers(){
  }).join('\n')
  $('sheet').disabled=lockedLayers.has('base')
  if($('loadBase'))$('loadBase').disabled=$('sheet').disabled
- if($('layers'))$('layers').querySelector('[data-show=links]').checked=layer!=='none'
  for(const b of document.querySelectorAll('[data-use],[data-tool]')){
   const k=b.dataset.use||b.dataset.tool
   b.disabled=lockedLayers.has(({wall:'walls',door:'holes',window:'holes',dimension:'lines',calibrate:'base'})[k])
@@ -197,6 +170,7 @@ function applyLayers(){
 }
 function clearPick(){
  picked=null
+ markObject()
  $('selectionUI')?.replaceChildren()
  document.querySelectorAll('#vectors .picked').forEach(el=>el.classList.remove('picked'))
 }
@@ -213,6 +187,7 @@ function selectPlan(type,id,focus=false){
  else editVector(el)
  if(!$('dock').contains($('modal')))return
  picked={type,id}
+ markObject(type,id)
  selectionUI()
  if(focus)$('modal').querySelector('input:not([type=hidden])')?.select()
 }
@@ -367,6 +342,7 @@ function objectAction(action){
 function pastePlan(){
  if(!clipboardPlan||clipboardPlan.project!==vplan())return notifyPlan('Сначала скопируйте объект.')
  const {type}=clipboardPlan,obj=structuredClone(clipboardPlan.obj),v=vplan()
+ if(type!=='line')delete obj.name
  if(lockedLayers.has(type+'s'))return notifyPlan('Слой заблокирован.')
  let id=v.next
  if(type==='hole'){

@@ -112,13 +112,11 @@ function studio(){
    const b=document.querySelector('[data-tool="'+t+'"]')
    return '<button class="wide toolCopy '+(tool===t?'chosen':'')+'" data-use="'+t+'">'+b.innerHTML+b.title+'</button>'
   }).join('')
-  layerPanel()
+  objectPanel()
   $('editObjects').classList.toggle('chosen',!tool)
   $('editObjects').onclick=()=>mode(false)
   $('loadBase').onclick=()=>$('sheet').click()
   for(const btn of document.querySelectorAll('[data-use]'))bindDrawingTool(btn,btn.dataset.use)
-  $('context').innerHTML='<h2>Помещения</h2>'+roomList.map((r,i)=>'<button class=wide data-space="'+i+'">'+esc(roomTitle(i))+' · '+units(r.area)+' м²</button>').join('')+'<p class=muted>Выберите стену, проём или комнату на плане для настройки.</p>'
-  for(const b of document.querySelectorAll('[data-space]'))b.onclick=()=>selectPlan('room',+b.dataset.space)
  }
  if(page===2)automation()
  if(page===3)documentsPanel()

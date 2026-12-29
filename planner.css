@@ -37,3 +37,26 @@ body[data-page="0"] #stage :is(.bar.tools,#dims,[data-tool="calibrate"],#rooms){
 
 #modal .roomsBackHeading{display:flex;align-items:center;gap:8px}
 #modal .roomsBackHeading #cancel{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;margin-left:-6px}
+
+#objects{border-top:1px solid var(--b);margin-top:16px;padding-bottom:16px}
+#objects h3,#planSummary h3{font-size:15px;margin:16px 0 10px}
+#objects .search{margin:0 0 10px}
+#objects details{border:0;border-bottom:1px solid var(--b);padding:0;margin:0}
+#objects summary{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding:12px 2px;cursor:pointer}
+#objects summary svg{width:15px;transform:rotate(-90deg)}
+#objects details[open] summary svg{transform:none}
+#objects summary span{margin-left:auto;background:#f3f4fa;color:#535d74;border-radius:6px;padding:2px 7px;font-size:12px}
+#objects button{border:0;width:100%;padding:8px 6px 8px 25px;font-size:13px;justify-content:flex-start;text-align:left;font-weight:400;min-width:0}
+#objects button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#objects small{margin-left:auto;white-space:nowrap;color:#68738a;font-size:11px}
+#objects details>small{display:block;padding:0 0 12px 25px}
+#objects button:is(.current,:hover){color:#613ee6;background:#f1eeff}
+#objects details input{padding:6px;font-size:13px}
+#stage [data-wall].navHover polygon{fill:#805cf5}
+#stage [data-hole].navHover :is(rect,.leaf){stroke:#704ee6;fill:#ded6ff;stroke-width:40}
+#stage [data-room].navHover polygon{opacity:.23}
+#modal label:has(#objectName,#roomName){grid-column:1/-1}
+#planSummary>div{display:flex;justify-content:space-between;gap:5px;font-size:13px;padding:7px 0}
+#planSummary span{color:#576079}
+#planSummary .warn{color:#935605}
+#planSummary .pass{color:#147765}

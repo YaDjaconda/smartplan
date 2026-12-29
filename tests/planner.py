@@ -58,10 +58,7 @@ with sync_playwright() as pw:
  assert p.evaluate('s.vector.holes.length')==2
  press('Control+c');press('Control+v')
  assert p.evaluate('s.vector.holes.length')==3
- press('Escape');p.click('#layers summary');p.click('[data-lock="walls"]')
- assert p.is_disabled('[data-tool=wall]')
- p.uncheck('[data-show="holes"]')
- assert not p.is_visible('[data-hole="6"]')
+ press("Escape");assert p.locator("#group-doors [data-object]").count()==3
  p.reload();p.wait_for_selector('#stage')
  assert p.evaluate('s.vector.holes.length')==3
  assert p.evaluate('roomList.length')==2
