@@ -371,7 +371,7 @@ function holeForm(h,newHole=false){
   $('openingView').innerHTML=segment(line.a,line.b,'stroke="#515c70" stroke-width="12"')+'<g transform="translate('+x+' '+y+') scale(.06)">'+openingShape({a:[-1000,0],b:[1000,0],t:200},{...draft,d:1000,size:width/.06},color)+'</g>'
   $('errorText').textContent=ok?'':'Проверьте границы стены и соседние проёмы.'
  }
- form(h.kind+' · стена №'+w.id,objectField(h)+controls,()=>{
+ form(esc(h.kind),objectField(h)+controls,()=>{
   const name=editedName(h)
   if(h.name||name)draft.name=name
   update()
@@ -396,7 +396,7 @@ function editVector(target){
  if(d.hole)return holeForm(openingBy(+d.hole))
  if(d.room!=null){
   const r=roomList[d.room],meta=v.names[r.id]
-  form('Помещение · '+units(r.area)+' м² внутри',word('roomName','Название',roomName(r,+d.room))+word('purpose','Назначение',meta?.purpose||'')+field('ceiling','Высота потолка, мм',meta?.height||2700,1),()=>()=>v.names[r.id]={name:editedName(r,+d.room),purpose:$('purpose').value,height:num('ceiling')},null,true)
+  form('Помещение · '+units(r.area)+' м²',word('roomName','Название',roomName(r,+d.room))+field('ceiling','Высота потолка, мм',meta?.height||2700,1),()=>()=>v.names[r.id]={...meta,name:editedName(r,+d.room),height:num('ceiling')},null,true)
   return addRoomsBackButton()
  }
  const line=v.lines[d.line]

@@ -23,6 +23,8 @@ with sync_playwright() as pw:
   row.hover()
   assert p.is_visible('#vectors .navHover')
   row.click()
+  if group in ('windows','doors'):
+   assert p.inner_text('#modal h2').strip()==('Окно' if group=='windows' else 'Дверь')
   assert p.is_visible('#vectors .picked')
   row.locator('span').dblclick()
   p.locator('#objects details input').fill(name)
