@@ -30,6 +30,7 @@ with sync_playwright() as pw:
  assert p.evaluate('roomList.length')==2
  press('m')
  press('d');click(5320/12000,.45)
+ assert not p.locator("#quickBar [data-act=duplicate]").count()
  assert p.is_visible('#vectors [data-hole="6"].picked') and p.is_visible('#dock #wide')
  assert p.evaluate("!tool && openingBy(6).size===900")
  p.click('#cancel')

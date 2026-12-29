@@ -235,7 +235,7 @@ function selectionUI(){
  const mid=room?obj.center:at(w,hole?obj.d:lengthOf(w)/2)
  ui.innerHTML='<div id="quickBar"><button data-act="edit" title="Свойства">'+icon('pencil')+'</button>'+
   (door?doorButtons(true):'')+
-  (room?'':'<button data-act="duplicate" title="Дублировать · Ctrl+D">⧉</button><button data-act="delete" title="Удалить">'+icon('trash-2')+'</button>')+'</div>'
+  (room?'':'<button data-act="delete" title="Удалить">'+icon('trash-2')+'</button>')+'</div>'
  const bar=$('quickBar')
  placeUI(bar,mid,-65)
  if(parseFloat(bar.style.top)<68)placeUI(bar,mid,75)
