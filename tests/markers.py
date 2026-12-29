@@ -34,7 +34,7 @@ with sync_playwright() as pw:
  assert p.locator(".mountValue").count()==4
  p.mouse.up()
  assert p.evaluate("s.items[0][1]>14")
- p.click('[data-pane="1"]');p.select_option("#mount","Стена");p.click("#ok")
+ p.click('[data-pane="1"]');p.select_option("#mount","Стена");p.click("#cancel")
  pin.hover();assert pin.get_attribute("data-shape")=="wall" and p.locator(".mountValue").count()==3
  p.click('button[data-page="3"]')
  assert pin.inner_text()=='1'

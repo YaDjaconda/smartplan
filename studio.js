@@ -98,7 +98,7 @@ function studio(){
  }
  paintRoom()
  markDevices()
- $('stats').textContent=units(roomList.reduce((sum,r)=>sum+r.area,0))+' м²   ·   Помещений '+roomList.length+'   ·   Устройств '+s.items.length+'   ·   Связей '+(wires().length+logicalLinks().length)+'   ·   Сценариев '+rules().length
+ $('stats').textContent=units(roomList.reduce((sum,r)=>sum+r.area,0))+' м²   ·   Помещений '+roomList.length+'   ·   Устройств '+s.items.length+'   ·   Связей '+(wires().length+allLogical().length)+'   ·   Сценариев '+rules().length
  if(page===0){
   $('sections').innerHTML='<button class="wide chosen" id=editObjects>'+icon('pencil')+'Редактирование</button>'+['wall','door','window'].map(t=>{
    const b=document.querySelector('[data-tool="'+t+'"]')
@@ -125,11 +125,7 @@ function drawLinks(){
   svg.insertAdjacentHTML('beforeend',segment(w.a,at(w,length-gap),physical?'stroke="#138790" stroke-width="32"':'stroke="#7148ea" stroke-width="30" stroke-dasharray="85 58" marker-end="url(#arrow)"'))
  }
  if(['physical','both'].includes(layer))for(const [i,j] of wires())line(i,j,true)
- if(['logical','both'].includes(layer))for(const [i,j] of logicalLinks())line(i,j,false)
- if(['logical','both'].includes(layer))for(const rule of r?[r]:rules()){
-  if(rule.guard!=null)line(rule.guard,rule.source,false)
-  for(const a of rule.actions)line(rule.source,a.target,false)
- }
+ if(['logical','both'].includes(layer))for(const [i,j] of uniqueLinks([...logicalLinks(),...implicitLinks(r?[r]:rules())]))line(i,j,false)
  const visible=page===3?new Set(s.items.flatMap((_,i)=>inDocument(i)?[markerIndex(i)]:[])):null
  const involved=r?participants(r).map(markerIndex):[]
  const source=r?markerIndex(r.source):null
@@ -171,7 +167,13 @@ function analysisRows(){
  }
  return notes
 }
+let ruleSeed=null
 function automation(){
+ const seed=ruleSeed
+ ruleSeed=null
+ function available(rows,v){
+  return v==null||rows.some(([k])=>k===v)?rows:[[v,(typeof v==='number'?caption(v):v)+' (недоступно)'],...rows]
+ }
  const triggers=deviceRows(eventsFor),targets=deviceRows(actionsFor)
  ruleIndex=Math.min(ruleIndex,rules().length)
  const r=rules()[ruleIndex]
@@ -181,40 +183,47 @@ function automation(){
  for(const b of document.querySelectorAll('[data-rule]'))b.onclick=()=>{ruleIndex=+b.dataset.rule;expandInspector();$('inspector').scrollTop=0;studio()}
  const panel=$('context')
  if(r)$('usage').insertAdjacentHTML('beforebegin','<div class="legend"><span>Событие</span><span>Условие</span><span>Действие</span></div><button id=playQuick class=wide>▶ Симулировать</button><div id=now></div>')
- if(!triggers.length||!targets.length){
+ if(!r&&(!triggers.length||!targets.length)){
   panel.innerHTML='<h2>Автоматизация</h2><p>Добавьте на план источник события и управляемое устройство. Например, датчик движения и умную лампочку.</p><button id=addDevices>К устройствам</button>'
   $('addDevices').onclick=()=>go(1)
   return
  }
- const source=r?.source??triggers[0][0]
- panel.innerHTML='<h2>'+(r?'Сценарий':'Новый сценарий')+'</h2>'+word('ruleName','Название',r?.name||'')+'<h3>Если</h3>'+selectBox('trigger','Устройство',triggers,source)+'<div id=eventBox></div><h3>При условии</h3>'+selectBox('guard','Источник условия',[[-1,'Без привязки'],...triggers],r?.guard??-1)+word('condition','Необязательно',r?.condition||'')+'<h3>Тогда</h3><div id=actions></div><button class=wide id=addAction>＋ Действие</button><button class="wide primary" id=saveRule>Сохранить</button><p id=ruleError></p>'+(r?'<button class=wide id=simulate>▶ Симулировать</button><p id=playback></p><button class=plain id=dropRule>Удалить сценарий</button>':'')
+ const targetSeed=targets.some(([j])=>j===seed)&&(deviceGroup(s.items[seed])!==1||deviceData(seed).subtype===switchKinds[1])
+ const source=r?.source??(triggers.find(([j])=>targetSeed?j!==seed:j===seed)||triggers[0])[0]
+ panel.innerHTML='<h2>'+(r?'Сценарий':'Новый сценарий')+'</h2>'+word('ruleName','Название',r?.name||'')+'<h3>Если</h3>'+selectBox('trigger','Устройство',available(triggers,source),source)+'<div id=eventBox></div><h3>При условии</h3>'+selectBox('guard','Источник условия',[[-1,'Без привязки'],...available(triggers,r?.guard)],r?.guard??-1)+word('condition','Необязательно',r?.condition||'')+'<h3>Тогда</h3><div id=actions></div><button class=wide id=addAction>＋ Действие</button><button class="wide primary" id=saveRule>Сохранить</button><p id=ruleError></p>'+(r?'<button class=wide id=simulate>▶ Симулировать</button><p id=playback></p><button class=plain id=dropRule>Удалить сценарий</button>':'')
  $('condition').placeholder='Например, с 23:00 до 07:00'
- function eventList(value){$('eventBox').innerHTML=selectBox('eventName','Событие',eventsFor(num('trigger')).map(t=>[t,t]),value)}
+ function eventList(value){$('eventBox').innerHTML=selectBox('eventName','Событие',available(eventsFor(num('trigger')).map(t=>[t,t]),value),value)}
  eventList(r?.event);$('trigger').onchange=()=>eventList()
  let serial=0
  function addAction(a){
   const n=serial++,box=document.createElement('div')
   box.className='action'
-  box.innerHTML=selectBox('target'+n,'Устройство',targets,a?.target)+'<div></div>'+field('wait'+n,'Задержка, с',a?.delay||0,0,86400)+'<button class=plain>Убрать</button>'
+  box.innerHTML=selectBox('target'+n,'Устройство',available(targets,a?.target),a?.target)+'<div></div>'+field('wait'+n,'Задержка, с',a?.delay||0,0,86400)+'<button class=plain>Убрать</button>'
   $('actions').append(box)
   const target=$('target'+n)
-  function refresh(value){box.querySelector('div').innerHTML=selectBox('act'+n,'Действие',actionsFor(+target.value).map(t=>[t,t]),value)}
+  function refresh(value){box.querySelector('div').innerHTML=selectBox('act'+n,'Действие',available(target.value?actionsFor(+target.value).map(t=>[t,t]):[],value),value)}
   target.onchange=()=>refresh();refresh(a?.action)
   box.querySelector('button').onclick=()=>box.remove()
   box.read=()=>({target:+target.value,action:$('act'+n).value,delay:num('wait'+n)})
  }
- if(r)r.actions.forEach(addAction);else addAction()
+ if(r)r.actions.forEach(addAction);else addAction(targetSeed?{target:seed}:undefined)
  $('addAction').onclick=()=>addAction()
  $('saveRule').onclick=()=>{
   const actions=[...$('actions').children].map(el=>el.read()),name=$('ruleName').value.trim()
   if(!name||!actions.length){$('ruleError').textContent='Укажите название и хотя бы одно действие.';return}
   for(const el of panel.querySelectorAll('input'))if(!el.reportValidity())return
   const draft={name,actions,guard:num('guard')<0?null:num('guard'),source:num('trigger'),event:$('eventName').value,condition:$('condition').value.trim()}
+  if(!eventsFor(draft.source).includes(draft.event)||draft.guard!=null&&!eventsFor(draft.guard).length||
+   actions.some(a=>!actionsFor(a.target).includes(a.action))){
+   $('ruleError').textContent='Замените недоступные устройства и действия.'
+   return
+  }
   commit(()=>{s.rules=rules();s.rules[ruleIndex]=draft})
  }
  if(!r)return
  $('dropRule').onclick=()=>commit(()=>s.rules.splice(ruleIndex,1))
  $('playQuick').onclick=$('simulate').onclick=()=>{
+  if(!eventsFor(r.source).includes(r.event)||r.actions.some(a=>!actionsFor(a.target).includes(a.action))||r.guard!=null&&!eventsFor(r.guard).length){$('ruleError').textContent='Проверьте доступность устройств и действий.';return}
   clearInterval(simulation)
   const steps=[[r.source,caption(r.source)+' · '+r.event],...(r.condition?[[r.guard??r.source,r.condition]]:[]),...r.actions.map(a=>[a.target,actionText(a)])]
   let i=0
@@ -239,8 +248,8 @@ function tables(){
  return [
  ['Помещения',['Название','Назначение','Чистая площадь, м²','Потолок, '+lengthUnit()],roomList.map((r,i)=>[roomTitle(i),vplan().names[r.id]?.purpose||'',Number.isFinite(r.area)?+r.area.toFixed(2):'—',displayLength(vplan().names[r.id]?.height||2700)])],
  ['Оборудование',['№','Название','Тип','Помещение','Высота, '+lengthUnit(),'Комментарий'],s.items.map((a,i)=>[i+1,deviceName(i),types[a[0]][0],roomTitle(roomOf(i)),a[4]?.height==null?'—':displayLength(a[4].height),a[4]?.comment||''])],
- ['Логические связи',['Объект','Соединён с'],logicalLinks().map(w=>w.map(caption))],
- ['Физические связи',['Объект','Соединён с'],wires().map(w=>w.map(caption))],
+ ['Логические связи',['Объект','Соединён с'],allLogical().map(w=>w.map(caption))],
+ ['Физические связи',['Объект','Соединён с'],wires().map(([i,j])=>[wiredCaption(i,j),wiredCaption(j,i)])],
  ['Сценарии',['Название','Если','Условие','Тогда'],rules().map(r=>[r.name,caption(r.source)+' · '+r.event,(r.guard!=null?caption(r.guard)+' · ':'')+r.condition,r.actions.map(actionText).join(' → ')])],
  ['Покупки',['Модель','Количество','Цена, ₽','Сумма, ₽'],[...counts].map(([t,n])=>[types[t][0],n,s.prices?.[t]!=null?s.prices[t]/100:'',s.prices?.[t]!=null?s.prices[t]*n/100:''])]
  ]
@@ -284,7 +293,7 @@ function printLayers(){
  for(const n of [2,3,4,5,6]){
   const ids=s.items.map((a,i)=>i).filter(i=>n===6?wires().some(w=>w.includes(i)):inDocument(i,n))
   if(!ids.length)continue
-  const lines=n===6?wires():n===5?logicalLinks().concat(rules().flatMap(r=>r.actions.map(a=>[r.source,a.target]))):[]
+  const lines=n===6?wires():n===5?allLogical():[]
   const geometry=$('vectors').cloneNode(true)
   geometry.querySelectorAll('#trace,[data-runs]').forEach(el=>el.remove())
   const connections=lines.map(([i,j])=>segment(locate(s.items[i]),locate(s.items[j]),n===6?'stroke="#138790" stroke-width="24"':'stroke="#7148ea" stroke-width="24" stroke-dasharray="75 50"')).join('')

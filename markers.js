@@ -44,6 +44,7 @@ function markDevices(){
   const i=+pin.dataset.j,a=s.items[i],m=a[4],w=wallBy(m?.wid)
   const [shape,label]=mountInfo(a)
   pin.dataset.shape=shape
+  pin.classList.toggle('upright',shape==='frame'&&!!a[5]?.vertical)
   pin.dataset.hint=deviceName(i)+' · '+label
   pin.setAttribute('aria-label',pin.dataset.hint)
   if(page===1)pin.removeAttribute('title')
@@ -159,15 +160,8 @@ function drawMounts(){
       const n=Number(input.value.replace(',','.'))*unitScale()
       const q=!cancel&&input.value.trim()&&Number.isFinite(n)&&n>=0&&change(mm(n))
       if(q&&Math.abs(value-n)>.5){
-       const same=$('pins').children[i].classList.contains('pickedDevice')
-       if(same&&$('deviceX')){
-        $('deviceX').value=displayLength(q[0]);$('deviceY').value=displayLength(q[1])
-        $('mountControls').oninput()
-        $('ok').click()
-       }else{
-        commit(()=>{a[1]=100*q[0]/v.width;a[2]=100*q[1]/v.height;if(deviceGroup(a)===5)syncFrame(i)})
-       }
-       if(!$('modal').open)inspectDevice(i)
+       commit(()=>{a[1]=100*q[0]/v.width;a[2]=100*q[1]/v.height;if(deviceGroup(a)===5)syncFrame(i)})
+       inspectDevice(i,false,1)
       }
       drawMounts()
      }

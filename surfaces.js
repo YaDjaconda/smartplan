@@ -214,6 +214,7 @@ function paintSurface(){
   b.dataset.index=i;b.title=deviceName(i);b.style.setProperty('--c',look.color)
   if(deviceGroup(a)===5){
    b.classList.add('faceFrame')
+  if(a[5]?.vertical)b.classList.add('verticalFrame')
    b.innerHTML=Array.from({length:a[5]?.sections||1},(_,slot)=>{
     const child=s.items.find(j=>j[5]?.frame===i&&j[5].slot===slot)
     return '<span data-section="'+slot+'">'+icon(child?deviceLook(child).icon:'plus')+'</span>'

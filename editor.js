@@ -646,6 +646,7 @@ function setupShortcuts(){
    return
   }
   if($('modal').open){
+   if($('deviceForm')&&ctrl&&!editing&&['KeyZ','KeyY'].includes(code)){e.preventDefault();$(code==='KeyY'||e.shiftKey?'redo':'undo').click();return}
    if(code==='Escape'&&$('dock').contains($('modal'))){closeDock();mode(false);return}
    if(!$('modal').contains(e.target)||!$('modal').querySelector('.fields')||!$('ok'))return
    if(code==='Enter'&&(ctrl||!e.target.matches('button,select,textarea'))){

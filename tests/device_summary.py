@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  open_demo(p)
  p.wait_for_timeout(300)
  assert p.locator('#overview').is_hidden()
- assert p.locator('#deviceSummary b').all_text_contents()[:4]==['16','2','0','0']
+ assert p.locator('#deviceSummary b').all_text_contents()[:4]==['16','2','0','1']
  p.locator('#inspector').screenshot(path='/tmp/summary.png')
  p.click('.pin[data-j="0"]')
  assert not p.is_visible('#deviceSummary')
