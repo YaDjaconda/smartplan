@@ -610,7 +610,7 @@ function setupDrawing(){
  $('dims').onclick=()=>{dimensions=!dimensions;if($('wallSizes'))$('wallSizes').checked=dimensions;$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions);drawLinks();selectionUI()}
  stage.addEventListener('pointermove',e=>{
   if(placingOpening()){
-   if($('modal').matches(':modal'))return
+   if($('modal').matches(':modal')||e.target.closest('[data-tool],[data-use]'))return
    return showOpening(e.target.closest('#selectionUI,[data-hole],.bar,#hint')?null:candidate(coords(e)))
   }
   if(origin&&!$('modal').open)preview(coords(e))
