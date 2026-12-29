@@ -29,7 +29,11 @@ with sync_playwright() as pw:
  assert p.evaluate('wallBy(5).a[0]')==5320
  assert p.evaluate('roomList.length')==2
  press('m')
- press('d');click(5320/12000,.45);p.click('#ok')
+ press('d');click(5320/12000,.45)
+ assert p.is_visible('#vectors [data-hole="6"].picked') and p.is_visible('#dock #wide')
+ assert p.evaluate("!tool && openingBy(6).size===900")
+ p.click('#cancel')
+ assert p.evaluate('s.vector.holes.length===1')
  click(5320/12000,.45)
  assert p.locator('.measureEdit').count()==3
  assert p.locator('.measureEdit').first.inner_text() in p.inner_text('#gaps')

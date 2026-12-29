@@ -171,7 +171,12 @@ function pointClick(e,exact){
  if(['door','window'].includes(tool)){
   const h=candidate(p)
   showOpening()
-  if(h)holeForm(h,true)
+  if(!h)return
+  mode(false)
+  // A narrower opening can still be configured when the default doesn't fit.
+  if(!fitsOpening(wallBy(h.wid),h))return holeForm(h,true)
+  commit(()=>{v.next++;v.holes.push(h)})
+  selectPlan('hole',h.id)
   return
  }
  if(!origin){origin=p;$('hintText').textContent=tool==='calibrate'?'Укажите вторую точку':tool==='wall'?'Укажите направление и введите длину в см':'Укажите следующую точку';preview(p);return}
@@ -230,7 +235,8 @@ function form(title,content,apply,remove,side=!!remove){
   if(!valid())return false
   const action=apply()
   if(typeof action==='string'){$('errorText').textContent=action;return false}
-  commit(action);mode(false)
+  if(action)commit(action)
+  mode(false)
  },side)
  if(side){const heading=$('modal').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})}
  if(remove){
@@ -378,6 +384,7 @@ function holeForm(h,newHole=false){
  form(h.kind+' · стена №'+w.id,controls,()=>{
   update()
   if(!fitsOpening(w,draft))return 'Не хватает места. Проверьте границы стены и соседние проёмы.'
+  if(!newHole&&Object.keys(draft).every(key=>draft[key]===h[key]))return null
   return ()=>{
    Object.assign(h,draft)
    if(newHole){v.next++;v.holes.push(h)}

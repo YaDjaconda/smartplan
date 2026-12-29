@@ -35,9 +35,12 @@ with sync_playwright() as w:
  def hover(x,y):p.mouse.move(r['x']+r['width']*x,r['y']+r['height']*y,steps=6)
  p.locator('[data-tool=window]').hover();p.mouse.down();hover(.3,.1)
  assert p.locator('#trace [data-hole]').count()==1
- p.mouse.up();p.click('#ok')
+ p.mouse.up()
+ assert p.is_visible('#vectors [data-hole="6"].picked') and p.input_value('#wide')=='140'
+ p.click('#ok')
  assert p.evaluate('s.vector.holes[0].kind')=='Окно'
  p.click('#undo')
+ assert p.evaluate('!s.vector.holes.length')
  tool('door');hover(.5,.4)
  assert p.locator('#trace [data-hole]').count()==1
  click(.5,.4);p.click('#reverse');p.click('#mirror');p.click('[data-shift="3"]')
