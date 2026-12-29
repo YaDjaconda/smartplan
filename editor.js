@@ -342,25 +342,33 @@ function grabOpening(e,h){
  let draft
  const el=document.querySelector('#vectors [data-hole="'+h.id+'"]')
  function clear(){
+  $('selectionUI').hidden=false
   el.style.opacity=''
   showOpening()
   document.onpointermove=document.onpointerup=document.onpointercancel=null
-  document.removeEventListener('keydown',cancel)
+  document.removeEventListener('keydown',cancel,true)
+  window.removeEventListener('blur',clear)
  }
- function cancel(ev){if(ev.key==='Escape')clear()}
- document.addEventListener('keydown',cancel)
+ function cancel(ev){if(ev.key==='Escape'){if(draft)ev.preventDefault();clear()}}
+ document.addEventListener('keydown',cancel,true)
+ window.addEventListener('blur',clear)
  document.onpointercancel=clear
  document.onpointermove=m=>{
   if(!draft&&Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)<4)return
   const d=mm(h.d+projection(w,coords(m,false)).d-start)
   draft={...h,d:Math.max(Math.ceil(h.size/2),Math.min(Math.floor(lengthOf(w)-h.size/2),d))}
+  $('selectionUI').hidden=true
   el.style.opacity='.25'
   showOpening(draft)
  }
  document.onpointerup=()=>{
   clear()
   if(!draft)return page===0?selectPlan('hole',h.id):holeForm(h)
-  if(fitsOpening(w,draft)&&draft.d!==h.d)commit(()=>h.d=draft.d)
+  if(fitsOpening(w,draft)&&draft.d!==h.d){
+   const reselect=picked?.type==='hole'&&picked.id===h.id
+   commit(()=>h.d=draft.d)
+   if(reselect)selectPlan('hole',h.id)
+  }
  }
 }
 function holeForm(h,newHole=false){
