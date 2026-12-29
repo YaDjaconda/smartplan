@@ -10,6 +10,9 @@ with sync_playwright() as pw:
  p.wait_for_timeout(300)
  p.screenshot(path='/tmp/st.png')
  def go(i):p.click('[data-page="'+str(i)+'"]:is(button)')
+ for section in [0,1,2,3,0]:
+  go(section)
+  assert p.is_visible("#steps label:has(#layer)")==bool(section)
  for width in [1680,820,390,320]:
   p.set_viewport_size({'width':width,'height':840})
   box=p.locator('header #projects').bounding_box()
