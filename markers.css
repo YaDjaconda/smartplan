@@ -1,0 +1,31 @@
+body[data-page="1"] #stage .pin{width:18px;height:18px;background:none;box-shadow:none;border:none;outline:none;display:grid;place-items:center;overflow:visible}
+body[data-page="1"] #stage .pin::before{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:var(--c);border:1px solid white;box-shadow:0 1px 3px #16244442;transition:width .13s,height .13s,border-radius .13s;pointer-events:none;box-sizing:border-box}
+body[data-page="1"] #stage .pin[data-shape=floor]::before{box-shadow:0 0 0 1px var(--c),inset 0 0 0 1px white}
+body[data-page="1"] #stage .pin[data-shape=free]::before{background:white;border:2px solid var(--c)}
+body[data-page="1"] #stage .pin[data-shape=hole]::before{transform:rotate(45deg);border-radius:2px}
+body[data-page="1"] #stage .pin[data-shape=wall]::before{width:14px;height:8px;border-radius:0 0 9px 9px;transform:rotate(var(--angle)) translateY(4px)}
+body[data-page="1"] #stage .pin[data-shape=frame]::before{width:calc(9px + 6px * var(--sections));border-radius:3px}
+body[data-page="1"] #stage .pin svg{position:relative;width:18px;height:18px;opacity:0;pointer-events:none}
+body[data-page="1"] #stage .pin:is(.overPin,.pickedDevice,.overPin:focus){z-index:5}
+body[data-page="1"] #stage .pin:is(.overPin,.pickedDevice)::before{background:var(--c);border-radius:50%;width:32px;height:32px;transform:none;border:2px solid white;box-shadow:0 2px 7px #23264047}
+body[data-page="1"] #stage .pin.pickedDevice::before{outline:2px solid var(--p)}
+body[data-page="1"] #stage .pin:is(.overPin,.pickedDevice) svg{opacity:1}
+body[data-page="1"] #stage .pin.overPin{z-index:6}
+body[data-page="1"] #stage .pin.overPin::after{content:attr(data-hint);position:absolute;bottom:44px;left:46px;width:max-content;max-width:210px;overflow-wrap:anywhere;background:#25243c;color:white;padding:6px 9px;border-radius:7px;font:500 11px m,sans-serif;pointer-events:none}
+body[data-page="1"] #pins:has(.pickedDevice) .pin:not(.pickedDevice,.overPin){opacity:.65}
+#catalog .overPin{background:#f1eeff;color:var(--p)}
+#rulerMenu{position:absolute;top:100%;right:0;margin-top:5px;min-width:245px;background:white;border-radius:12px;padding:5px;box-shadow:0 4px 24px #34365924;border:1px solid var(--b)}
+.controls #rulerMenu button{width:100%;justify-content:flex-start;padding:10px;font-size:12px}
+#rulerMenu button:before{content:' ';width:12px}
+#rulerMenu button[aria-pressed=true]{color:var(--p);background:#f1eeff}
+#rulerMenu button[aria-pressed=true]:before{content:'✓'}
+#mountLines{position:absolute;inset:0;pointer-events:none}
+.mountGuide{position:absolute;border-top:1px dashed #7455e3;transform-origin:left center}
+#stage .mountValue{position:absolute;transform:translate(-50%,-50%);background:white;border:1px solid #ddd5ff;border-radius:6px;font:500 10px m,sans-serif;white-space:nowrap;padding:3px 5px;color:#5b37d9;box-shadow:0 1px 4px #30254818}
+#stage :is(button,input).mountValue{pointer-events:auto;z-index:3}
+#stage input.mountValue{width:64px;text-align:center;z-index:9;font-size:12px}
+#stage button.mountValue:hover{border-color:var(--p)}
+#catalog details:not([open]):has(.overPin) summary{color:var(--p)}
+body[data-page="1"] #stage .pin.overPin.nearRight::after{left:auto;right:46px}
+body[data-page="1"] #stage .pin.overPin.nearTop::after{bottom:auto;top:44px}
+body[data-page="1"] #stage:has(#mountLines input) .pin::after{display:none}

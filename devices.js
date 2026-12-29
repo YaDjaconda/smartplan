@@ -127,8 +127,8 @@ function deviceList(){
    const b=document.createElement('button')
    b.dataset.device=i
    b.innerHTML=deviceBadge(i)+'<span>'+esc(deviceName(i))+'<small>'+esc(roomTitle(roomOf(i)))+'</small></span>'
-   b.onmouseenter=()=>$('pins').children[i]?.classList.add('overPin')
-   b.onmouseleave=()=>$('pins').children[i]?.classList.remove('overPin')
+   b.onmouseenter=()=>hoverMarker(i)
+   b.onmouseleave=leaveMarker
    group.append(b)
   }
   root.append(group)
@@ -140,9 +140,10 @@ function clearDeviceSelection(){
  if(pin&&s.items[pin.dataset.j]){
   const look=deviceLook(s.items[pin.dataset.j])
   pin.style.setProperty('--c',look.color)
-  if(!dimensions)pin.innerHTML=icon(look.icon)
+  if(page===1||!dimensions)pin.innerHTML=icon(look.icon)
  }
  document.querySelectorAll('.pickedDevice').forEach(el=>el.classList.remove('pickedDevice'))
+ drawMounts()
 }
 function highlightDevice(i,center){
  let row=document.querySelector('[data-device="'+i+'"]')
@@ -153,6 +154,7 @@ function highlightDevice(i,center){
  if(innerWidth>820)row.scrollIntoView({block:'nearest'})
  const pin=$('pins').children[i]
  pin.classList.add('pickedDevice')
+ drawMounts()
  if(center){
   const box=pin.getBoundingClientRect(),r=stage.getBoundingClientRect()
   if(box.left<r.left||box.right>r.right||box.top<r.top+65||box.bottom>r.bottom){
@@ -306,7 +308,7 @@ function syncFrame(i){
 }
 function locationFields(i){
  const a=s.items[i],m=a[4],o=openingBy(m?.hole),f=frameFor(a)
- const current=f?'Рамка':o?o.kind:wallBy(m?.wid)?'Стена':['Пол','Потолок'].includes(m?.kind)?m.kind:'Произвольное'
+ const current=f?'Рамка':o?o.kind:wallBy(m?.wid)?'Стена':['Пол','Потолок'].includes(m?.kind)?m.kind:mountInfo(a)[0]==='ceiling'?'Потолок':'Произвольное'
  const mounts=['Произвольное','Пол','Потолок','Стена',...(deviceGroup(a)<2?['Рамка']:[]),'Дверь','Окно']
  const assigned=roomList.findIndex(r=>r.id===a[5]?.room)
  return '<div class=deviceGrid>'+options('mount','Расположение',mounts,current)+selectBox('assigned','Помещение',[[-1,'Авто · '+roomTitle(roomOf(i))],...roomList.map((r,j)=>[j,roomTitle(j)])],assigned)+'</div><div id="mountControls"></div>'
@@ -517,7 +519,7 @@ function inspectDevice(i,center=false){
  const preview=()=>{
   const pin=$('pins').children[i]
   pin.style.setProperty('--c',d.color)
-  if(!dimensions)pin.innerHTML=icon(d.icon)
+  if(page===1||!dimensions)pin.innerHTML=icon(d.icon)
   $('iconPreview').style.color=d.color
   $('iconPreview').innerHTML=icon(d.icon)
  }

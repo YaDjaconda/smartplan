@@ -48,7 +48,7 @@ $('undo').disabled=!back.length;$('redo').disabled=!forward.length
 const source=s.img===demo.img?'furniture.svg':s.img
 if($('base').getAttribute('src')!==source){$('base').src=source;fitCanvas()}
 drawVector()
-$('pins').innerHTML=drawPins(dimensions)
+$('pins').innerHTML=drawPins(page===3||page!==1&&dimensions)
 summary()
 studio()
 }
@@ -83,6 +83,7 @@ popup('Заменить план?','Стены и расстановка буд�
 }
 document.onpointerdown=e=>{
 const card=e.target.closest('.item'),pin=selected==null?e.target.closest('.pin'):null
+if(e.target.closest("#mountLines"))return
 if(e.button||(!card&&(!stage.contains(e.target)||e.target.closest('.bar,#hint,#statusPanel'))))return
 if((card||pin||selected!=null)&&lockedLayers.has('pins'))return
 if(pin&&$('modal').open&&$('pickLink')?.offsetWidth)return $('pickLink').choose(+pin.dataset.j)
@@ -119,12 +120,13 @@ let dx=m.clientX-e.clientX,dy=m.clientY-e.clientY
 if(!drag&&Math.hypot(dx,dy)<4)return
 drag=true
 if(moving){panPreview(dx,dy);return}
+if(page===1)previewMount(t,pin?+pin.dataset.j:null,m)
 if(!ghost){ghost=document.createElement('div');ghost.style='position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-50%)';ghost.innerHTML=pin?deviceBadge(+pin.dataset.j):badge(t);document.body.append(ghost)}
 ghost.style.left=m.clientX+'px';ghost.style.top=m.clientY+'px'
 }
-document.onpointercancel=()=>{ghost?.remove();document.onpointermove=document.onpointerup=null;layout()}
+document.onpointercancel=()=>{dragMount=null;drawMounts();ghost?.remove();document.onpointermove=document.onpointerup=null;layout()}
 document.onpointerup=m=>{
-document.onpointermove=document.onpointerup=null;ghost?.remove()
+document.onpointermove=document.onpointerup=null;ghost?.remove();if(dragMount){dragMount=null;drawMounts()}
 if(moving){if(!drag&&hit){if(page===0){const key=Object.keys(hit.dataset)[0];return selectPlan(key,+hit.dataset[key])}return editVector(hit)}if(!drag)closeDock();if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
 if(!drag&&card)return selectDeviceType(t)
 if(!drag&&pin)return inspectDevice(+pin.dataset.j)
@@ -256,6 +258,7 @@ async function openLogin(){
   $('account').innerHTML='<h2>Вход временно недоступен</h2><p>Проверьте подключение и разрешения браузера на хранение данных.</p><a href="./">Открыть холст без входа</a>'
  }
 }
+deviceRuler()
 setupDrawing()
 setupStudio()
 setupPlanner()

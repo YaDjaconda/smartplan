@@ -73,6 +73,7 @@ function go(next){
  if(page===3&&documentIndex===1&&dimensions)$('dims').click()
  if(next===3)documentIndex=0
  page=next;layer=page===2?'logical':page===3?'both':'none'
+ drawVector();$('pins').innerHTML=drawPins(page===3||page!==1&&dimensions)
  studio();layout()
 }
 function studio(){
@@ -88,6 +89,7 @@ function studio(){
  document.querySelector('.catalogHead h2').textContent=['Планировка','Устройства','Сценарии','Документы'][page]
  $('sections').innerHTML=$('context').innerHTML=''
  if(page===1)devicePanel()
+ markDevices()
  $('stats').textContent=units(roomList.reduce((sum,r)=>sum+r.area,0))+' м²   ·   Помещений '+roomList.length+'   ·   Устройств '+s.items.length+'   ·   Связей '+(wires().length+logicalLinks().length)+'   ·   Сценариев '+rules().length
  if(page===0){
   $('sections').innerHTML='<button class="wide chosen" id=editObjects>'+icon('pencil')+'Редактирование</button>'+['wall','door','window'].map(t=>{

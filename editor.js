@@ -88,6 +88,7 @@ function wallShape(w,color,hit=false){
   (hit?segment(mid(a,d),mid(b,c),'stroke="transparent" stroke-width="18" vector-effect="non-scaling-stroke"'):'')).join('')
 }
 function drawVector(){
+ const showSizes=page===1?rulerMode==="plan":dimensions
  const v=vplan(),svg=$('vectors')
  svg.setAttribute('viewBox','0 0 '+v.width+' '+v.height)
  $('plan').style.aspectRatio=v.width+'/'+v.height
@@ -97,15 +98,15 @@ function drawVector(){
  for(const w of v.walls){
   const l=lengthOf(w)
   html+='<g data-wall="'+w.id+'">'+wallShape(w,'#485260',true)+'</g>'
-  if(dimensions)html+=note(at(w,l*.25,48),'№'+w.id,'#394152',150)
-  if(tool==='wall'||dimensions)for(const p of [w.a,w.b])html+='<circle pointer-events="none" cx="'+p[0]+'" cy="'+p[1]+'" r="75" fill="#704ee6"/>'
+  if(showSizes)html+=note(at(w,l*.25,48),'№'+w.id,'#394152',150)
+  if(tool==='wall'||showSizes)for(const p of [w.a,w.b])html+='<circle pointer-events="none" cx="'+p[0]+'" cy="'+p[1]+'" r="75" fill="#704ee6"/>'
  }
  for(const w of v.walls)for(const h of openings(w))html+=openingShape(w,h)
  v.lines.forEach((w,i)=>{
   const cable=w.kind==='Кабель'
   html+='<g data-line="'+i+'">'+segment(w.a,w.b,'stroke="transparent" stroke-width="15" vector-effect="non-scaling-stroke"')+(cable?segment(w.a,w.b,'stroke="#dc6237" stroke-width="40" stroke-dasharray="100 40"')+note(at(w,lengthOf(w)/2,-80),w.name+' · '+lengthLabel(lengthOf(w)),'#b64822'):measure(w,0))+'</g>'
  })
- if(dimensions||tool==='wall')html+=v.walls.map(wallDimensions).join('')
+ if(showSizes||tool==='wall')html+=v.walls.map(wallDimensions).join('')
  svg.innerHTML=html+'<g id="trace" pointer-events="none"></g>'
  const alerts=problems()
  $('warnings').textContent=alerts.length?'⚠ '+alerts.length:''
@@ -591,9 +592,11 @@ function setupDrawing(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>editVector(document.querySelector('[data-room="'+b.dataset.r+'"]')))
  }
  $('sheet').onclick=underlayDialog
- $('dims').onclick=()=>{dimensions=!dimensions;$('dims').setAttribute('aria-pressed',String(dimensions));$('dims').classList.toggle('active',dimensions);drawVector()
+ $('dims').onclick=()=>{
+ if(page===1){$('rulerMenu').hidden=!$('rulerMenu').hidden;return}
+ dimensions=!dimensions;$('dims').setAttribute('aria-pressed',String(dimensions));$('dims').classList.toggle('active',dimensions);drawVector()
  const activePin=document.querySelector('.pin.pickedDevice')
- $('pins').innerHTML=drawPins(dimensions)
+ $('pins').innerHTML=drawPins(page===3||dimensions)
  if(activePin){
   const pin=$('pins').children[activePin.dataset.j]
   pin.classList.add('pickedDevice')
