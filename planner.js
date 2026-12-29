@@ -234,7 +234,7 @@ function selectionUI(){
  const w=hole?wallBy(obj.wid):obj
  const mid=room?obj.center:at(w,hole?obj.d:lengthOf(w)/2)
  ui.innerHTML='<div id="quickBar"><button data-act="edit" title="Свойства">'+icon('pencil')+'</button>'+
-  (door?'<button data-act="reverse" title="Развернуть">↕</button><button data-act="mirror" title="Отразить">↔</button>':'')+
+  (door?doorButtons(true):'')+
   (room?'':'<button data-act="duplicate" title="Дублировать · Ctrl+D">⧉</button><button data-act="delete" title="Удалить">'+icon('trash-2')+'</button>')+'</div>'
  const bar=$('quickBar')
  placeUI(bar,mid,-65)
@@ -414,7 +414,7 @@ function planKeys(e){
  const dir=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.code)
  if(dir>=0){
   e.preventDefault()
-  const step=($('shiftSize')?num('shiftSize'):10)*(e.shiftKey?10:1)*(dir<2?-1:1)
+  const step=(e.shiftKey?100:10)*(dir<2?-1:1)
   let change
   if(type==='hole'){
    const h={...obj,d:obj.d+step}
@@ -427,9 +427,7 @@ function planKeys(e){
    change=type==='wall'?wallChange(obj,a,b):{apply:()=>Object.assign(obj,{a,b})}
   }
   if(change.error)return notifyPlan(change.error)
-  const size=$('shiftSize')?.value
   commit(change.apply);selectPlan(type,id)
-  if(size&&$('shiftSize')){$('shiftSize').value=size;$('shiftSize').onchange()}
  }else if(e.code==='Delete'||type==='hole'&&['KeyR','KeyF'].includes(e.code)){
   e.preventDefault()
   if(!e.repeat)objectAction(({Delete:'delete',KeyR:'reverse',KeyF:'mirror'})[e.code])

@@ -42,7 +42,7 @@ with sync_playwright() as pw:
  press('Control+z')
  press('Escape')
  p.locator('#vectors [data-hole="15"] .leaf').click()
- d=int(p.input_value('#dist'));press('ArrowRight');press('r');press('f');press('Escape')
+ d=p.evaluate('openingBy(15).d');press('ArrowRight');press('r');press('f');press('Escape')
  assert p.evaluate('openingBy(15).d')==d+10 and p.evaluate('openingBy(15).mirror && openingBy(15).reverse')
  for _ in range(3):press('Control+z')
  assert p.evaluate('openingBy(15).d')==d

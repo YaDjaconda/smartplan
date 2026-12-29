@@ -263,30 +263,12 @@ function detach(check){
 const cmField=(id,label,value,max=1000000,min=1)=>'<label>'+label+', см<input required type="number" step="0.1" id="'+id+'" min="'+min/10+'" max="'+max/10+'" value="'+mm(value)/10+'"></label>'
 const readCm=id=>mm(num(id)*10)
 const cmText=value=>(mm(value)/10).toLocaleString('ru-RU')+' см'
-function advanced(content){
- return '<details class="advanced"><summary>Дополнительно'+icon('chevron-down')+'</summary>'+fields(
-  '<label>Шаг сдвига<select id="shiftSize"><option value="1">1 мм</option><option value="10" selected>1 см</option><option value="100">10 см</option></select></label>'+content)+'</details>'
-}
-function shiftBar(arrows){
- return '<div class="adjust steps"><span id="shiftLabel">Сдвиг · 1 см</span>'+arrows.map(([i,text])=>'<button data-shift="'+i+'">'+text+'</button>').join('')+'</div>'
-}
-function setupShift(){
- const label=$('shiftLabel'),initial=[$('ax')?num('ax'):num('dist'),$('ay')?num('ay'):0]
- function refresh(){
-  const dx=($('ax')?num('ax'):num('dist'))-initial[0],dy=($('ay')?num('ay'):0)-initial[1]
-  const moved=[dx?(dx>0?'→ ':'← ')+cmText(Math.abs(dx)):'',dy?(dy>0?'↓ ':'↑ ')+cmText(Math.abs(dy)):''].filter(Boolean)
-  label.textContent='Сдвиг · '+$('shiftSize').selectedOptions[0].text
-  $('displacement').textContent=moved.join('   ')
- }
- label.insertAdjacentHTML('afterend','<output id="displacement"></output>')
- $('shiftSize').onchange=refresh
- for(const el of [$('ax'),$('ay'),$('dist')])el?.addEventListener('input',refresh)
- for(const b of $('modal').querySelectorAll('[data-shift]'))b.onclick=e=>shiftObject(+b.dataset.shift,e.shiftKey)
-}
-function shiftObject(dir,fast){
- const id=$('dist')?'dist':dir===0||dir===3?'ax':'ay'
- $(id).value=num(id)+(dir<2?-1:1)*num('shiftSize')*(fast?10:1)
- $(id).dispatchEvent(new Event('input'))
+function doorButtons(toolbar=false){
+ return [['mirror','Отразить','F'],['reverse','Развернуть','R']].map(([key,label,shortcut])=>{
+  const attr=toolbar?'data-act':'id'
+  const rotation=key==='reverse'?90:0
+  return `<button ${attr}="${key}" title="${label} · ${shortcut}" aria-label="${label}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path transform="rotate(${rotation} 12 12)" d="M12 3v18M3 8v8l5-4ZM21 8v8l-5-4Z"/></svg></button>`
+ }).join('')
 }
 function wallForm(w){
  const v=vplan()
@@ -374,24 +356,18 @@ function grabOpening(e,h){
 }
 function holeForm(h,newHole=false){
  const v=vplan(),w=wallBy(h.wid),draft={...h},door=h.kind==='Дверь'
- const controls='<div class="adjust"><svg id="openingView" viewBox="0 0 360 124"></svg>'+(door?'<div id="gaps"></div>':'')+'</div>'+
- (door?'<button id="reverse">↕ Развернуть</button><button id="mirror">↔ Отразить</button>':'')+
- cmField('wide','Ширина',h.size)+cmField('high','Высота',h.h)+(door?shiftBar([[0,'←'],[3,'→']])+
- advanced(field('dist','До центра, мм',h.d)+field('sill','Порог, мм',h.sill)):'')
+ const controls='<div class="adjust"><svg id="openingView" viewBox="0 0 360 124"></svg></div>'+
+  (door?doorButtons():'')+cmField('wide','Ширина',h.size)+cmField('high','Высота',h.h)
  function update(){
   draft.size=readCm('wide')
   draft.h=readCm('high')
-  if(door)Object.assign(draft,{d:num('dist'),sill:num('sill')})
+
   const ok=fitsOpening(w,draft),color=ok?'#6947ec':'#ce3046'
   const width=Math.max(16,Math.min(72,draft.size*.06))
   const x=width/2+(360-width)*Math.max(0,Math.min(1,(draft.d-draft.size/2)/Math.max(1,lengthOf(w)-draft.size)))
   const y=door?(draft.reverse?92:32):62
   const line={a:[0,y],b:[360,y],t:12}
   $('openingView').innerHTML=segment(line.a,line.b,'stroke="#515c70" stroke-width="12"')+'<g transform="translate('+x+' '+y+') scale(.06)">'+openingShape({a:[-1000,0],b:[1000,0],t:200},{...draft,d:1000,size:width/.06},color)+'</g>'
-  if(door){
-   const [left,right]=openingBounds(w,draft)
-   $('gaps').textContent='До края ← '+cmText(draft.d-draft.size/2-left)+' · '+cmText(right-draft.d-draft.size/2)+' →'
-  }
   $('errorText').textContent=ok?'':'Проверьте границы стены и соседние проёмы.'
  }
  form(h.kind+' · стена №'+w.id,controls,()=>{
@@ -404,8 +380,8 @@ function holeForm(h,newHole=false){
   }
  },newHole?null:()=>{detach(m=>m.hole===h.id);v.holes=v.holes.filter(o=>o!==h)},true)
  for(const input of $('modal').querySelectorAll('input'))input.oninput=update
- if(door)setupShift()
- else addRoomsBackButton()
+ addRoomsBackButton()
+
  if(door)for(const key of ['mirror','reverse'])$(key).onclick=()=>{draft[key]=!draft[key];update()}
  update()
 }
@@ -666,10 +642,7 @@ function setupShortcuts(){
     e.preventDefault();if(!e.repeat)$('ok').click();return
    }
    if(editing||ctrl)return
-   const dir=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(code)
-   if(dir>=0&&$('shiftSize')&&(!$('dist')||dir===0||dir===3)){
-    shiftObject(dir,e.shiftKey)
-   }else if((code==='KeyR'||code==='KeyF')&&$('reverse')){
+   if((code==='KeyR'||code==='KeyF')&&$('reverse')){
     if(!e.repeat)$(code==='KeyR'?'reverse':'mirror').click()
    }else if(code==='Delete'&&$('removeObject')){
     if(!e.repeat)$('removeObject').click()

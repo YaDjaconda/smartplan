@@ -36,7 +36,7 @@ with sync_playwright() as pw:
  assert p.evaluate('s.vector.holes.length===1')
  click(5320/12000,.45)
  assert p.locator('.measureEdit').count()==3
- assert p.locator('.measureEdit').first.inner_text() in p.inner_text('#gaps')
+ assert p.is_visible('h2 #cancel') and not p.locator('#modal :is(#gaps,details,.steps,#dist,#sill)').count()
  assert p.evaluate("!!wallChange(wallBy(5),wallBy(5).a,[5320,1500]).error")
  p.screenshot(path='/tmp/pscreen.png')
  sizes=p.locator(".measureEdit")

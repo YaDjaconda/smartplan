@@ -41,10 +41,11 @@ with sync_playwright() as w:
  assert p.evaluate('s.vector.holes[0].kind')=='Окно'
  p.click('#undo')
  assert p.evaluate('!s.vector.holes.length')
- tool('door');hover(.5,.4)
+ p.click('button[data-page="0"]');r=p.locator("#plan").bounding_box()
+ p.keyboard.press('d');hover(.5,.4)
  assert p.locator('#trace [data-hole]').count()==1
- click(.5,.4);p.click('#reverse');p.click('#mirror');p.click('[data-shift="3"]')
- assert p.input_value('#dist')=='2710'
+ click(.5,.4);p.keyboard.press('ArrowRight');p.click('#reverse');p.click('#mirror')
+ assert p.evaluate('s.vector.holes[0].d')==2710 and p.locator('#modal button:is(#reverse,#mirror) svg').count()==2
  p.locator('#modal').screenshot(path='/tmp/door.png')
  p.click('#ok')
  assert p.evaluate('s.vector.holes[0].mirror && s.vector.holes[0].reverse')
@@ -52,9 +53,10 @@ with sync_playwright() as w:
  assert p.evaluate('s.vector.holes[0].d')==2710
  hover(.5,.4);p.mouse.down();hover(.5,.48);p.mouse.up()
  assert p.evaluate('s.vector.holes[0].d')>3200
- p.click('#undo');click(.5,.4);p.click('[data-shift="0"]');p.click('#ok')
+ p.click('#undo');click(.5,.4);p.keyboard.press('ArrowLeft');p.click('h2 #cancel')
  assert p.evaluate('s.vector.holes[0].d')==2700
  print(p.evaluate('s.vector.holes'))
+ p.click('button[data-page="1"]')
  p.fill('#query','розетка');p.locator('[data-t="6"]').click();p.click('#ok');click(.5,.7)
  p.locator('.pin').first.click();print(p.input_value('#mount'))
  p.fill('#offset','4600');p.fill('#height','340');p.fill('#comment','У двери');p.click('#ok')
