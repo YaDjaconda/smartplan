@@ -235,7 +235,7 @@ function form(title,content,apply,remove,side=!!remove){
  if(side){const heading=$('modal').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})}
  if(remove){
   const del=document.createElement('button');del.id='removeObject';del.textContent='Удалить';del.style.color='#b32e44'
-  del.onclick=()=>{if($('shiftSize')&&$('ax')&&!confirm('Удалить стену вместе с проёмами?'))return;commit(remove);$('modal').close();mode(false)}
+  del.onclick=()=>{commit(remove);$('modal').close();mode(false)}
   $('cancel').after(del)
  }
 }
@@ -625,7 +625,7 @@ function setupShortcuts(){
  const help=[
   ['На плане',['Число + Enter','Длина стены в см по направлению курсора'],['Ctrl + D','Дублировать'],['Ctrl + C / V','Копировать / вставить'],['Стрелки','Сдвинуть выбранный объект']],
   ['Планировка',['V','Редактирование'],['W','Стена'],['D','Дверь'],['O','Окно'],['L','Размерная линия'],['C','Калибровка'],['Alt','Удерживайте для отключения привязки'],['Esc','Выйти из инструмента']],
-  ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на шаг (1 см)'],['← →','Сдвинуть проём вдоль стены на шаг'],['Shift + стрелка','Сдвиг на 10 шагов'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить с подтверждением'],['Enter / Esc','Применить / закрыть']],
+  ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на шаг (1 см)'],['← →','Сдвинуть проём вдоль стены на шаг'],['Shift + стрелка','Сдвиг на 10 шагов'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить объект'],['Enter / Esc','Применить / закрыть']],
   ['Холст и проект',['+ / −','Масштаб'],['0','Вписать план'],['M','Показать или скрыть размеры'],['Ctrl + Z','Отменить'],['Ctrl + Shift + Z / Ctrl + Y','Повторить'],['Ctrl + S','Скачать проект JSON'],['? / F1','Быстрые клавиши']]
  ]
  $('keys').onclick=()=>popup('Быстрые клавиши','<small>Работают и в русской раскладке. На Mac вместо Ctrl можно использовать ⌘. Для сдвига выйдите из поля ввода.</small>'+help.map(([name,...rows])=>'<h3>'+name+'</h3>'+rows.map(([key,label])=>'<div class="keyRow"><span>'+label+'</span><kbd>'+key+'</kbd></div>').join('')).join(''))
@@ -651,7 +651,7 @@ function setupShortcuts(){
    }else if((code==='KeyR'||code==='KeyF')&&$('reverse')){
     if(!e.repeat)$(code==='KeyR'?'reverse':'mirror').click()
    }else if(code==='Delete'&&$('removeObject')){
-    if(!e.repeat&&($('ax')&&$('shiftSize')||confirm('Удалить объект?')))$('removeObject').click()
+    if(!e.repeat)$('removeObject').click()
    }else return
    e.preventDefault();return
   }

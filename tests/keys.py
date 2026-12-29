@@ -6,12 +6,20 @@ with sync_playwright() as pw:
  p=b.new_page(ignore_https_errors=True,viewport={'width':1366,'height':820})
  errors=[]
  p.on('pageerror',lambda e: (errors.append(str(e)),print(e.stack[:300])))
- p.set_default_timeout(2500)
+ p.set_default_timeout(8000)
+ p.on('dialog',lambda dialog:(errors.append(dialog.message),dialog.dismiss()))
  p.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8087/')
  open_demo(p)
  p.wait_for_timeout(300)
  press=p.keyboard.press
  p.click('button[data-page="0"]')
+ before=p.evaluate('s.vector')
+ for wid,button in [(1,'#quickBar [data-act=delete]'),(3,'#removeObject')]:
+  p.locator(f'#vectors [data-wall="{wid}"]').click(position={'x':35,'y':8})
+  p.click(button)
+  assert p.evaluate(f'!wallBy({wid}) && !s.vector.holes.some(h=>h.wid==={wid})')
+  press('Control+z')
+  assert p.evaluate('s.vector')==before
  for k,t in zip('wdolc',['wall','door','window','dimension','calibrate']):
   press(k);assert p.evaluate('tool')==t
  press('v');assert not p.evaluate('tool')
