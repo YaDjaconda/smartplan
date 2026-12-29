@@ -1,3 +1,4 @@
+from demo import open_demo
 from playwright.sync_api import sync_playwright
 import sys
 with sync_playwright() as w:
@@ -5,6 +6,7 @@ with sync_playwright() as w:
     p=b.new_page()
     p.set_default_timeout(5000)
     p.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8087/')
+    open_demo(p)
     p.wait_for_selector('.pin')
     geometry='[s.vector.walls,s.vector.holes,s.items,s.vector.width,s.vector.height]'
     before=p.evaluate(geometry)

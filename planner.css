@@ -23,3 +23,10 @@ body.showPlanPins[data-page="0"] #stage #pins{display:block!important}
 #quickBar.contextActions{flex-direction:column;align-items:stretch}
 #quickBar.contextActions button{font-size:12px;justify-content:flex-start}
 body[data-page="0"] #stage :is(.bar.tools,#dims,[data-tool="calibrate"],#rooms){display:none}
+#stage #plan{background:transparent;filter:none;overflow:visible}
+#stage #vectors,#stage #links{overflow:visible}
+#stage #base[src="blank.svg"]{visibility:hidden}
+#stage [data-room] polygon{fill:#fff;opacity:.9}
+#stage:has(#base:not([src="blank.svg"])) [data-room] polygon{opacity:.035}
+#stage #vectors [data-room]:hover polygon{fill:#e8e3ff;opacity:.75}
+#print #plan{overflow:hidden;filter:none}

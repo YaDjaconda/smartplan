@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  p.set_default_timeout(6000)
  press=p.keyboard.press
  p.click('button[data-page="0"]')
- p.click('#startBlank');p.click('#ok')
+ assert not p.locator('#startBlank').count()
  def move(x,y):
   box=p.locator('#plan').bounding_box()
   p.mouse.move(box['x']+box['width']*x,box['y']+box['height']*y)

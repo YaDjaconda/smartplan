@@ -107,9 +107,9 @@ async function library(){
  const slot=Array.from({length:10},(_,i)=>i+1).find(i=>!rows.some(row=>row.slot===i))
  $('create').disabled=!slot
  $('create').textContent=slot?'+ Создать схему':'Лимит достигнут · 10 из 10'
- $('create').onclick=()=>{popup('Новая схема','<input maxlength=36 placeholder="Название" id=newName><select id=template><option>План без устройств</option><option>Демопроект с устройствами</option></select>','Создать',()=>{
+ $('create').onclick=()=>{popup('Новая схема','<input maxlength=36 placeholder="Название" id=newName><select id=template><option>Пустой холст</option><option>Демопроект с устройствами</option></select>','Создать',()=>{
   const name=$('newName').value.trim()||'Схема '+slot
-  const data={img:demo.img,items:$('template').selectedIndex?demo.items:[]}
+  const data=$('template').selectedIndex?{img:demo.img,items:demo.items}:{img:blank,vector:drawing(),items:[]}
   run(async()=>{
    const response=await db.create({slot,name,data})
    if(response.error)throw response.error
@@ -124,6 +124,7 @@ async function run(fn){
 }
 function openProject(row){
  s={...row.data,name:row.name}
+ if(!s.items.length)page=0
  document.body.classList.remove('lock');$('account').hidden=true
  render();$('fit').click();active={id:row.id,revision:row.revision}
  dirty=conflict=false;statusText('Сохранено')

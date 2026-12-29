@@ -5,6 +5,7 @@ with sync_playwright() as w:
     page=browser.new_page()
     page.set_default_timeout(6000)
     page.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8087/')
+    page.click('button[data-page="1"]')
     assert page.locator('#clearAll,.bar.bottom').count()==0
     assert page.locator('.controls button').count()==8
     assert page.locator('.tools button').count()==4

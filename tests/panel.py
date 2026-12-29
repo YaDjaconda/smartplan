@@ -6,6 +6,7 @@ with sync_playwright() as w:
     p=b.new_page(viewport={'width':1440,'height':860})
     p.set_default_timeout(5000)
     p.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8041/')
+    p.click('button[data-page="1"]')
     width=lambda selector:p.locator(selector).bounding_box()['width']
     assert p.inner_text('#sidebar h2')=='Каталог'
     assert 'Выберите группу' not in p.inner_text('#sidebar')

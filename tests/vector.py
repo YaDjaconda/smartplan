@@ -1,9 +1,11 @@
+from demo import open_demo
 from playwright.sync_api import sync_playwright
 import sys
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  p=b.new_page(viewport={'width':1366,'height':840},ignore_https_errors=True);p.on('pageerror',lambda e:print('ERROR',e,e.stack[:320]));p.set_default_timeout(10000)
  p.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8000/')
+ open_demo(p)
  p.wait_for_timeout(350);p.screenshot(path='/tmp/vector.png')
  print(p.locator('.pin').count(),p.locator('[data-room]').count())
  assert p.locator('#three,#pointer,#hand,[data-tool=rect],[data-tool=cable]').count()==0
@@ -14,10 +16,10 @@ with sync_playwright() as w:
  assert p.evaluate('''()=>{const svg=document.querySelector('#vectors')
  const pt=new DOMPoint(5100,120).matrixTransform(svg.getScreenCTM())
  return document.elementFromPoint(pt.x,pt.y).closest('[data-wall]').dataset.wall}''')=='1'
- r=p.locator("#plan").bounding_box();p.mouse.move(r["x"]+90,r["y"]+80);p.mouse.down();p.mouse.move(r["x"]+120,r["y"]+90,steps=5);p.mouse.up()
+ r=p.locator("#plan").bounding_box();p.mouse.move(r["x"]+60,r["y"]+145);p.mouse.down();p.mouse.move(r["x"]+90,r["y"]+155,steps=5);p.mouse.up()
  assert abs(p.locator("#plan").bounding_box()["x"]-r["x"]-30)<1
  p.click("#fit")
- p.click('#files');p.click('#newSheet');p.click('#ok')
+ p.click('#undo')
  def click(x,y):
   r=p.locator('#plan').bounding_box();p.mouse.click(r['x']+x*r['width'],r['y']+y*r['height'])
  def tool(t):p.click('[data-tool="'+t+'"]')
@@ -61,7 +63,7 @@ with sync_playwright() as w:
  p.click('#files')
  with p.expect_download() as dl:p.click('#saveFile')
  path=dl.value.path()
- p.click('#newSheet');p.click('#ok')
+ p.click('#cancel');p.click('#undo')
  p.click('#files');p.set_input_files('#importFile',path);p.click('#ok')
  assert p.evaluate('s.vector.lines.length')==1
  assert p.evaluate('s.vector.holes[0].mirror && s.vector.holes[0].reverse')

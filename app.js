@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id),icon=n=>icons[n],money=n=>n.toLocaleStri
 document.querySelectorAll('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.icon)))
 const demo={name:'Моя квартира',img:'plan.svg',items:[[0,18,22],[2,37,15],[1,30,43],[5,26,6],[0,67,21],[5,78,6],[6,90,31],[4,57,41],[31,87,48,true],[4,44,61],[1,51,85],[3,9,86],[0,17,72],[3,92,78],[0,72,69],[6,62,91]]}
 demo.rules=[{name:'Свет в гостиной',source:7,event:'Есть движение',condition:'После заката',actions:[{target:4,action:'Включить',delay:0},{target:4,action:'Выключить',delay:120}]}]
-let s=structuredClone(demo),back=[],forward=[],z=1,x=0,y=0,tab=false,selected=null
+let s={name:'Моя квартира',img:blank,vector:drawing(),items:[]},back=[],forward=[],z=1,x=0,y=0,tab=false,selected=null
 const badge=t=>'<i style="--c:'+types[t][2]+'">'+icon(types[t][1])+'</i>'
 const normalize=v=>v.toLowerCase().replaceAll('ё','е').replace(/[еe](?=\d)/g,'e').replace(/[-‑·.,–]/g,'')
 function catalog(){
@@ -39,15 +39,14 @@ function historyStep(a,b){mode(false);if(a.length){b.push(s);s=a.pop();render();
 $('undo').onclick=()=>historyStep(back,forward)
 $('redo').onclick=()=>historyStep(forward,back)
 function layout(){
-const r=s.vector?s.vector.width/s.vector.height:720/570
-$('plan').style.width=Math.min(Math.max(160,stage.clientWidth-126),Math.max(120,stage.clientHeight-195)*r)*z+'px'
-$('plan').style.transform='translate('+x+'px,'+y+'px)'
+$('plan').style.width=camera().width+'px'
+panPreview()
 $('scale').textContent=Math.round(z*100)+'%'
 if(picked)requestAnimationFrame(selectionUI)
 }
 const stage=$('stage')
 new ResizeObserver(layout).observe(stage);$('base').onload=layout
-$('fit').onclick=()=>{z=1;x=y=0;layout()}
+$('fit').onclick=fitCanvas
 $('plus').onclick=()=>{z=Math.min(6,z+.2);layout()}
 $('minus').onclick=()=>{z=Math.max(.4,z-.2);layout()}
 function mode(){if(tool)choose();selected=null;stage.style.cursor=''}
@@ -55,10 +54,10 @@ const pos=(a,b)=>'left:'+a+'%;top:'+b+'%;'
 function render(){
 closeDock()
 if(!s.vector){
- s.vector=s.img===demo.img?sample():drawing(12000,9000,false)
+ s.vector=s.img===demo.img?sample():drawing(12000,9000,s.img===blank)
  if(s.img!==demo.img&&s.img!==blank){
   const target=s.vector,img=new Image()
-  img.onload=()=>{if(target===s.vector){target.height=target.width*img.naturalHeight/img.naturalWidth;drawVector();$('pins').innerHTML=drawPins()}}
+  img.onload=()=>{if(target===s.vector){target.height=target.width*img.naturalHeight/img.naturalWidth;fitCanvas();drawVector();$('pins').innerHTML=drawPins()}}
   img.src=s.img
  }
 }
@@ -66,7 +65,7 @@ if(active) scheduleSave()
 $('nameBox').textContent=s.name
 $('undo').disabled=!back.length;$('redo').disabled=!forward.length
 const source=s.img===demo.img?'furniture.svg':s.img
-if($('base').getAttribute('src')!==source){$('base').src=source;$('fit').click()}
+if($('base').getAttribute('src')!==source){$('base').src=source;fitCanvas()}
 drawVector()
 $('pins').innerHTML=drawPins(dimensions)
 summary()
@@ -110,7 +109,7 @@ function info(t,j){
   if(j==null){mode(false);selected=t;selectedOwned=$('owned').checked;stage.style.cursor='crosshair';stage.scrollIntoView({block:'nearest'})}
   else {
    if(!valid())return false
-   if(!$('deviceX').disabled&&!inside([num('deviceX'),num('deviceY')])){alert('Точка находится за границами листа.');return false}
+   if(!$('deviceX').disabled&&!inside([num('deviceX'),num('deviceY')])){alert('Проверьте координаты точки.');return false}
    commit(()=>{
     const a=s.items[j],p=$('deviceX').disabled?locate(a):[num('deviceX'),num('deviceY')]
     a[1]=100*p[0]/vplan().width;a[2]=100*p[1]/vplan().height
@@ -157,7 +156,7 @@ document.onpointermove=m=>{
 let dx=m.clientX-e.clientX,dy=m.clientY-e.clientY
 if(!drag&&Math.hypot(dx,dy)<4)return
 drag=true
-if(moving){$('plan').style.transform='translate('+(x+dx)+'px,'+(y+dy)+'px)';return}
+if(moving){panPreview(dx,dy);return}
 if(!ghost){ghost=document.createElement('div');ghost.style='position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-50%)';ghost.innerHTML=badge(t);document.body.append(ghost)}
 ghost.style.left=m.clientX+'px';ghost.style.top=m.clientY+'px'
 }
@@ -168,7 +167,8 @@ if(moving){if(!drag&&hit){if(page===0){const key=Object.keys(hit.dataset)[0];ret
 if(!drag&&card)return info(t)
 if(!drag&&pin)return info(t,+pin.dataset.j)
 const r=$('plan').getBoundingClientRect(),a=100*(m.clientX-r.left)/r.width,b=100*(m.clientY-r.top)/r.height
-if(a>=0&&a<=100&&b>=0&&b<=100){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b,pin?!!s.items[+pin.dataset.j][3]:card?types[t][3]:selectedOwned,attachment(t,[a*vplan().width/100,b*vplan().height/100],pin?s.items[+pin.dataset.j][4]:null),pin?s.items[+pin.dataset.j][5]:null]);mode(false)}
+const view=stage.getBoundingClientRect()
+if(m.clientX>=view.left&&m.clientX<=view.right&&m.clientY>=view.top&&m.clientY<=view.bottom&&stage.contains(document.elementFromPoint(m.clientX,m.clientY))){commit(()=>s.items[pin?+pin.dataset.j:s.items.length]=[t,a,b,pin?!!s.items[+pin.dataset.j][3]:card?types[t][3]:selectedOwned,attachment(t,[a*vplan().width/100,b*vplan().height/100],pin?s.items[+pin.dataset.j][4]:null),pin?s.items[+pin.dataset.j][5]:null]);mode(false)}
 }
 }
 $('spec').onclick=()=>{tab=false;summary()};$('scenes').onclick=()=>{tab=true;summary()}
@@ -265,9 +265,7 @@ if(!tab)$('shop').onclick=()=>{
  })
 }
 exportProjectPDF=()=>{
-$('print').innerHTML='<h2></h2>'+$('plan').outerHTML+'<h3>Спецификация</h3>' +bill(true)+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+documentation()
-$('print').querySelector('#links').remove()
-$('print').querySelector('#pins').innerHTML=drawPins(true)
+$('print').innerHTML='<h2></h2>'+printableCanvas(true)+'<h3>Спецификация</h3>' +bill(true)+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+documentation()
 $('print').insertAdjacentHTML('beforeend',report()+printLayers())
 $('print').firstChild.textContent='SmartPlan · '+s.name
 window.onafterprint=()=>document.getElementById('print').replaceChildren();window.print()
@@ -277,6 +275,7 @@ window.onafterprint=()=>document.getElementById('print').replaceChildren();windo
 let active=null
 function openDemo(){
  const draftStatus=restoreDraft()
+ if(!s.items.length)page=0
  render()
  $('account').hidden=true
  document.body.classList.remove('lock')
@@ -291,20 +290,20 @@ function openDemo(){
 function loadScript(file){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src=file+'.js?v=plan10'
+  script.src=file+'.js?v=free1'
   script.onload=resolve
   script.onerror=reject
   document.head.append(script)
  })
 }
 async function openLogin(){
- $('account').innerHTML='<h2>Открываем вход…</h2><a href="./">Открыть демоплан</a>'
+ $('account').innerHTML='<h2>Открываем вход…</h2><a href="./">Открыть холст</a>'
  try{
   await Promise.all(['config','supabase','backend','account'].map(loadScript))
   await startAccount()
  }catch(error){
   console.error(error)
-  $('account').innerHTML='<h2>Вход временно недоступен</h2><p>Проверьте подключение и разрешения браузера на хранение данных.</p><a href="./">Открыть демоплан без входа</a>'
+  $('account').innerHTML='<h2>Вход временно недоступен</h2><p>Проверьте подключение и разрешения браузера на хранение данных.</p><a href="./">Открыть холст без входа</a>'
  }
 }
 setupDrawing()

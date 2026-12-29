@@ -107,7 +107,7 @@ function studio(){
  $('sections').innerHTML=$('context').innerHTML=''
  $('stats').textContent=units(roomList.reduce((sum,r)=>sum+r.area,0))+' м²   ·   Помещений '+roomList.length+'   ·   Устройств '+s.items.length+'   ·   Связей '+wires().length+'   ·   Сценариев '+rules().length
  if(page===0){
-  $('sections').innerHTML='<button class="wide chosen" id=editObjects>'+icon('pencil')+'Редактирование</button><button class=wide id=startBlank>Новый план</button><button class=wide id=loadBase>Подложка</button>'+['wall','door','window','dimension','calibrate'].map(t=>{
+  $('sections').innerHTML='<button class="wide chosen" id=editObjects>'+icon('pencil')+'Редактирование</button><button class=wide id=loadBase>Подложка</button>'+['wall','door','window','dimension','calibrate'].map(t=>{
    const b=document.querySelector('[data-tool="'+t+'"]')
    return '<button class="wide toolCopy '+(tool===t?'chosen':'')+'" data-use="'+t+'">'+b.innerHTML+b.title+'</button>'
   }).join('')
@@ -115,7 +115,6 @@ function studio(){
   $('editObjects').classList.toggle('chosen',!tool)
   $('editObjects').onclick=()=>mode(false)
   $('loadBase').onclick=()=>$('sheet').click()
-  $('startBlank').onclick=()=>{projectMenu();$('newSheet').click()}
   for(const btn of document.querySelectorAll('[data-use]'))bindDrawingTool(btn,btn.dataset.use)
   $('context').innerHTML='<h2>Помещения</h2>'+roomList.map((r,i)=>'<button class=wide data-space="'+i+'">'+esc(roomTitle(i))+' · '+units(r.area)+' м²</button>').join('')+'<p class=muted>Выберите стену, проём или комнату на плане для настройки.</p>'
   for(const b of document.querySelectorAll('[data-space]'))b.onclick=()=>selectPlan('room',+b.dataset.space)
@@ -268,7 +267,7 @@ function documentsPanel(){
  $('fullPDF').onclick=()=>exportProjectPDF()
  $('excel').onclick=()=>workbook(tables())
  $('printSheet').onclick=()=>{
-  $('print').innerHTML='<h2>'+esc(s.name)+' · '+sheets[documentIndex]+'</h2>'+$('plan').outerHTML
+  $('print').innerHTML='<h2>'+esc(s.name)+' · '+sheets[documentIndex]+'</h2>'+printableCanvas()
   window.onafterprint=()=>$('print').replaceChildren()
   window.print()
  }
@@ -285,7 +284,7 @@ function printLayers(){
   geometry.querySelectorAll('#trace,[data-runs]').forEach(el=>el.remove())
   const connections=lines.map(([i,j])=>segment(locate(s.items[i]),locate(s.items[j]),n===6?'stroke="#138790" stroke-width="24"':'stroke="#7148ea" stroke-width="24" stroke-dasharray="75 50"')).join('')
   const marks=ids.map(i=>note(locate(s.items[i]),i+1,'#5632d8',235)).join('')
-  pages.push('<div class="report layerPage"><h2>'+esc(s.name)+' · '+(sheets[n]||'Физические связи')+'</h2><svg viewBox="0 0 '+v.width+' '+v.height+'">'+geometry.innerHTML+connections+marks+'</svg><table>'+ids.map(i=>'<tr><td>'+esc(caption(i))+'</td><td>'+esc(roomTitle(roomOf(i)))+'</td><td>'+esc(types[s.items[i][0]][0])+'</td></tr>').join('')+'</table></div>')
+  pages.push('<div class="report layerPage"><h2>'+esc(s.name)+' · '+(sheets[n]||'Физические связи')+'</h2><svg viewBox="'+canvasBounds().join(' ')+'">'+geometry.innerHTML+connections+marks+'</svg><table>'+ids.map(i=>'<tr><td>'+esc(caption(i))+'</td><td>'+esc(roomTitle(roomOf(i)))+'</td><td>'+esc(types[s.items[i][0]][0])+'</td></tr>').join('')+'</table></div>')
  }
  return pages.join('')
 }

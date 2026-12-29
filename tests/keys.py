@@ -1,3 +1,4 @@
+from demo import open_demo
 from playwright.sync_api import sync_playwright
 import sys
 with sync_playwright() as pw:
@@ -7,6 +8,7 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e: (errors.append(str(e)),print(e.stack[:300])))
  p.set_default_timeout(2500)
  p.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8087/')
+ open_demo(p)
  p.wait_for_timeout(300)
  press=p.keyboard.press
  p.click('button[data-page="0"]')

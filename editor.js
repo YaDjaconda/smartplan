@@ -167,7 +167,7 @@ function addWall(a,b){
 }
 function pointClick(e,exact){
  const v=vplan(),p=exact||coords(e)
- if(p[0]<0||p[1]<0||p[0]>v.width||p[1]>v.height)return
+ if(!inside(p))return
  if(['door','window'].includes(tool)){
   const h=candidate(p)
   showOpening()
@@ -240,13 +240,14 @@ function form(title,content,apply,remove,side=!!remove){
  }
 }
 function calibrate(l){
- form('Калибровка масштаба',field('known','Расстояние между точками',l,1)+'<small>Изменятся размеры листа, координаты и длины. Толщину стен, высоту и ширину проёмов проверьте отдельно.</small>',()=>{
+ form('Калибровка масштаба',field('known','Расстояние между точками',l,1)+'<small>Изменятся масштаб, координаты и длины. Толщину стен, высоту и ширину проёмов проверьте отдельно.</small>',()=>{
   const k=num('known')/l,v=vplan()
   return ()=>{
    for(const w of [...v.walls,...v.lines])for(const key of ['a','b'])w[key]=w[key].map(n=>n*k)
    v.width*=k;v.height*=k;v.scaled=true
    for(const h of v.holes)h.d=mm(h.d*k)
    for(const a of s.items)if(a[4])a[4].offset=mm(a[4].offset*k)
+   fitCanvas()
   }
  })
 }
@@ -291,7 +292,7 @@ function wallForm(w){
  const main=cmField('len','Длина по оси',lengthOf(w))+cmField('thick','Толщина',w.t,2000)+
   shiftBar([[0,'←'],[1,'↑'],[2,'↓'],[3,'→']])
  const more=advanced(field('high','Высота, мм',w.h,1)+options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+
-  word('material','Материал',w.material)+field('ax','Начало X, мм',w.a[0])+field('ay','Начало Y, мм',w.a[1])+
+  word('material','Материал',w.material)+field('ax','Начало X, мм',w.a[0],-99999999,99999999)+field('ay','Начало Y, мм',w.a[1],-99999999,99999999)+
   field('angle','Угол, °',rotation(w),-360,360)+'<small><b>Участки по граням</b><br>'+runSummary(w)+'</small>')
  form('Стена №'+w.id,main+more,()=>{
   const a=[num('ax'),num('ay')].map((n,i)=>n===mm(w.a[i])?w.a[i]:n)
@@ -398,11 +399,11 @@ function editVector(target){
   return form('Помещение · '+units(r.area)+' м² внутри',word('roomName','Название',roomName(r,+d.room))+word('purpose','Назначение',meta?.purpose||'')+field('ceiling','Высота потолка',meta?.height||2700,1),()=>()=>v.names[r.id]={name:$('roomName').value,purpose:$('purpose').value,height:num('ceiling')},null,true)
  }
  const line=v.lines[d.line]
- form(line.kind+' · '+mm(lengthOf(line))+' мм',word('circuit','Обозначение',line.name)+field('ax','X₁',line.a[0])+field('ay','Y₁',line.a[1])+field('bx','X₂',line.b[0])+field('by','Y₂',line.b[1]),()=>()=>{
+ form(line.kind+' · '+mm(lengthOf(line))+' мм',word('circuit','Обозначение',line.name)+field('ax','X₁',line.a[0],-99999999,99999999)+field('ay','Y₁',line.a[1],-99999999,99999999)+field('bx','X₂',line.b[0],-99999999,99999999)+field('by','Y₂',line.b[1],-99999999,99999999),()=>()=>{
   line.a=[num('ax'),num('ay')];line.b=[num('bx'),num('by')];line.name=$('circuit').value
  },()=>v.lines.splice(+d.line,1))
 }
-const inside=p=>p[0]>=-.01&&p[1]>=-.01&&p[0]<=vplan().width+.01&&p[1]<=vplan().height+.01
+const inside=p=>p.every(n=>Number.isFinite(n)&&Math.abs(n)<1e8)
 function grabWall(e,w){
  const start=coords(e,false),radius=vplan().width/$('plan').clientWidth*13
  const endpoint=distance(start,w.a)<radius?'a':distance(start,w.b)<radius?'b':null
@@ -493,8 +494,8 @@ function report(){
  const v=vplan()
  const table=(head,rows)=>'<table><thead><tr>'+head.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(t=>'<td>'+esc(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
  const extraDims=$('vectors').querySelector('[data-runs]')?'':v.walls.map(wallDimensions).join('')
- const plan=()=>'<svg viewBox="0 0 '+v.width+' '+v.height+'">'+$('vectors').innerHTML+extraDims+v.walls.map(w=>(dimensions?'':note(at(w,lengthOf(w)*.3,180),'№'+w.id,'#323654',160))+note(w.a,'•','#6537c7',220)).join('')+s.items.map((a,i)=>note(locate(a),i+1,'#623ed7',220)).join('')+'</svg>'
- let html='<div class=report><h2>Монтажное задание</h2><p>Эскиз. Размеры в мм. Длины участков измерены между гранями примыкающих стен. Длины стен даны по осям, площади комнат — по внутренним граням. Начало координат в левом верхнем углу, Y направлена вниз. Проверьте замеры на месте. Электромонтаж согласуйте с электриком.</p>'
+ const plan=()=>'<svg viewBox="'+canvasBounds().join(' ')+'">'+$('vectors').innerHTML+extraDims+v.walls.map(w=>(dimensions?'':note(at(w,lengthOf(w)*.3,180),'№'+w.id,'#323654',160))+note(w.a,'•','#6537c7',220)).join('')+s.items.map((a,i)=>note(locate(a),i+1,'#623ed7',220)).join('')+'</svg>'
+ let html='<div class=report><h2>Монтажное задание</h2><p>Эскиз. Размеры в мм. Длины участков измерены между гранями примыкающих стен. Длины стен даны по осям, площади комнат — по внутренним граням. Координаты указаны относительно исходной точки холста. Ось Y направлена вниз. Проверьте замеры на месте. Электромонтаж согласуйте с электриком.</p>'
  html+=problems().map(t=>'<p style="color:#bb491d">'+esc(t)+'</p>').join('')
  html+='<h3>План оборудования и электрики</h3>'+plan()
  html+=table(['№','Модель','Монтаж','От пола','Поворот','Примечание'],s.items.map((a,i)=>{
@@ -528,9 +529,8 @@ function downloadProject(){
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
 function projectMenu(){
- popup('Проект','<button class=wide id=newSheet>Новый чистый план</button><button class=wide id=saveFile>Скачать проект .json</button><button class=wide id=loadFile>Открыть проект .json</button><button class=wide id=report>Монтажное задание</button><button class=wide id=restore>Демоплан</button><input hidden type=file id=importFile accept=".json">')
+ popup('Проект','<button class=wide id=saveFile>Скачать проект .json</button><button class=wide id=loadFile>Открыть проект .json</button><button class=wide id=report>Монтажное задание</button><button class=wide id=restore>Демоплан</button><input hidden type=file id=importFile accept=".json">')
  $('report').onclick=()=>popup('Документация',report(),'Печать / PDF',()=>{$('modal').close();exportProjectPDF()})
- $('newSheet').onclick=()=>form('Чистый план',field('pageW','Ширина листа',12000,500)+field('pageH','Высота листа',9000,500)+'<small>Заменит текущий чертёж с возможностью отмены.</small>',()=>()=>{s={name:'Новый план',img:blank,vector:drawing(num('pageW'),num('pageH')),items:[]};mode(false);$('fit').click()})
  $('restore').onclick=()=>popup('Заменить чертёж демопланом?','Действие можно отменить.','Заменить',()=>commit(()=>{s=structuredClone(demo);mode(false)}))
  $('saveFile').onclick=downloadProject
  $('loadFile').onclick=()=>$('importFile').click()

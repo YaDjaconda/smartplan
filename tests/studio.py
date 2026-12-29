@@ -1,3 +1,4 @@
+from demo import open_demo
 from playwright.sync_api import sync_playwright
 import sys
 with sync_playwright() as pw:
@@ -7,6 +8,7 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e: (errors.append(str(e)),print(e.stack[:300])))
  p.set_default_timeout(2500)
  p.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8087/')
+ open_demo(p)
  p.wait_for_timeout(300)
  p.screenshot(path='/tmp/st.png')
  def go(i):p.click('[data-page="'+str(i)+'"]:is(button)')
@@ -22,7 +24,7 @@ with sync_playwright() as pw:
  p.click('#files')
  with p.expect_download() as dl:p.click('#saveFile')
  path=dl.value.path()
- p.click('#newSheet');p.click('#ok')
+ p.click('#cancel');p.click('#undo')
  p.click('#files');p.set_input_files('#importFile',path);p.click('#ok')
  assert p.evaluate("s.rules.at(-1).actions[1].delay===120 && s.wires[0][1]===2 && deviceName(0)==='Ночник'")
  go(3)
