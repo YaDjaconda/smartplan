@@ -58,10 +58,11 @@ function hoverMarker(i){
  if(page!==1||dragMount||selected!=null)return
  clearTimeout(hoverTimer)
  hoverDevice=i
- const pin=$("pins").children[i],rect=pin.getBoundingClientRect(),bounds=stage.getBoundingClientRect()
+ const index=markerIndex(i)
+ const pin=$("pins").children[index],rect=pin.getBoundingClientRect(),bounds=stage.getBoundingClientRect()
  pin.classList.toggle("nearRight",rect.right>bounds.right-200)
  pin.classList.toggle("nearTop",rect.top<bounds.top+130)
- for(const p of $('pins').children)p.classList.toggle('overPin',+p.dataset.j===i)
+ for(const p of $('pins').children)p.classList.toggle('overPin',+p.dataset.j===index)
  for(const b of $('catalog').querySelectorAll('[data-device]'))b.classList.toggle('overPin',+b.dataset.device===i)
  drawMounts()
 }

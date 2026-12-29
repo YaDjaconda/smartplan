@@ -20,9 +20,10 @@ function frameFor(a){
  const parent=s.items[i]
  return parent&&deviceGroup(parent)===5?parent:null
 }
-function frameStyle(a){
- if(!frameFor(a))return ''
- return 'margin-left:'+((a[5].slot%2)*32-16)+'px;margin-top:'+(-32-32*Math.floor(a[5].slot/2))+'px'
+// Keep device indices stable for links and lists, but share the frame's marker.
+function markerIndex(i){
+ const a=s.items[i]
+ return frameFor(a)?a[5].frame:i
 }
 function validateDevices(data){
  if(!Array.isArray(data.logical??[]))throw Error()
@@ -152,7 +153,7 @@ function highlightDevice(i,center){
  row.parentElement.open=true
  row.classList.add('pickedDevice')
  if(innerWidth>820)row.scrollIntoView({block:'nearest'})
- const pin=$('pins').children[i]
+ const pin=$('pins').children[markerIndex(i)]
  pin.classList.add('pickedDevice')
  drawMounts()
  if(center){

@@ -122,13 +122,17 @@ function drawLinks(){
   if(rule.guard!=null)line(rule.guard,rule.source,false)
   for(const a of rule.actions)line(rule.source,a.target,false)
  }
+ const visible=page===3?new Set(s.items.flatMap((_,i)=>inDocument(i)?[markerIndex(i)]:[])):null
+ const involved=r?participants(r).map(markerIndex):[]
+ const source=r?markerIndex(r.source):null
+ const guard=r?.guard!=null?markerIndex(r.guard):null
  pins.forEach((p,i)=>{
-  p.classList.toggle('dim',!!r&&!participants(r).includes(i))
-  p.classList.toggle('source',r?.source===i)
-  p.classList.toggle('guard',r?.guard===i)
-  p.classList.toggle('target',!!r&&r.source!==i&&participants(r).includes(i))
+  p.classList.toggle('dim',!!r&&!involved.includes(i))
+  p.classList.toggle('source',source===i)
+  p.classList.toggle('guard',guard===i)
+  p.classList.toggle('target',!!r&&source!==i&&involved.includes(i))
   p.classList.remove('pulse')
-  p.hidden=page===3&&!inDocument(i)
+  p.hidden=markerIndex(i)!==i||!!visible&&!visible.has(i)
  })
 }
 const legacyEvents=i=>({motion:['Есть движение','Нет движения'],leak:['Обнаружена протечка'],door:['Открыто','Закрыто'],button:['Нажатие','Двойное нажатие'],temp:['Температура выше порога','Температура ниже порога'],wired:['Включено','Выключено'],relay:['Включено','Выключено'],socket:['Включено','Выключено'],speaker:['Голосовая команда'],hub:s.items[i][0]!==7?['Голосовая команда']:[],camera:['Есть движение']})[kind(i)]||[]
@@ -210,7 +214,7 @@ function automation(){
    for(const p of $('pins').children)p.classList.remove('pulse')
    if(i===steps.length){clearInterval(simulation);$('now').textContent=$('playback').textContent='Готово · условие принято выполненным, задержки ускорены';return}
    const [id,text]=steps[i++]
-   $('pins').children[id].classList.add('pulse')
+   $('pins').children[markerIndex(id)].classList.add('pulse')
    $('now').textContent=$('playback').textContent=text
   }
   tick();simulation=setInterval(tick,1500)
@@ -276,8 +280,8 @@ function printLayers(){
   const geometry=$('vectors').cloneNode(true)
   geometry.querySelectorAll('#trace,[data-runs]').forEach(el=>el.remove())
   const connections=lines.map(([i,j])=>segment(locate(s.items[i]),locate(s.items[j]),n===6?'stroke="#138790" stroke-width="24"':'stroke="#7148ea" stroke-width="24" stroke-dasharray="75 50"')).join('')
-  const marks=ids.map(i=>note(locate(s.items[i]),i+1,'#5632d8',235)).join('')
-  pages.push('<div class="report layerPage"><h2>'+esc(s.name)+' · '+(sheets[n]||'Физические связи')+'</h2><svg viewBox="'+canvasBounds().join(' ')+'">'+geometry.innerHTML+connections+marks+'</svg><table>'+ids.map(i=>'<tr><td>'+esc(caption(i))+'</td><td>'+esc(roomTitle(roomOf(i)))+'</td><td>'+esc(types[s.items[i][0]][0])+'</td></tr>').join('')+'</table></div>')
+  const marks=[...new Set(ids.map(markerIndex))].map(i=>note(locate(s.items[i]),i+1,'#5632d8',235)).join('')
+  pages.push('<div class="report layerPage"><h2>'+esc(s.name)+' · '+(sheets[n]||'Физические связи')+'</h2><svg viewBox="'+canvasBounds().join(' ')+'">'+geometry.innerHTML+connections+marks+'</svg><table>'+ids.map(i=>'<tr><td>'+esc(caption(i))+(markerIndex(i)===i?'':' · рамка №'+(markerIndex(i)+1))+'</td><td>'+esc(roomTitle(roomOf(i)))+'</td><td>'+esc(types[s.items[i][0]][0])+'</td></tr>').join('')+'</table></div>')
  }
  return pages.join('')
 }

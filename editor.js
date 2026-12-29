@@ -469,14 +469,14 @@ function drawPins(numbered=false){
  const v=vplan()
  return s.items.map((a,j)=>{
   const t=a[0],p=locate(a),look=deviceLook(a)
-  return '<button class=pin data-j="'+j+'" title="'+(j+1)+' · '+esc(deviceName(j))+'" style="'+pos(100*p[0]/v.width,100*p[1]/v.height)+'--c:'+look.color+';'+frameStyle(a)+'">'+(numbered?j+1:icon(look.icon))+'</button>'
+  return '<button class=pin data-j="'+j+'" title="'+(j+1)+' · '+esc(deviceName(j))+'" style="'+pos(100*p[0]/v.width,100*p[1]/v.height)+'--c:'+look.color+';"'+(frameFor(a)?' hidden':'')+'>'+(numbered?j+1:icon(look.icon))+'</button>'
  }).join('')
 }
 function report(){
  const v=vplan()
  const table=(head,rows)=>'<table><thead><tr>'+head.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(t=>'<td>'+esc(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
  const extraDims=$('vectors').querySelector('[data-runs]')?'':v.walls.map(wallDimensions).join('')
- const plan=()=>'<svg viewBox="'+canvasBounds().join(' ')+'">'+$('vectors').innerHTML+extraDims+v.walls.map(w=>(dimensions?'':note(at(w,lengthOf(w)*.3,180),'№'+w.id,'#323654',160))+note(w.a,'•','#6537c7',220)).join('')+s.items.map((a,i)=>note(locate(a),i+1,'#623ed7',220)).join('')+'</svg>'
+ const plan=()=>'<svg viewBox="'+canvasBounds().join(' ')+'">'+$('vectors').innerHTML+extraDims+v.walls.map(w=>(dimensions?'':note(at(w,lengthOf(w)*.3,180),'№'+w.id,'#323654',160))+note(w.a,'•','#6537c7',220)).join('')+s.items.map((a,i)=>frameFor(a)?'':note(locate(a),i+1,'#623ed7',220)).join('')+'</svg>'
  let html='<div class=report><h2>Монтажное задание</h2><p>Эскиз. Размеры в '+lengthUnit()+'. Длины участков измерены между гранями примыкающих стен. Длины стен даны по осям, площади комнат — по внутренним граням. Координаты указаны относительно исходной точки холста. Ось Y направлена вниз. Проверьте замеры на месте. Электромонтаж согласуйте с электриком.</p>'
  html+=problems().map(t=>'<p style="color:#bb491d">'+esc(t)+'</p>').join('')
  html+='<h3>План оборудования и электрики</h3>'+plan()

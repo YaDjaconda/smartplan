@@ -58,6 +58,13 @@ with sync_playwright() as pw:
  p.select_option('#slot0','16');p.select_option('#slot1','17');p.select_option('#slot2','-3')
  save()
  assert p.evaluate('s.items.length===23 && s.items[22][5].frame===21 && s.items[16][5].slot===0')
+ for j in [16,17,22]:
+  assert p.locator(f'.pin[data-j="{j}"]').is_hidden()
+ p.fill('#query','Test socket')
+ p.click('[data-device="16"]')
+ assert p.input_value('#nickname')=='Test socket'
+ assert p.is_visible('.pin.pickedDevice[data-j="21"]')
+ p.click('#cancel')
  p.reload();p.wait_for_selector('.item')
  assert p.evaluate('s.items[16][5].protocol==="Matter" && s.items[17][5].channels[1].dim && s.items[18][5].rgb && s.items[19][5].metrics.length===2 && s.items[20][5].hub')
  p.fill("#query","Датчик")
@@ -71,6 +78,7 @@ with sync_playwright() as pw:
  p.click('[data-device="21"]')
  p.click('#removeObject')
  assert p.evaluate('s.items.length===22 && !frameFor(s.items[16]) && !frameFor(s.items[21])')
+ assert p.is_visible('.pin[data-j="16"]')
  p.click('#undo')
  assert p.evaluate('frameFor(s.items[16])===s.items[21]')
  assert not errors,errors
