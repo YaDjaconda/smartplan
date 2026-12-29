@@ -30,3 +30,7 @@ body[data-page="0"] #stage :is(.bar.tools,#dims,[data-tool="calibrate"],#rooms){
 #stage:has(#base:not([src="blank.svg"])) [data-room] polygon{opacity:.035}
 #stage #vectors [data-room]:hover polygon{fill:#e8e3ff;opacity:.75}
 #print #plan{overflow:hidden;filter:none}
+
+#inlineSize{position:absolute;z-index:2;pointer-events:auto;display:flex;align-items:center;gap:4px;padding:6px 8px;background:#29292e;color:#cccbd4;border-radius:6px;box-shadow:0 3px 10px #1113;font-size:11px}
+#inlineSize input{width:50px;min-width:0;height:20px;padding:0;border:0;background:transparent;color:white;font-size:13px;text-align:center;outline:none;box-shadow:none;font-variant-numeric:tabular-nums}
+#inlineSize input::selection{background:#2577bb;color:white}

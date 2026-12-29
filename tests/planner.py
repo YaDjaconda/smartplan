@@ -39,8 +39,18 @@ with sync_playwright() as pw:
  assert p.locator('.measureEdit').first.inner_text() in p.inner_text('#gaps')
  assert p.evaluate("!!wallChange(wallBy(5),wallBy(5).a,[5320,1500]).error")
  p.screenshot(path='/tmp/pscreen.png')
+ sizes=p.locator(".measureEdit")
+ sizes.first.click();press("ArrowUp");press("Escape")
+ assert p.evaluate("openingBy(6).size")==900
+ sizes.first.click();p.keyboard.type("90,5");press("Enter")
+ assert sizes.first.inner_text()=="90,5 см"
+ sizes.last.click();p.keyboard.type("9999");press("Enter")
+ assert p.is_visible("#planNotice") and sizes.first.inner_text()=="90,5 см"
+ sizes.last.click();p.keyboard.type("120");press("ArrowUp");press("Tab")
+ assert sizes.last.inner_text()=="121 см"
+ press("Control+z");press("Control+z");click(5320/12000,.45)
  p.locator('.measureEdit').nth(1).click()
- p.fill('#measureValue','80');p.click('#ok')
+ p.fill('#inlineSize input','80');press('Enter')
  assert p.evaluate('openingBy(6).size')==800
  click(5320/12000,.45);press('Control+d')
  assert p.evaluate('s.vector.holes.length')==2

@@ -260,16 +260,53 @@ function selectionUI(){
   const [a,b]=openingBounds(w,obj),l=obj.d-obj.size/2,r=obj.d+obj.size/2
   const side=obj.reverse?1:-1
   for(const [key,value,pos] of [['left',l-a,(a+l)/2],['width',obj.size,obj.d],['right',b-r,(b+r)/2]]){
-   atButton(pos,side,cmText(value),()=>editMeasure(({left:'Отступ от начала',right:'Отступ от конца',width:'Ширина проёма'})[key],value,n=>{
-    const h={...obj}
-    if(key==='width')h.size=n
-    else h.d=key==='left'?a+n+obj.size/2:b-n-obj.size/2
-    return allowedHole(w,h)?{apply:()=>Object.assign(obj,h)}:{error:'Не хватает места для проёма.'}
-   },key==='width'?1:0))
+   atButton(pos,side,cmText(value),e=>editOpeningSize(e.currentTarget,w,obj,key,value,a,b))
   }
  }else{
   atButton(lengthOf(w)/2,-1,'Ось · '+cmText(lengthOf(w)),()=>editAxis(w))
  }
+}
+function editOpeningSize(button,w,obj,key,value,a,b){
+ const title={left:'Отступ от начала',right:'Отступ от конца',width:'Ширина проёма'}[key]
+ const box=document.createElement('label')
+ box.id='inlineSize'
+ box.innerHTML='<input inputmode="decimal" aria-label="'+title+', см"><span>см</span>'
+ const input=box.firstChild
+ input.value=String(mm(value)/10).replace('.',',')
+ button.after(box)
+ box.style.left=Math.max(4,Math.min(stage.clientWidth-box.offsetWidth-4,button.offsetLeft+(button.offsetWidth-box.offsetWidth)/2))+'px'
+ box.style.top=Math.max(4,button.offsetTop+(button.offsetHeight-box.offsetHeight)/2)+'px'
+ function finish(save){
+  if(!box.isConnected)return
+  input.onblur=null
+  box.remove()
+  if(!save)return
+  const n=Math.round(Number(input.value.replace(',','.'))*10)
+  if(n===mm(value))return
+  const h={...obj}
+  if(key==='width')h.size=n
+  else h.d=key==='left'?a+n+obj.size/2:b-n-obj.size/2
+  if(!/^\d+(?:[.,]\d)?$/.test(input.value.trim())||h.d-h.size/2<a-.01||h.d+h.size/2>b+.01||!allowedHole(w,h)){
+   notifyPlan('Проверьте размер и свободное место на стене.')
+   return
+  }
+  commit(()=>Object.assign(obj,h))
+  selectPlan('hole',h.id)
+ }
+ input.onblur=()=>finish(true)
+ input.onkeydown=e=>{
+  e.stopPropagation()
+  if(e.key==='Enter'||e.key==='Escape'){
+   e.preventDefault()
+   finish(e.key==='Enter')
+  }else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+   e.preventDefault()
+   const n=Number(input.value.replace(',','.'))
+   if(Number.isFinite(n))input.value=String(Math.round((n+(e.key==='ArrowUp'?1:-1)*(e.shiftKey?10:1))*10)/10).replace('.',',')
+  }
+ }
+ input.focus({preventScroll:true})
+ input.select()
 }
 function openingBounds(w,h){
  return freeRuns(w,vplan().walls,vplan().holes,h.id).find(([a,b])=>h.d>=a&&h.d<=b)||[0,lengthOf(w)]
