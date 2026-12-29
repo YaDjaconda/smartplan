@@ -109,8 +109,21 @@ function inspectDevice(i,center=false,pane=0,sub='',scroll=0){
     '<div id="frameGraphic" class="'+(d.vertical?'verticalFrame':'')+'">'+slots.map((n,j)=>'<button data-slot="'+j+'">'+icon(n<0?'plus':deviceLook(s.items[n]).icon)+'</button>').join('')+'</div>'+
     groupBox(slots.map((n,j)=>selectBox('slot'+j,'Секция '+(j+1),[[-1,'Свободна'],[-2,'＋ Новая розетка'],[-3,'＋ Новый выключатель'],...s.items.flatMap((b,k)=>deviceGroup(b)<2&&(!frameFor(b)||n===k)?[[k,deviceName(k)]]:[])],n)).join(''))
    box.innerHTML=html
-   segment('direction',n=>prop({vertical:!!n}))
-   segment('sectionCount',n=>update(()=>{a[5]={...d,sections:n+1};assignSlots(i,slots.slice(0,n+1));syncFrame(i)}))
+   function fits(patch){
+    const face=deviceFace(a),m=a[4]
+    if(!face&&m?.kind==='Потолок'){
+     const room=roomSurfaces[roomOf(i)],p=locate(a),half=frameHalf(a,{...d,...patch})
+     if(room&&roomLimits(room.rings,p).some((edge,k)=>Math.abs(edge-p[k>>1])<half[k>>1])){
+      error('Рамка выходит за границу потолка.')
+      return false
+     }
+    }
+    if(!face||m.hole||frameFits(face,faceX(face,m.offset),m.height,frameHalf(a,{...d,...patch})))return true
+    error('Рамка не помещается. Сдвиньте её от края стены или проёма.')
+    return false
+   }
+   segment('direction',n=>fits({vertical:!!n})&&prop({vertical:!!n}))
+   segment('sectionCount',n=>fits({sections:n+1})&&update(()=>{a[5]={...d,sections:n+1};assignSlots(i,slots.slice(0,n+1));syncFrame(i)}))
    slots.forEach((v,j)=>change('slot'+j,value=>update(()=>{slots[j]=+value;assignSlots(i,slots);syncFrame(i)})))
    for(const b of $('frameGraphic').children)b.onclick=()=>{const el=$('slot'+b.dataset.slot);el.focus();el.showPicker?.()}
   }else box.innerHTML=html
@@ -158,7 +171,8 @@ function inspectDevice(i,center=false,pane=0,sub='',scroll=0){
 function mountPanel(i,box,update,error){
  const a=s.items[i],m=a[4]||{},d=deviceData(i),g=deviceGroup(a),f=deviceFace(a)
  const parent=frameFor(a),o=openingBy(m.hole)
- const type=parent?'Рамка':o?.kind||(m.wid?'Стена':mountInfo(a)[0]==='ceiling'?'Потолок':'Произвольное')
+ const [rx,ry]=frameHalf(a)
+ const type=parent?'Рамка':o?.kind||(m.wid?'Стена':(a[4]?.kind==='Потолок'||mountInfo(a)[0]==='ceiling')?'Потолок':'Произвольное')
  const room=roomSurfaces[roomOf(i)],v=vplan()
  const types=['Произвольное','Потолок','Стена',...(g<2?['Рамка']:[]),'Дверь','Окно']
  const rooms=roomSurfaces.map(r=>[r.index,roomTitle(r.index)])
@@ -187,6 +201,7 @@ function mountPanel(i,box,update,error){
     from=o.x+o.size/2
    }
   }
+  if(rx&&!hole&&!frameFits(face,left,h,[rx,ry]))return error('Рамка выходит за край стены или попадает в проём.')
   if(!hole&&(left==null||faceOpenings(face).some(o=>Math.abs(left-o.x)<o.size/2&&h>=o.sill&&h<o.sill+o.h)))return error('Точка попадает в проём.')
   const offset=hole?0:mm(faceD(face,left))
   place({kind:hole?'Проём':'Стена',wid:face.w.id,side:face.side,hole:hole?.id||0,height:hole?hole.sill+mm(hole.h/2):h,offset,...(hole?{}:{left,faceKey:face.key})},r,at(face.w,hole?.d??offset,face.side*face.w.t/2))
@@ -230,9 +245,10 @@ function mountPanel(i,box,update,error){
   const pt=f?[faceX(f,m.offset+(o?.d||0)),h-m.height]:p
   const pad=Math.max(w,h)/14
   const shape=f?'<rect width="'+w+'" height="'+h+'"/>'+faceOpenings(f).map(o=>'<rect x="'+(o.x-o.size/2)+'" y="'+(h-o.h-o.sill)+'" width="'+o.size+'" height="'+o.h+'" fill="#dbeeff"/>').join(''):'<path fill-rule="evenodd" d="'+ringPath(room)+'"/>'
-  html+='<button id="openElevation"><svg viewBox="'+[x-pad,y-pad,w+pad*2,h+pad*2].join(' ')+'"><g fill="white" stroke="#64758a" stroke-width="'+pad/8+'">'+shape+'</g><circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="'+pad*.43+'" fill="'+d.color+'"/></svg>'+(surfaceView?'К плану квартиры':'Открыть развёртку')+' ↗</button>'
+  const marker=rx?'<rect x="'+(pt[0]-rx)+'" y="'+(pt[1]-ry)+'" width="'+2*rx+'" height="'+2*ry+'" fill="'+d.color+'"/>':'<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="'+pad*.43+'" fill="'+d.color+'"/>'
+  html+='<button id="openElevation"><svg viewBox="'+[x-pad,y-pad,w+pad*2,h+pad*2].join(' ')+'"><g fill="white" stroke="#64758a" stroke-width="'+pad/8+'">'+shape+'</g>'+marker+'</svg>'+(surfaceView?'К плану квартиры':'Открыть развёртку')+' ↗</button>'
  }
- if(!parent&&f&&!o)html+='<h3>Положение</h3>'+groupBox(lengthField('fromLeft','От левого края',faceX(f,m.offset),0,mm(f.width))+lengthField('fromFloor','От пола',m.height,0,roomSurfaces[f.room].ceiling))
+ if(!parent&&f&&!o)html+='<h3>Положение</h3>'+groupBox(lengthField('fromLeft','От левого края',faceX(f,m.offset)-rx,0,mm(f.width)-2*rx)+lengthField('fromFloor','От пола',m.height-ry,0,roomSurfaces[f.room].ceiling-2*ry))
  else if(!parent&&type!=='Потолок')html+=groupBox((o?lengthField('holeOffset','От центра',m.offset,-o.size/2,o.size/2):'')+lengthField('fromFloor','От пола',m.height||0,0,room?.ceiling||2700))
  box.innerHTML=html
  $('mount').onchange=e=>setType(e.target.value)
@@ -243,7 +259,7 @@ function mountPanel(i,box,update,error){
  for(const field of box.querySelectorAll('input'))field.onchange=()=>{
   if(!field.reportValidity())return
   const h=readLength('fromFloor')
-  if(f&&!o)return wallMount(f,null,readLength('fromLeft'),h)
+  if(f&&!o)return wallMount(f,null,readLength('fromLeft')+rx,h+ry)
   place({...m,kind:m.kind||'Свободно',height:h,offset:o?readLength('holeOffset'):0})
  }
 }

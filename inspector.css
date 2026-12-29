@@ -28,7 +28,6 @@
 #deviceForm .connected button:first-child,#pickLink button{width:100%;justify-content:start}
 #deviceForm #removeObject,#errorText{color:#bd2443}
 #frameGraphic.verticalFrame,.faceFrame.verticalFrame{flex-direction:column}
-body[data-page="1"] #stage .pin.upright:not(.overPin,.pickedDevice)::before{transform:rotate(90deg)}
 #deviceForm :is(.deviceTabs,.segments) button{justify-content:center;text-align:center}
 #deviceForm .deviceTabs button{background:transparent}
 #deviceForm .deviceTabs button:hover{background:#f6f5ff}

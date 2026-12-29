@@ -3,12 +3,12 @@ body[data-page="1"] #stage .pin::before{content:'';position:absolute;width:10px;
 body[data-page="1"] #stage .pin[data-shape=free]::before{background:white;border:2px solid var(--c)}
 body[data-page="1"] #stage .pin[data-shape=hole]::before{transform:rotate(45deg);border-radius:2px}
 body[data-page="1"] #stage .pin[data-shape=wall]::before{width:14px;height:8px;border-radius:0 0 9px 9px;transform:rotate(var(--angle)) translateY(4px)}
-body[data-page="1"] #stage .pin[data-shape=frame]::before{width:calc(9px + 6px * var(--sections));border-radius:3px}
+body[data-page="1"] #stage .pin[data-shape=frame]::before{width:calc(var(--mm)*var(--fw));height:calc(var(--mm)*var(--fh));transform:rotate(var(--angle,0deg));border-radius:1px;background:repeating-linear-gradient(var(--split),var(--c) 0 calc(80 * var(--mm) - .7px),white 0 calc(80 * var(--mm)));transition:none}
 body[data-page="1"] #stage .pin svg{position:relative;width:18px;height:18px;opacity:0;pointer-events:none}
 body[data-page="1"] #stage .pin:is(.overPin,.pickedDevice,.overPin:focus){z-index:5}
-body[data-page="1"] #stage .pin:is(.overPin,.pickedDevice)::before{background:var(--c);border-radius:50%;width:32px;height:32px;transform:none;border:2px solid white;box-shadow:0 2px 7px #23264047}
+body[data-page="1"] #stage .pin:not([data-shape=frame]):is(.overPin,.pickedDevice)::before{background:var(--c);border-radius:50%;width:32px;height:32px;transform:none;border:2px solid white;box-shadow:0 2px 7px #23264047}
 body[data-page="1"] #stage .pin.pickedDevice::before{outline:2px solid var(--p)}
-body[data-page="1"] #stage .pin:is(.overPin,.pickedDevice) svg{opacity:1}
+body[data-page="1"] #stage .pin:not([data-shape=frame]):is(.overPin,.pickedDevice) svg{opacity:1}
 body[data-page="1"] #stage .pin.overPin{z-index:6}
 body[data-page="1"] #stage .pin.overPin::after{content:attr(data-hint);position:absolute;bottom:44px;left:46px;width:max-content;max-width:210px;overflow-wrap:anywhere;background:#25243c;color:white;padding:6px 9px;border-radius:7px;font:500 11px m,sans-serif;pointer-events:none}
 body[data-page="1"] #pins:has(.pickedDevice) .pin:not(.pickedDevice,.overPin){opacity:.65}
@@ -28,3 +28,5 @@ body[data-page="1"] #pins:has(.pickedDevice) .pin:not(.pickedDevice,.overPin){op
 body[data-page="1"] #stage .pin.overPin.nearRight::after{left:auto;right:46px}
 body[data-page="1"] #stage .pin.overPin.nearTop::after{bottom:auto;top:44px}
 body[data-page="1"] #stage:has(#mountLines input) .pin::after{display:none}
+body[data-page="1"] #stage .pin[data-shape=frame]:is(.overPin,.pickedDevice)::before{outline:2px solid var(--p);outline-offset:1px}
+body[data-page="1"] #stage .pin[data-shape=frame]::before{pointer-events:auto;border:0;box-shadow:0 0 0 .6px white}

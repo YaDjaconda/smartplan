@@ -44,12 +44,17 @@ function markDevices(){
   const i=+pin.dataset.j,a=s.items[i],m=a[4],w=wallBy(m?.wid)
   const [shape,label]=mountInfo(a)
   pin.dataset.shape=shape
-  pin.classList.toggle('upright',shape==='frame'&&!!a[5]?.vertical)
+  if(shape==='frame'){
+   const [rx,ry]=frameHalf(a)
+   pin.style.setProperty('--fw',rx*2)
+   pin.style.setProperty('--fh',w?sectionMM:ry*2)
+   pin.style.setProperty('--split',!w&&a[5]?.vertical?'to bottom':'to right')
+  }
   pin.dataset.hint=deviceName(i)+' · '+label
   pin.setAttribute('aria-label',pin.dataset.hint)
   if(page===1)pin.removeAttribute('title')
   if(w)pin.style.setProperty('--angle',(Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])+(m.side===-1?Math.PI:0))+'rad')
-  pin.style.setProperty('--sections',a[5]?.sections||1)
+
   pin.onpointerenter=pin.onfocus=()=>hoverMarker(i)
   pin.onpointerleave=pin.onblur=leaveMarker
  }
@@ -78,20 +83,21 @@ function leaveMarker(){
 }
 const roomCache=new WeakMap()
 function mountMeasurements(a,full){
- const p=locate(a),m=a[4],w=wallBy(m?.wid)
+ const p=locate(a),m=a[4],w=wallBy(m?.wid),half=frameHalf(a)
  if(w){
   const d=m.offset+(openingBy(m.hole)?.d||0)
   const face=wallRuns(w,vplan().walls).find(f=>f.side===m.side)
   let [l,r]=face?.spans.find(([x,y])=>x<=d&&d<=y)||[0,lengthOf(w)]
   for(const h of openings(w)){
+   if(half[0]&&(m.height+half[1]<=h.sill||m.height-half[1]>=h.sill+h.h))continue
    const left=h.d-h.size/2,right=h.d+h.size/2
    if(right<=d)l=Math.max(l,right)
    if(left>=d)r=Math.min(r,left)
   }
   const end=n=>at(w,n,m.side*w.t/2)
-  return [{end:end(l),value:d-l},{end:end(r),value:r-d},{value:m.height}]
+  return [{end:end(l),value:d-l-half[0],inset:half[0]},{end:end(r),value:r-d-half[0],inset:half[0]},{value:m.height-half[1]}]
  }
- if(mountInfo(a)[0]!=='ceiling')return []
+ if(mountInfo(a)[0]!=='ceiling'&&!(half[0]&&m?.kind==='Потолок'))return []
  const room=roomList.find(r=>roomContains([r.points],p))
  if(!room)return []
  if(!roomCache.has(room))roomCache.set(room,finishedRoom(room))
@@ -99,12 +105,12 @@ function mountMeasurements(a,full){
  if(!rings||!roomContains(rings,p))return []
  const limits=roomLimits(rings,p)
  return limits.flatMap((edge,k)=>{
-  const axis=k>>1,value=Math.abs(edge-p[axis]),end=p.slice()
+  const axis=k>>1,value=Math.abs(edge-p[axis])-half[axis],end=p.slice()
   if(!Number.isFinite(value)||(!full&&k%2))return []
   end[axis]=edge
-  return [{end,value,change:n=>{
+  return [{end,value,inset:half[axis],change:n=>{
    const q=p.slice()
-   q[axis]=edge+(k%2?-n:n)
+   q[axis]=edge+(k%2?-1:1)*(n+half[axis])
    return roomContains(rings,q)?q:null
   }}]
  })
@@ -113,23 +119,26 @@ function drawMounts(){
  const root=$('mountLines')
  if(!root||root.querySelector('input:focus'))return
  root.replaceChildren()
- if(page!==1||!['one','all'].includes(rulerMode))return
+ if(page!==1)return
  const active=hoverDevice??Number($('pins').querySelector('.pickedDevice')?.dataset.j)
  const v=vplan(),scale=$('plan').getBoundingClientRect().width/v.width
  if(!scale)return
+ $('pins').style.setProperty('--mm',scale+'px')
+ if(!['one','all'].includes(rulerMode))return
  const placed=[]
  function draw(a,full){
   if(frameFor(a))return
   const [x,y]=locate(a).map(t=>t*scale)
-  for(const {end,value,change} of mountMeasurements(a,full)){
+  for(const {end,value,change,inset=0} of mountMeasurements(a,full)){
    let left=x,top=end?y:y+28
    if(end){
     const dx=end[0]*scale-x,dy=end[1]*scale-y
     const line=document.createElement('div')
     line.className='mountGuide'
-    line.style.cssText='left:'+x+'px;top:'+y+'px;width:'+Math.hypot(dx,dy)+'px;transform:rotate('+Math.atan2(dy,dx)+'rad)'
+    const len=Math.hypot(dx,dy),cut=Math.min(inset*scale,len),ratio=len?cut/len:0
+    line.style.cssText='left:'+(x+dx*ratio)+'px;top:'+(y+dy*ratio)+'px;width:'+(len-cut)+'px;transform:rotate('+Math.atan2(dy,dx)+'rad)'
     root.append(line)
-    left+=dx/2;top+=dy/2
+    left+=dx*(1+ratio)/2;top+=dy*(1+ratio)/2
     if(Math.abs(dx)>Math.abs(dy)){top-=13;if(Math.abs(dx)<86)left=x+Math.sign(dx||1)*42}
     else if(Math.abs(dy)<64)top=y+Math.sign(dy||1)*31
    }

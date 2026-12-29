@@ -92,7 +92,7 @@ function openSurface(r,f){
 function surfaceOf(i){
  const a=s.items[markerIndex(i)],f=deviceFace(a)
  const r=roomSurfaces[f?.room??roomOf(i)]
- return {r,f,kind:f?'Стены':mountInfo(a)[0]==='ceiling'?'Потолок':null}
+ return {r,f,kind:f?'Стены':(a[4]?.kind==='Потолок'||mountInfo(a)[0]==='ceiling')?'Потолок':null}
 }
 function currentRoom(){return roomSurfaces.find(r=>r.id===surfaceView?.id)}
 function currentFace(){return surfaceView?.kind==='Стены'?currentRoom()?.faces.find(f=>f.key===surfaceView.key):null}
@@ -156,6 +156,18 @@ function paintRoom(){
  if(f){$('prevFace').onclick=()=>rotateFace(-1);$('nextFace').onclick=()=>rotateFace(1)}
  paintSurface()
 }
+// Mount coordinates remain centres, including projects saved before scaled frames.
+const sectionMM=80
+function frameHalf(a,d=a[5]){
+ if(deviceGroup(a)!==5)return [0,0]
+ const half=sectionMM/2,n=d?.sections||1
+ return d?.vertical?[half,n*half]:[n*half,half]
+}
+function frameFits(face,left,height,[rx,ry]){
+ const ceiling=roomSurfaces[face.room].ceiling
+ return left>=rx-.5&&left<=face.width-rx+.5&&height>=ry&&height<=ceiling-ry&&
+  !faceOpenings(face).some(o=>Math.abs(left-o.x)<o.size/2+rx-.001&&height+ry>o.sill&&height-ry<o.sill+o.h)
+}
 function surfacePoint(i){
  const a=s.items[i],f=currentFace(),m=a[4]
  return f?[faceX(f,m.offset+(openingBy(m.hole)?.d||0)),currentRoom().ceiling-m.height]:locate(a)
@@ -208,7 +220,7 @@ function paintSurface(){
  for(const i of surfaceDevices()){
   const a=s.items[i]
   if(frameFor(a))continue
-  const p=surfacePoint(i),look=deviceLook(a)
+  const p=surfacePoint(i),look=deviceLook(a),half=frameHalf(a)
   const active=+selectedPin?.dataset.j===i
   const b=add('button','facePin'+(active?' chosen':''),p,icon(look.icon))
   b.onpointerenter=()=>hoverMarker(i)
@@ -217,7 +229,12 @@ function paintSurface(){
   b.dataset.index=i;b.title=deviceName(i);b.style.setProperty('--c',look.color)
   if(deviceGroup(a)===5){
    b.classList.add('faceFrame')
-  if(a[5]?.vertical)b.classList.add('verticalFrame')
+   const scale=svg.getScreenCTM().a
+   b.style.width=2*half[0]*scale+'px'
+   b.style.height=2*half[1]*scale+'px'
+   b.style.setProperty('--section',sectionMM*scale+'px')
+   b.title+=' · '+lengthText(half[0]*2)+' × '+lengthText(half[1]*2)
+   if(a[5]?.vertical)b.classList.add('verticalFrame')
    b.innerHTML=Array.from({length:a[5]?.sections||1},(_,slot)=>{
     const child=s.items.find(j=>j[5]?.frame===i&&j[5].slot===slot)
     return '<span data-section="'+slot+'">'+icon(child?deviceLook(child).icon:'plus')+'</span>'
@@ -226,28 +243,35 @@ function paintSurface(){
   if((active||rulerMode==='all')&&rulerMode!=='off'&&!a[4]?.hole){
    const limits=f?[0,w,0,h]:roomLimits(r.rings,p)
    if(f)for(const o of faceOpenings(f)){
+    if(half[0]&&(h-p[1]+half[1]<=o.sill||h-p[1]-half[1]>=o.sill+o.h))continue
     if(o.x+o.size/2<=p[0])limits[0]=Math.max(limits[0],o.x+o.size/2)
     if(o.x-o.size/2>=p[0])limits[1]=Math.min(limits[1],o.x-o.size/2)
    }
    limits.forEach((edge,k)=>{
     if(!Number.isFinite(edge)||(!active&&(k===1||k===(f?2:3))))return
-    const axis=k>>1,q=p.slice()
+    const axis=k>>1,q=p.slice(),start=p.slice()
+    start[axis]+=(k%2?1:-1)*half[axis]
     q[axis]=edge
-    svg.insertAdjacentHTML('beforeend',faceLine({a:p,b:q},'stroke="#7151ec" stroke-dasharray="4 4" pointer-events="none"'))
-    q[axis]=(edge+p[axis])/2
+    svg.insertAdjacentHTML('beforeend',faceLine({a:start,b:q},'stroke="#7151ec" stroke-dasharray="4 4" pointer-events="none"'))
+    q[axis]=(edge+start[axis])/2
     const input=add('input','faceGap',q,'')
-    const pixels=Math.abs(point(p)[axis]-point(q)[axis])
-    const minGap=axis===0?(deviceGroup(a)===5?94:47):32
-    if(pixels<minGap)input.style[axis===0?'left':'top']=point(p)[axis]+(k%2?1:-1)*minGap+'px'
-    input.defaultValue=lengthLabel(Math.abs(edge-p[axis]))
+    const pixels=Math.abs(point(start)[axis]-point(q)[axis])
+    const minGap=axis===0?47:32
+    if(pixels<minGap)input.style[axis===0?'left':'top']=point(start)[axis]+(k%2?1:-1)*minGap+'px'
+    input.defaultValue=lengthLabel(Math.abs(edge-p[axis])-half[axis])
     input.placeholder=lengthUnit()
     input.title=['Слева','Справа',f?'От потолка':'Сверху',f?'От пола':'Снизу'][k]+', '+lengthUnit()
     input.onfocus=()=>input.select()
-    input.onkeydown=e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){input.value=input.defaultValue;paintSurface()}}
+    input.onkeydown=e=>{
+     if(!['Enter','Escape'].includes(e.key))return
+     e.preventDefault();e.stopPropagation()
+     if(e.key==='Escape')input.value=input.defaultValue
+     input.blur()
+    }
     input.onchange=()=>{
      const n=Number(input.value.replace(',','.'))*unitScale()
      if(!input.value.trim()||!Number.isFinite(n)||n<0)return paintSurface()
-     q[axis]=edge+(k%2?-n:n)
+     q[axis]=edge+(k%2?-1:1)*(n+half[axis])
      if(!saveSurfacePoint(a[0],i,q))paintSurface()
     }
    })
@@ -258,10 +282,12 @@ function paintSurface(){
 function saveSurfacePoint(t,i,p){
  const r=currentRoom(),f=currentFace(),v=vplan()
  const warn=text=>{$('surfaceNotice').textContent=text;return false}
+ const half=frameHalf(i==null?[t]:s.items[i])
  if(f){
+  if(half[0]&&!frameFits(f,mm(p[0]),mm(r.ceiling-p[1]),half))return warn('Рамка выходит за край стены или попадает в проём')
   if(p[0]<0||p[0]>f.width||p[1]<0||p[1]>r.ceiling)return warn('Выберите точку на стене')
   if(faceOpenings(f).some(o=>Math.abs(p[0]-o.x)<o.size/2&&r.ceiling-p[1]>=o.sill&&r.ceiling-p[1]<o.sill+o.h))return warn('Точка попадает в проём')
- }else if(!roomContains(r.rings,p))return warn('Выберите точку внутри помещения')
+ }else if(!roomContains(r.rings,p)||half[0]&&roomLimits(r.rings,p).some((edge,k)=>Math.abs(edge-p[k>>1])<half[k>>1]))return warn('Выберите точку внутри помещения')
  const d=f?mm(faceD(f,p[0])):0
  const world=f?at(f.w,d,f.side*f.w.t/2):p
  const x=world[0]*100/v.width,y=world[1]*100/v.height
@@ -288,10 +314,12 @@ function roomPointer(e,card){
  const snapTargets=surfaceDevices().filter(j=>j!==i&&!frameFor(s.items[j])).map(surfacePoint)
  const [x,y,w,h]=surfaceBounds()
  snapTargets.push([x+w/2,y+h/2])
+ const grab=i!=null&&deviceGroup(s.items[i])===5?new DOMPoint(e.clientX,e.clientY).matrixTransform($('elevation').getScreenCTM().inverse()):null
+ const origin=grab?surfacePoint(i):null
  let moved=false,ghost
  function local(m){
   const pt=new DOMPoint(m.clientX,m.clientY).matrixTransform($('elevation').getScreenCTM().inverse())
-  const p=[pt.x,pt.y],svg=$('elevation')
+  const p=grab?[pt.x-grab.x+origin[0],pt.y-grab.y+origin[1]]:[pt.x,pt.y],svg=$('elevation')
   svg.querySelectorAll('.alignGuide').forEach(line=>line.remove())
   if(!m.altKey)for(const axis of [0,1]){
    let gap=6/svg.getScreenCTM().a,best
@@ -314,6 +342,12 @@ function roomPointer(e,card){
   if(t==null){surfacePan=[start[0]+dx,start[1]+dy];paintSurface();return}
   if(!ghost){
    ghost=document.createElement('div');ghost.className='roomGhost';ghost.innerHTML=badge(t)
+   const half=frameHalf(i==null?[t]:s.items[i])
+   if(half[0]){
+    const scale=$('elevation').getScreenCTM().a
+    ghost.replaceChildren()
+    Object.assign(ghost.style,{width:2*half[0]*scale+'px',height:2*half[1]*scale+'px',padding:0,border:'1px solid #6848ed',borderRadius:'2px',background:'#e7e2ffbb'})
+   }
    document.body.append(ghost)
   }
   const p=local(m)
@@ -410,6 +444,7 @@ function faceProblems(){
   const f=deviceFace(a)
   if(!f||roomSurfaces[f.room].id!==a[5]?.room||f.key!==m.faceKey||m.left>f.width+.5||m.height>roomSurfaces[f.room].ceiling)
    issues.push(deviceName(i)+' — проверьте границы поверхности')
+  else if(deviceGroup(a)===5&&!frameFits(f,faceX(f,m.offset),m.height,frameHalf(a)))issues.push(deviceName(i)+' — проверьте края рамки')
   else if(openings(f.w).some(o=>Math.abs(o.d-m.offset)<o.size/2&&m.height>=o.sill&&m.height<o.sill+o.h))
    issues.push(deviceName(i)+' — точка попала в проём')
  }
