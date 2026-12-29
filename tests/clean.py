@@ -11,13 +11,17 @@ with sync_playwright() as pw:
  open_demo(p)
  p.wait_for_timeout(300)
  p.click('button[data-page="0"]')
- assert not p.locator('#stage .tools:visible,#stage #dims:visible,#stage [data-tool=calibrate]:visible,#rooms:visible').count()
+ assert not p.locator('#stage .tools:visible,#stage [data-tool=calibrate]:visible,#rooms:visible').count()
  assert p.is_visible('#sheet') and p.is_visible('#keys')
  assert not p.locator("#layers").count()
- p.keyboard.press("m")
+ assert not p.locator('#sections :is(#loadBase,[data-use=dimension],[data-use=calibrate])').count()
+ assert p.is_visible('#context [data-use=calibrate]')
+ assert p.locator('#planSummary>div').count()==2
+ p.click('#dims svg')
+ assert p.get_attribute('#dims','aria-pressed')=='true'
  assert p.locator('[data-runs]').count()
  p.keyboard.press('m')
- assert not p.evaluate('dimensions')
+ assert not p.evaluate('dimensions') and p.get_attribute('#dims','aria-pressed')=='false'
  p.click('[data-use=calibrate]')
  assert p.evaluate('tool')=='calibrate'
  p.keyboard.press('Escape')

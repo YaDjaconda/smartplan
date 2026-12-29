@@ -162,7 +162,6 @@ function applyLayers(){
   return hiddenLayers.has(key)?css+'{display:none!important}':lockedLayers.has(key)?css+'{pointer-events:none!important}':''
  }).join('\n')
  $('sheet').disabled=lockedLayers.has('base')
- if($('loadBase'))$('loadBase').disabled=$('sheet').disabled
  for(const b of document.querySelectorAll('[data-use],[data-tool]')){
   const k=b.dataset.use||b.dataset.tool
   b.disabled=lockedLayers.has(({wall:'walls',door:'holes',window:'holes',dimension:'lines',calibrate:'base'})[k])

@@ -618,7 +618,7 @@ function setupDrawing(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>editVector(document.querySelector('[data-room="'+b.dataset.r+'"]')))
  }
  $('sheet').onclick=underlayDialog
- $('dims').onclick=()=>{dimensions=!dimensions;if($('wallSizes'))$('wallSizes').checked=dimensions;$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions);drawLinks();selectionUI()}
+ $('dims').onclick=()=>{dimensions=!dimensions;$('dims').setAttribute('aria-pressed',String(dimensions));$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions);drawLinks();selectionUI()}
  stage.addEventListener('pointermove',e=>{
   if(placingOpening()){
    if($('modal').matches(':modal')||e.target.closest('[data-tool],[data-use]'))return
@@ -632,7 +632,7 @@ function setupDrawing(){
 
 function setupShortcuts(){
  const tools={KeyW:'wall',KeyD:'door',KeyO:'window',KeyL:'dimension',KeyC:'calibrate'}
- const commands={Equal:'plus',NumpadAdd:'plus',Minus:'minus',NumpadSubtract:'minus',Digit0:'fit',Numpad0:'fit',KeyM:'dims',Slash:'keys',F1:'keys'}
+ const commands={Equal:'plus',NumpadAdd:'plus',Minus:'minus',NumpadSubtract:'minus',Digit0:'fit',Numpad0:'fit',Slash:'keys',F1:'keys'}
  const help=[
   ['На плане',['Число + Enter','Длина стены в см по направлению курсора'],['Ctrl + D','Дублировать'],['Ctrl + C / V','Копировать / вставить'],['Стрелки','Сдвинуть выбранный объект']],
   ['Планировка',['V','Редактирование'],['W','Стена'],['D','Дверь'],['O','Окно'],['L','Размерная линия'],['C','Калибровка'],['Alt','Удерживайте для отключения привязки'],['Esc','Выйти из инструмента']],
@@ -649,6 +649,11 @@ function setupShortcuts(){
   if(e.defaultPrevented||e.isComposing||e.altKey||document.body.classList.contains('lock'))return
   const editing=e.target.matches('input,select,textarea,[role=separator]')||e.target.isContentEditable
   const ctrl=e.ctrlKey||e.metaKey,code=e.code
+  if(code==='KeyM'&&!editing&&!ctrl&&!$('modal').matches(':modal')){
+   e.preventDefault()
+   if(!e.repeat)$('dims').click()
+   return
+  }
   if(placingOpening()&&!editing&&!ctrl&&!e.shiftKey&&(tools[code]||code==='KeyV')){
    e.preventDefault()
    if(!e.repeat){closeDock();choose(tools[code]||'')}

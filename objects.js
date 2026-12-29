@@ -123,7 +123,7 @@ function objectPanel(){
  $('objectSearch').value=objectQuery
  $('objectSearch').oninput=filterObjects
  filterObjects()
- planOverview(groups)
+ planOverview()
 }
 function crossesInside(w,o){
  const a=delta(w.a,w.b),b=delta(o.a,o.b),c=delta(w.a,o.a)
@@ -132,7 +132,7 @@ function crossesInside(w,o){
  const t=cross(c,b)/den,u=cross(c,a)/den
  return Math.min(t,1-t)*lengthOf(w)>.01&&Math.min(u,1-u)*lengthOf(o)>.01
 }
-function planOverview(groups){
+function planOverview(){
  const v=vplan(),walls=v.walls
  const heights=roomList.map(r=>v.names[r.id]?.height||2700)
  const meters=n=>(n/1000).toLocaleString('ru',{minimumFractionDigits:2})
@@ -143,8 +143,8 @@ function planOverview(groups){
  const unnamed=roomList.filter(r=>!v.names[r.id]?.name?.trim()).length
  const check=(warn,text)=>'<p class="'+(warn?'warn':'pass')+'">'+(warn?'⚠':'✓')+' '+text+'</p>'
  $('context').innerHTML='<h2>Планировка</h2><div id="planSummary">'+
-  stat('Общая площадь',units(roomList.reduce((n,r)=>n+r.area,0))+' м²')+stat('Высота потолков',ceiling)+'<hr>'+
-  groups.map(([,title,,list])=>stat(title,list.length)).join('')+'<hr><h3>Проверка планировки</h3>'+
+  stat('Общая площадь',units(roomList.reduce((n,r)=>n+r.area,0))+' м²')+stat('Высота потолков',ceiling)+
+  '<button class="wide toolCopy" data-use="calibrate">'+icon('scaling')+'Калибровка масштаба · C</button><hr><h3>Проверка планировки</h3>'+
   (!walls.length?'<p>Добавьте стены, чтобы проверить планировку.</p>':
    check(open||!roomList.length,open?'Свободных концов стен — '+open:roomList.length?'Контуры замкнуты':'Нет замкнутых помещений')+
    check(overlap,overlap?'Проверьте пересечения стен':'Нет пересечений стен')+
