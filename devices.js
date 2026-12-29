@@ -108,6 +108,7 @@ function deviceSummary(){
 }
 function devicePanel(){
  deviceSummary()
+ if($('sections').querySelector('.item[data-t]')){deviceList();return}
  $('sections').innerHTML=families.map(([name],i)=>'<button class="wide item" data-t="'+(64+i)+'">'+badge(64+i)+'<span>'+name+'</span>'+icon('plus')+'</button>').join('')
  for(const b of $('sections').querySelectorAll('.item'))b.onclick=e=>{if(!e.detail)selectDeviceType(+b.dataset.t)}
  deviceList()
@@ -527,3 +528,41 @@ function inspectDevice(i,center=false){
  setupChoices('colors',palette,v=>{d.color=v;preview()})
  setupChoices('symbols',symbols,v=>{d.icon=v;preview();$('appearanceMenu').hidden=true})
 }
+
+function setupDeviceDivider(){
+ const body=$('catalogBody'),bar=$('deviceDivider'),key='smartplan.deviceTypesHeight'
+ let preferred=0
+ try{preferred=Number(localStorage.getItem(key))||0}catch{}
+ function resize(value){
+  if(!bar.offsetHeight)return
+  const h=body.clientHeight
+  const min=Math.min(66,Math.floor(h*.24)),max=Math.max(min,h-bar.offsetHeight-Math.min(175,Math.ceil(h*.58)))
+  const height=Math.round(Math.max(min,Math.min(max,value??(preferred||Math.min(316,h*.55)))))
+  body.style.setProperty('--typesHeight',height+'px')
+  bar.setAttribute('aria-valuemin',min)
+  bar.setAttribute('aria-valuemax',max)
+  bar.setAttribute('aria-valuenow',height)
+  if(value!=null){
+   preferred=height
+   try{localStorage.setItem(key,String(height))}catch{}
+  }
+ }
+ bar.onpointerdown=e=>{
+  if(e.button||!e.isPrimary)return
+  e.preventDefault()
+  bar.setPointerCapture(e.pointerId)
+  bar.classList.add('resizing')
+  const start=$('sections').offsetHeight-e.clientY
+  bar.onpointermove=m=>resize(start+m.clientY)
+ }
+ bar.onlostpointercapture=()=>{bar.onpointermove=null;bar.classList.remove('resizing')}
+ bar.onkeydown=e=>{
+  const h=$('sections').offsetHeight
+  const next={ArrowUp:h-16,ArrowDown:h+16,Home:0,End:body.clientHeight}[e.key]
+  if(next==null)return
+  e.preventDefault();e.stopPropagation();resize(next)
+ }
+ const observer=new ResizeObserver(()=>resize())
+ observer.observe(body);observer.observe(bar)
+}
+document.addEventListener('DOMContentLoaded',setupDeviceDivider)

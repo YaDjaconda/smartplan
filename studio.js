@@ -87,7 +87,8 @@ function studio(){
  $('overview').hidden=true
  $('context').hidden=false
  document.querySelector('.catalogHead h2').textContent=['Планировка','Устройства','Сценарии','Документы'][page]
- $('sections').innerHTML=$('context').innerHTML=''
+ $('context').innerHTML=''
+ if(page!==1)$('sections').innerHTML=''
  if(page===1)devicePanel()
  markDevices()
  $('stats').textContent=units(roomList.reduce((sum,r)=>sum+r.area,0))+' м²   ·   Помещений '+roomList.length+'   ·   Устройств '+s.items.length+'   ·   Связей '+(wires().length+logicalLinks().length)+'   ·   Сценариев '+rules().length
