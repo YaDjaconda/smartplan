@@ -56,7 +56,7 @@ function markDevices(){
  drawMounts()
 }
 function hoverMarker(i){
- if(page!==1||dragMount||selected!=null)return
+ if(page!==1||dragMount||selected!=null||!$("pins").children[markerIndex(i)])return
  if(surfaceView)$('facePins').querySelector('[data-index="'+markerIndex(i)+'"]')?.classList.add('overPin')
  clearTimeout(hoverTimer)
  hoverDevice=i

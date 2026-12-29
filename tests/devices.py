@@ -65,6 +65,11 @@ with sync_playwright() as pw:
  for j in [16,17,22]:
   assert p.locator(f'.pin[data-j="{j}"]').is_hidden()
  p.fill('#query','Test socket')
+ assert p.is_visible('.slots [data-device="16"]')
+ assert p.is_visible('#catalog [data-device="21"]')
+ p.click('#catalog .foldFrame')
+ assert not p.is_visible('.slots [data-device="16"]')
+ p.click('#catalog .foldFrame')
  p.click('[data-device="16"]')
  assert p.input_value('#nickname')=='Test socket'
  assert p.is_visible('.pin.pickedDevice[data-j="21"]')

@@ -44,7 +44,7 @@ function markObject(type,id){
  expandedGroups.add(group.id)
  group.open=true
  row.classList.add('current')
- const body=$('catalogBody'),view=body.getBoundingClientRect(),box=row.getBoundingClientRect()
+ const body=$('planTree'),view=body.getBoundingClientRect(),box=row.getBoundingClientRect()
  if(box.bottom>view.bottom)body.scrollTop+=box.bottom-view.bottom+4
  else if(box.top<view.top)body.scrollTop+=box.top-view.top-4
 }
@@ -88,8 +88,17 @@ function renameObject(row,type,id,obj){
  input.focus();input.select()
 }
 function objectPanel(){
+ $('vectors').onpointerover=e=>{
+  if(page!==0)return
+  const obj=e.target.closest('[data-room],[data-wall],[data-hole]')
+  if(!obj)return
+  const key=Object.keys(obj.dataset)[0]
+  document.querySelector('#objects [data-object="'+key+'-'+obj.dataset[key]+'"]')?.classList.add('overObject')
+ }
+ $('vectors').onpointerout=()=>document.querySelector('#objects .overObject')?.classList.remove('overObject')
  $('sections').insertAdjacentHTML('beforeend','<div id="objects"><h3>Объекты</h3><div class="row search">'+icon('search')+'<input type="search" id="objectSearch" placeholder="Найти объект" aria-label="Найти объект"></div><p id="noObjects" hidden>Ничего не найдено</p></div>')
  const groups=objectGroups()
+ $('objects').insertAdjacentHTML('beforeend','<div id="planTree"></div>')
  for(const [key,title,type,list] of groups){
   const group=document.createElement('details')
   group.id='group-'+key
@@ -115,10 +124,24 @@ function objectPanel(){
     if(e.target.matches('span'))renameObject(row,type,id,obj)
     else focusObject(type,id,true)
    }
+   const menu=e=>{
+    e.preventDefault()
+    navMenu(row,[
+     ['Переименовать',()=>renameObject(row,type,id,obj)],
+     ['Показать на схеме',()=>{selectPlan(type,id);focusObject(type,id,true)}],
+     ['Параметры',()=>selectPlan(type,id,true)],
+     ...(room?[]:[['Удалить',()=>{selectPlan(type,id);objectAction('delete')}]])
+    ],e.type==='contextmenu'?e:null)
+   }
+   row.oncontextmenu=menu
+   const more=document.createElement('b')
+   more.className='treeMore';more.textContent='•••';more.title='Действия'
+   more.onclick=e=>{e.stopPropagation();menu(e)}
+   row.append(more)
    group.append(row)
   })
   if(!list.length)group.insertAdjacentHTML('beforeend','<small>Пока пусто</small>')
-  $('objects').append(group)
+  $('planTree').append(group)
  }
  $('objectSearch').value=objectQuery
  $('objectSearch').oninput=filterObjects

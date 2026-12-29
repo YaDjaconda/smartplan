@@ -10,24 +10,40 @@ with sync_playwright() as pw:
  p.goto(sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8087/')
  open_demo(p)
  p.wait_for_timeout(300)
- bar=p.locator('#deviceDivider')
- box=bar.bounding_box()
- p.mouse.move(box['x']+80,box['y']+8)
- p.mouse.down();p.mouse.move(box['x']+80,box['y']-90);p.mouse.up()
- height=p.locator('#sections').bounding_box()['height']
- assert height<240
- p.evaluate("document.querySelector('#sections').scrollTop=90")
- p.click('[data-t="66"]')
- before=p.evaluate("document.querySelector('#sections').scrollTop")
- stage=p.locator('#stage').bounding_box()
- p.mouse.click(stage['x']+200,stage['y']+240)
- p.wait_for_selector('#deviceForm')
- assert p.evaluate("document.querySelector('#sections').scrollTop")==before>0
- assert p.evaluate("document.querySelector('#catalog').scrollTop")>0
+ assert p.locator('#sections .item').count()==6
+ assert p.locator('#sections').bounding_box()['height']<170
+ top=p.locator('#query').bounding_box()['y']
+ p.locator('#catalog').evaluate('el=>el.scrollTop=500')
+ assert p.locator('#query').bounding_box()['y']==top
+ p.click('#groupMode button:last-child')
+ p.click('#filters')
+ p.click('#navMenu button:nth-child(4)')
+ assert p.locator('#catalog [data-device]').count()==2
+ p.click('#filters')
+ p.click('#navMenu button:first-child')
  p.reload();p.wait_for_selector('.item')
- assert p.locator('#sections').bounding_box()['height']==height
- bar.press('ArrowDown')
- assert p.locator('#sections').bounding_box()['height']==height+16
- p.click('button[data-page="0"]')
- assert not bar.is_visible() and not errors
- print('split OK')
+ assert p.get_attribute('#groupMode button:last-child','aria-pressed')=='true'
+ p.click('#groupMode button:first-child')
+ r=p.locator('#catalog summary').first
+ r.hover()
+ assert p.is_visible('#vectors .navHover')
+ r.locator('button').click()
+ p.wait_for_selector('#elevation')
+ p.locator('#catalog summary').filter(has_text='Потолок').click()
+ assert p.evaluate("currentFace()===null")
+ p.click('#backRooms')
+ p.fill('#query','Лампа')
+ row=p.locator('#catalog [data-device]').first
+ row.locator('span').dblclick()
+ p.fill('#catalog input','Лампа гостиной')
+ p.keyboard.press('Enter')
+ assert p.input_value('#nickname')=='Лампа гостиной'
+ row.click(button='right')
+ p.click('#navMenu button:text-is("Переместить")')
+ assert p.is_visible('#mount')
+ p.click('#cancel')
+ p.keyboard.press('3')
+ assert p.evaluate('selected===66')
+ p.keyboard.press('Escape')
+ assert not errors,errors
+ print('navigation OK')

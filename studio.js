@@ -102,7 +102,7 @@ function studio(){
  if(page===0){
   $('sections').innerHTML='<button class="wide chosen" id=editObjects>'+icon('pencil')+'Редактирование</button>'+['wall','door','window'].map(t=>{
    const b=document.querySelector('[data-tool="'+t+'"]')
-   return '<button class="wide toolCopy '+(tool===t?'chosen':'')+'" data-use="'+t+'">'+b.innerHTML+b.title+'</button>'
+   return '<button class="wide toolCopy '+(tool===t?'chosen':'')+'" title="'+b.title+'" data-use="'+t+'">'+b.innerHTML+'<span>'+b.title.split(' ·')[0]+'</span></button>'
   }).join('')
   objectPanel()
   $('editObjects').classList.toggle('chosen',!tool)

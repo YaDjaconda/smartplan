@@ -89,7 +89,6 @@ function placeDevice(t,x,y,i){
  })
  inspectDevice(i)
 }
-const deviceExpanded=new Set()
 function deviceSummary(){
  const counts=roomList.map(()=>0)
  const outside=[]
@@ -114,34 +113,9 @@ function deviceSummary(){
 function devicePanel(){
  if(surfaceView)surfaceSummary();else deviceSummary()
  if($('sections').querySelector('.item[data-t]')){deviceList();return}
- $('sections').innerHTML=families.map(([name],i)=>'<button class="wide item" data-t="'+(64+i)+'">'+badge(64+i)+'<span>'+name+'</span>'+icon('plus')+'</button>').join('')
+ $('sections').innerHTML=families.map(([name],i)=>'<button class="wide item" title="'+name+' · '+(i+1)+'" data-t="'+(64+i)+'">'+badge(64+i)+'<span>'+(i===1?'Выключатель':name)+'</span></button>').join('')
  for(const b of $('sections').querySelectorAll('.item'))b.onclick=e=>{if(!e.detail)selectDeviceType(+b.dataset.t)}
  deviceList()
-}
-function deviceList(){
- const q=$('query').value.trim().toLowerCase()
- const visible=surfaceView?new Set(surfaceDevices()):null
- $('placedTitle').textContent=visible?'На поверхности · '+visible.size:'На плане · '+s.items.length
- const root=$('catalog')
- root.replaceChildren()
- for(const [g,[name,,,kind,plural]] of families.entries()){
-  const ids=s.items.flatMap((a,i)=>(!visible||visible.has(i))&&deviceGroup(a)===g&&[name,deviceName(i),roomTitle(roomOf(i))].join(' ').toLowerCase().includes(q)?[i]:[])
-  if(!ids.length)continue
-  const group=document.createElement('details')
-  group.open=!!q||deviceExpanded.has(g)||s.items.length<=6
-  group.innerHTML='<summary>'+badge(64+g)+plural+'<div class=space></div><small>'+ids.length+'</small>'+icon('chevron-down')+'</summary>'
-  group.ontoggle=()=>{if(!q&&group.isConnected)group.open?deviceExpanded.add(g):deviceExpanded.delete(g)}
-  for(const i of ids){
-   const b=document.createElement('button')
-   b.dataset.device=i
-   b.innerHTML=deviceBadge(i)+'<span>'+esc(deviceName(i))+'<small>'+esc(roomTitle(roomOf(i)))+'</small></span>'
-   b.onmouseenter=()=>hoverMarker(i)
-   b.onmouseleave=leaveMarker
-   group.append(b)
-  }
-  root.append(group)
- }
- if(!root.children.length)root.innerHTML='<small>'+(q?'Ничего не найдено':'Выберите тип и нажмите на план')+'</small>'
 }
 function clearDeviceSelection(){
  const pin=document.querySelector('.pin.pickedDevice')
@@ -155,9 +129,11 @@ function clearDeviceSelection(){
 }
 function highlightDevice(i,center){
  let row=document.querySelector('[data-device="'+i+'"]')
- if(!row){$('query').value='';deviceList();row=document.querySelector('[data-device="'+i+'"]')}
+ if(!row){$('query').value='';deviceFilter=0;deviceList();row=document.querySelector('[data-device="'+i+'"]')}
  if(!row)return
- row.parentElement.open=true
+ row.closest('details').open=true
+ const slots=row.closest('.slots')
+ if(slots?.hidden)slots.previousElementSibling.firstChild.click()
  row.classList.add('pickedDevice')
  if(innerWidth>820)row.scrollIntoView({block:'nearest'})
  const pin=$('pins').children[markerIndex(i)]
@@ -216,40 +192,3 @@ function syncFrame(i){
   a[1]=frame[1];a[2]=frame[2]
  }
 }
-function setupDeviceDivider(){
- const body=$('catalogBody'),bar=$('deviceDivider'),key='smartplan.deviceTypesHeight'
- let preferred=0
- try{preferred=Number(localStorage.getItem(key))||0}catch{}
- function resize(value){
-  if(!bar.offsetHeight)return
-  const h=body.clientHeight
-  const min=Math.min(66,Math.floor(h*.24)),max=Math.max(min,h-bar.offsetHeight-Math.min(175,Math.ceil(h*.58)))
-  const height=Math.round(Math.max(min,Math.min(max,value??(preferred||Math.min(316,h*.55)))))
-  body.style.setProperty('--typesHeight',height+'px')
-  bar.setAttribute('aria-valuemin',min)
-  bar.setAttribute('aria-valuemax',max)
-  bar.setAttribute('aria-valuenow',height)
-  if(value!=null){
-   preferred=height
-   try{localStorage.setItem(key,String(height))}catch{}
-  }
- }
- bar.onpointerdown=e=>{
-  if(e.button||!e.isPrimary)return
-  e.preventDefault()
-  bar.setPointerCapture(e.pointerId)
-  bar.classList.add('resizing')
-  const start=$('sections').offsetHeight-e.clientY
-  bar.onpointermove=m=>resize(start+m.clientY)
- }
- bar.onlostpointercapture=()=>{bar.onpointermove=null;bar.classList.remove('resizing')}
- bar.onkeydown=e=>{
-  const h=$('sections').offsetHeight
-  const next={ArrowUp:h-16,ArrowDown:h+16,Home:0,End:body.clientHeight}[e.key]
-  if(next==null)return
-  e.preventDefault();e.stopPropagation();resize(next)
- }
- const observer=new ResizeObserver(()=>resize())
- observer.observe(body);observer.observe(bar)
-}
-document.addEventListener('DOMContentLoaded',setupDeviceDivider)

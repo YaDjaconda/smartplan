@@ -211,6 +211,9 @@ function paintSurface(){
   const p=surfacePoint(i),look=deviceLook(a)
   const active=+selectedPin?.dataset.j===i
   const b=add('button','facePin'+(active?' chosen':''),p,icon(look.icon))
+  b.onpointerenter=()=>hoverMarker(i)
+  b.onpointerleave=leaveMarker
+  b.classList.toggle('dimmed',!!$('pins').children[i]?.classList.contains('dimmed'))
   b.dataset.index=i;b.title=deviceName(i);b.style.setProperty('--c',look.color)
   if(deviceGroup(a)===5){
    b.classList.add('faceFrame')

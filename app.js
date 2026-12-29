@@ -5,10 +5,6 @@ demo.rules=[{name:'Свет в гостиной',source:7,event:'Есть дви
 let s={name:'Моя квартира',img:blank,vector:drawing(),items:[]},back=[],forward=[],z=1,x=0,y=0,tab=false,selected=null
 const badge=t=>'<i style="--c:'+types[t][2]+'">'+icon(types[t][1])+'</i>'
 $('query').oninput=deviceList
-$('catalog').onclick=e=>{
- const row=e.target.closest('[data-device]')
- if(row)inspectDevice(+row.dataset.device,true)
-}
 function remember(){
 back.push(structuredClone(s));if(back.length>50)back.shift()
 forward=[]
