@@ -39,7 +39,7 @@ body[data-page="0"] #stage :is(.bar.tools,[data-tool="calibrate"],#rooms){displa
 #modal .roomsBackHeading #cancel{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;margin-left:-6px}
 
 #objects{border-top:1px solid var(--b);margin-top:16px;padding-bottom:16px}
-#objects h3,#planSummary h3{font-size:15px;margin:16px 0 10px}
+#objects h3,:is(#planSummary,#deviceSummary) h3{font-size:15px;margin:16px 0 10px}
 #objects .search{margin:0 0 10px}
 #objects details{border:0;border-bottom:1px solid var(--b);padding:0;margin:0}
 #objects summary{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding:12px 2px;cursor:pointer}
@@ -56,12 +56,14 @@ body[data-page="0"] #stage :is(.bar.tools,[data-tool="calibrate"],#rooms){displa
 #stage [data-hole].navHover :is(rect,.leaf){stroke:#704ee6;fill:#ded6ff;stroke-width:40}
 #stage [data-room].navHover polygon{opacity:.23}
 #modal label:has(#objectName,#roomName){grid-column:1/-1}
-#planSummary>div{display:flex;justify-content:space-between;gap:5px;font-size:13px;padding:7px 0}
-#planSummary span{color:#576079}
-#planSummary .warn{color:#935605}
-#planSummary .pass{color:#147765}
+:is(#planSummary,#deviceSummary)>div{display:flex;justify-content:space-between;gap:5px;font-size:13px;padding:7px 0}
+:is(#planSummary,#deviceSummary) span{color:#576079}
+:is(#planSummary,#deviceSummary) .warn{color:#935605}
+:is(#planSummary,#deviceSummary) .pass{color:#147765}
 
 #lengthUnits{border:none;margin:12px 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:0;min-width:0}
 #lengthUnits legend{grid-column:1/-1;width:100%;padding:0 0 8px;font-size:13px;color:#576079}
 #lengthUnits button{justify-content:center;font-size:13px;padding:8px}
 #lengthUnits [aria-pressed=true]{color:#5934db;border-color:#c6bbff;background:#f0edff}
+
+#deviceSummary span{overflow-wrap:anywhere}

@@ -83,7 +83,8 @@ function studio(){
  $('layer').closest('label').hidden=page===0
  $('layer').value=layer
  $('products').hidden=page!==1
- $('overview').hidden=page!==1
+ $('overview').hidden=true
+ $('context').hidden=false
  document.querySelector('.catalogHead h2').textContent=['Планировка','Устройства','Сценарии','Документы'][page]
  $('sections').innerHTML=$('context').innerHTML=''
  if(page===1)devicePanel()
@@ -243,7 +244,16 @@ function documentsPanel(){
  $('mountReport').onclick=()=>popup('Монтажное задание',report()+documentation())
  $('shopping').onclick=()=>{tab=false;summary();$('shop').click()}
  $('context').innerHTML='<h2>Выгрузка</h2><p>'+sheets[documentIndex]+'</p><button class="primary wide" id=printSheet>План в PDF</button><button class=wide id=fullPDF>Весь проект в PDF</button><button class=wide id=excel>Таблицы Excel</button><button class=wide id=estimate>Спецификация и цены</button><p class=muted>Связи показывают принцип подключения. Трассы и расчёты электрики проверяет специалист.</p>'
- $('estimate').onclick=()=>{tab=false;summary();go(1)}
+ $('estimate').onclick=()=>{tab=false;summary()
+  $('context').hidden=true
+  $('overview').hidden=false
+  $('inspector').scrollTop=0
+  $('backToDocs').onclick=()=>{
+   $('overview').hidden=true
+   $('context').hidden=false
+   $('estimate').focus()
+  }
+ }
  $('upload').onclick=()=>$('file').click()
  $('fullPDF').onclick=()=>exportProjectPDF()
  $('excel').onclick=()=>workbook(tables())

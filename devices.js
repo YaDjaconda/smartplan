@@ -85,7 +85,28 @@ function placeDevice(t,x,y,i){
  inspectDevice(i)
 }
 const deviceExpanded=new Set()
+function deviceSummary(){
+ const counts=roomList.map(()=>0)
+ const outside=[]
+ s.items.forEach((_,i)=>{
+  const room=roomOf(i)
+  if(room<0)outside.push(i)
+  else counts[room]++
+ })
+ const used=new Set(rules().flatMap(participants))
+ const row=(label,value)=>'<div><span>'+esc(label)+'</span><b>'+value+'</b></div>'
+ $('context').innerHTML='<h2>Устройства</h2><div id="deviceSummary">'+
+  row('Всего на плане',s.items.length)+row('Участвуют в автоматизациях',used.size)+
+  '<hr><h3>Связи</h3>'+row('Физические',wires().length)+row('Логические',logicalLinks().length)+
+  '<hr><h3>По помещениям</h3>'+counts.map((n,i)=>row(roomTitle(i),n)).join('')+
+  (!s.items.length?'<p class="muted">На плане пока нет устройств.</p>':
+   outside.length?'<details><summary class="warn">Без помещения · '+outside.length+'</summary>'+
+    outside.map(i=>'<button class="wide" data-unassigned="'+i+'">'+esc(caption(i))+'</button>').join('')+'</details>':
+    '<p class="pass">✓ Все устройства привязаны к помещениям</p>')+'</div>'
+ for(const b of $('deviceSummary').querySelectorAll('[data-unassigned]'))b.onclick=()=>inspectDevice(+b.dataset.unassigned,true)
+}
 function devicePanel(){
+ deviceSummary()
  $('sections').innerHTML=families.map(([name],i)=>'<button class="wide item" data-t="'+(64+i)+'">'+badge(64+i)+'<span>'+name+'</span>'+icon('plus')+'</button>').join('')
  for(const b of $('sections').querySelectorAll('.item'))b.onclick=e=>{if(!e.detail)selectDeviceType(+b.dataset.t)}
  deviceList()
