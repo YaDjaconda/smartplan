@@ -252,7 +252,7 @@ function calibrate(l){
    for(const w of [...v.walls,...v.lines])for(const key of ['a','b'])w[key]=w[key].map(n=>n*k)
    v.width*=k;v.height*=k;v.scaled=true
    for(const h of v.holes)h.d=mm(h.d*k)
-   for(const a of s.items)if(a[4])a[4].offset=mm(a[4].offset*k)
+   for(const a of s.items)if(a[4]){a[4].offset=mm(a[4].offset*k);if(a[4].faceKey)a[4].left=mm(a[4].left*k)}
    fitCanvas()
   }
  })
@@ -452,6 +452,7 @@ function grabWall(e,w){
 function attachment(t,p,old){
  const candidate=nearest(p),kind=types[t][9]
  const m={kind:'Свободно',height:0,offset:0,side:1,orientation:0,comment:'',...old,wid:0,hole:0}
+ delete m.faceKey;delete m.left
  if(!old){
   m.kind=kind==='leak'?'Пол':kind==='light'?'Потолок':'Свободно'
   if(m.kind==='Потолок')m.height=2700

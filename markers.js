@@ -9,6 +9,7 @@ function deviceRuler(){
   rulerMode=choice.dataset.ruler
   $('rulerMenu').hidden=true
   updateRuler()
+  if(surfaceView){paintSurface();return}
   drawVector()
   drawMounts()
  }
@@ -56,6 +57,7 @@ function markDevices(){
 }
 function hoverMarker(i){
  if(page!==1||dragMount||selected!=null)return
+ if(surfaceView)$('facePins').querySelector('[data-index="'+markerIndex(i)+'"]')?.classList.add('overPin')
  clearTimeout(hoverTimer)
  hoverDevice=i
  const index=markerIndex(i)

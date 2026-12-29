@@ -100,6 +100,7 @@ function deviceSummary(){
   row('Всего на плане',s.items.length)+row('Участвуют в автоматизациях',used.size)+
   '<hr><h3>Связи</h3>'+row('Физические',wires().length)+row('Логические',logicalLinks().length)+
   '<hr><h3>По помещениям</h3>'+counts.map((n,i)=>row(roomTitle(i),n)).join('')+
+  faceProblems().map(t=>'<p class="warn">'+esc(t)+'</p>').join('')+
   (!s.items.length?'<p class="muted">На плане пока нет устройств.</p>':
    outside.length?'<details><summary class="warn">Без помещения · '+outside.length+'</summary>'+
     outside.map(i=>'<button class="wide" data-unassigned="'+i+'">'+esc(caption(i))+'</button>').join('')+'</details>':
@@ -107,7 +108,7 @@ function deviceSummary(){
  for(const b of $('deviceSummary').querySelectorAll('[data-unassigned]'))b.onclick=()=>inspectDevice(+b.dataset.unassigned,true)
 }
 function devicePanel(){
- deviceSummary()
+ if(surfaceView)surfaceSummary();else deviceSummary()
  if($('sections').querySelector('.item[data-t]')){deviceList();return}
  $('sections').innerHTML=families.map(([name],i)=>'<button class="wide item" data-t="'+(64+i)+'">'+badge(64+i)+'<span>'+name+'</span>'+icon('plus')+'</button>').join('')
  for(const b of $('sections').querySelectorAll('.item'))b.onclick=e=>{if(!e.detail)selectDeviceType(+b.dataset.t)}
@@ -115,11 +116,12 @@ function devicePanel(){
 }
 function deviceList(){
  const q=$('query').value.trim().toLowerCase()
- $('placedTitle').textContent='На плане · '+s.items.length
+ const visible=surfaceView?new Set(surfaceDevices()):null
+ $('placedTitle').textContent=visible?'На поверхности · '+visible.size:'На плане · '+s.items.length
  const root=$('catalog')
  root.replaceChildren()
  for(const [g,[name,,,kind,plural]] of families.entries()){
-  const ids=s.items.flatMap((a,i)=>deviceGroup(a)===g&&[name,deviceName(i),roomTitle(roomOf(i))].join(' ').toLowerCase().includes(q)?[i]:[])
+  const ids=s.items.flatMap((a,i)=>(!visible||visible.has(i))&&deviceGroup(a)===g&&[name,deviceName(i),roomTitle(roomOf(i))].join(' ').toLowerCase().includes(q)?[i]:[])
   if(!ids.length)continue
   const group=document.createElement('details')
   group.open=!!q||deviceExpanded.has(g)||s.items.length<=6
@@ -157,6 +159,7 @@ function highlightDevice(i,center){
  const pin=$('pins').children[markerIndex(i)]
  pin.classList.add('pickedDevice')
  drawMounts()
+ if(surfaceView){paintSurface();return}
  if(center){
   const box=pin.getBoundingClientRect(),r=stage.getBoundingClientRect()
   if(box.left<r.left||box.right>r.right||box.top<r.top+65||box.bottom>r.bottom){
@@ -309,6 +312,7 @@ function syncFrame(i){
  }
 }
 function locationFields(i){
+ if(surfaceView&&currentFace()&&deviceFace(s.items[i])&&!frameFor(s.items[i])&&!s.items[i][4].hole)return faceLocation(i)
  const a=s.items[i],m=a[4],o=openingBy(m?.hole),f=frameFor(a)
  const current=f?'Рамка':o?o.kind:wallBy(m?.wid)?'Стена':['Пол','Потолок'].includes(m?.kind)?m.kind:mountInfo(a)[0]==='ceiling'?'Потолок':'Произвольное'
  const mounts=['Произвольное','Пол','Потолок','Стена',...(deviceGroup(a)<2?['Рамка']:[]),'Дверь','Окно']
@@ -316,6 +320,7 @@ function locationFields(i){
  return '<div class=deviceGrid>'+options('mount','Расположение',mounts,current)+selectBox('assigned','Помещение',[[-1,'Авто · '+roomTitle(roomOf(i))],...roomList.map((r,j)=>[j,roomTitle(j)])],assigned)+'</div><div id="mountControls"></div>'
 }
 function setupLocation(i){
+ if($('fromLeft'))return readFaceLocation(i)
  const a=s.items[i],m=a[4]||{},v=vplan(),p=locate(a),area=$('mountControls')
  const ceiling=()=>v.names[roomList[num('assigned')<0?roomOf(i):num('assigned')]?.id]?.height||2700
  const onWall=()=>['Стена','Дверь','Окно'].includes($('mount').value)
@@ -385,6 +390,7 @@ function setupLocation(i){
  return d=>{
   const k=$('mount').value
   const mount={kind:k==='Произвольное'?'Свободно':k,orientation:0,height:0,side:1,offset:0,...m,comment:$('comment').value.trim(),wid:0,hole:0}
+  delete mount.faceKey;delete mount.left
   d.room=roomList[num('assigned')]?.id
   delete d.frame;delete d.slot
   let point=p
@@ -398,6 +404,11 @@ function setupLocation(i){
    if(!$('surface'))throw Error('Выберите доступный объект для привязки.')
    const o=k==='Стена'?null:openingBy(num('surface'))
    Object.assign(mount,{kind:o?'Проём':'Стена',hole:o?.id||0,wid:o?.wid||num('surface'),offset:readLength('offset'),side:num('side'),height:readLength('height')})
+   const face=!o&&deviceFace([0,0,0,false,mount])
+   if(face&&(!d.room||d.room===roomSurfaces[face.room].id)){
+    mount.faceKey=face.key;mount.left=mm(faceX(face,mount.offset))
+    d.room=roomSurfaces[face.room].id
+   }
   }else{
    mount.kind=k==='Произвольное'?'Свободно':k
    mount.height=k==='Пол'?0:k==='Потолок'?ceiling():readLength('height')
@@ -494,7 +505,7 @@ function inspectDevice(i,center=false){
  function showPane(current){
   $('appearanceMenu').hidden=true
   panes.forEach((pane,j)=>{pane.hidden=pane!==current;tabs[j].setAttribute('aria-pressed',String(!pane.hidden))})
-  if(current===panes[1])$('mountControls').oninput()
+  if(current===panes[1])$('mountControls')?.oninput()
  }
  tabs.forEach((b,j)=>b.onclick=()=>showPane(panes[j]))
  showPane(panes[0])

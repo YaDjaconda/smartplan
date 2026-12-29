@@ -14,7 +14,7 @@ back.push(structuredClone(s));if(back.length>50)back.shift()
 forward=[]
 }
 function commit(change){
-remember();change();render();saveDraft()
+remember();change();if(page===0)reanchorSurfaces(back.at(-1));render();saveDraft()
 }
 function historyStep(a,b){mode(false);if(a.length){b.push(s);s=a.pop();render();saveDraft()}}
 $('undo').onclick=()=>historyStep(back,forward)
@@ -85,6 +85,7 @@ document.onpointerdown=e=>{
 const card=e.target.closest('.item'),pin=selected==null?e.target.closest('.pin'):null
 if(e.target.closest("#mountLines"))return
 if(e.button||(!card&&(!stage.contains(e.target)||e.target.closest('.bar,#hint,#statusPanel'))))return
+if(surfaceView)return roomPointer(e,card)
 if((card||pin||selected!=null)&&lockedLayers.has('pins'))return
 if(pin&&$('modal').open&&$('pickLink')?.offsetWidth)return $('pickLink').choose(+pin.dataset.j)
 if(page===2&&pin){focusDevice(+pin.dataset.j);return}
@@ -127,7 +128,11 @@ ghost.style.left=m.clientX+'px';ghost.style.top=m.clientY+'px'
 document.onpointercancel=()=>{dragMount=null;drawMounts();ghost?.remove();document.onpointermove=document.onpointerup=null;layout()}
 document.onpointerup=m=>{
 document.onpointermove=document.onpointerup=null;ghost?.remove();if(dragMount){dragMount=null;drawMounts()}
-if(moving){if(!drag&&hit){if(page===0){const key=Object.keys(hit.dataset)[0];return selectPlan(key,+hit.dataset[key])}return editVector(hit)}if(!drag)closeDock();if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
+if(moving){if(!drag&&hit){if(page===0){const key=Object.keys(hit.dataset)[0];return selectPlan(key,+hit.dataset[key])}return editVector(hit)}if(!drag&&page===1){
+ const target=surfaceHit(m)
+ if(target)return openSurface(target.r,target.f)
+}
+if(!drag)closeDock();if(drag){x+=m.clientX-e.clientX;y+=m.clientY-e.clientY;layout()}return}
 if(!drag&&card)return selectDeviceType(t)
 if(!drag&&pin)return inspectDevice(+pin.dataset.j)
 const r=$('plan').getBoundingClientRect(),a=100*(m.clientX-r.left)/r.width,b=100*(m.clientY-r.top)/r.height
@@ -260,6 +265,7 @@ async function openLogin(){
 }
 deviceRuler()
 setupDrawing()
+setupRooms()
 setupStudio()
 setupPlanner()
 if(location.hash==='#login')openLogin()
