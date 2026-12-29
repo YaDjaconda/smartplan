@@ -310,7 +310,6 @@ function wallForm(w){
  back.setAttribute('aria-label',back.title)
  back.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>'
  heading.classList.add('wallHeading')
- heading.parentNode.querySelector('.fields+.muted').remove()
  heading.prepend(back)
 }
 function openingShape(w,h,ink){
