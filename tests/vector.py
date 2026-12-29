@@ -59,7 +59,7 @@ with sync_playwright() as w:
  p.click('button[data-page="1"]')
  p.fill('#query','розетка');p.locator('[data-t="6"]').click();p.click('#ok');click(.5,.7)
  p.locator('.pin').first.click();print(p.input_value('#mount'))
- p.fill('#offset','4600');p.fill('#height','340');p.fill('#comment','У двери');p.click('#ok')
+ p.fill('#offset','460');p.fill('#height','34');p.fill('#comment','У двери');p.click('#ok')
  x=p.locator('.pin').first.bounding_box()['x']
  r=p.locator('#plan').bounding_box()
  p.mouse.move(r['x']+.5*r['width'],r['y']+.2*r['height']);p.mouse.down();p.mouse.move(r['x']+.6*r['width'],r['y']+.2*r['height'],steps=5);p.mouse.up()
@@ -77,7 +77,7 @@ with sync_playwright() as w:
  p.evaluate("document.getElementById('print').replaceChildren()")
  p.set_input_files('#file','/tmp/vector.png');p.click('#ok')
  click(.15,.2);click(.65,.2)
- p.fill('#known','4500');p.click('#ok')
+ p.fill('#known','450');p.click('#ok')
  print('width',p.evaluate('s.vector.width'))
  assert abs(p.evaluate('s.vector.width')-9000)<60
  p.click('[data-use=wall]');click(.1,.2);click(.6,.2);p.keyboard.press('Escape')

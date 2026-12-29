@@ -135,20 +135,30 @@ function crossesInside(w,o){
 function planOverview(){
  const v=vplan(),walls=v.walls
  const heights=roomList.map(r=>v.names[r.id]?.height||2700)
- const meters=n=>(n/1000).toLocaleString('ru',{minimumFractionDigits:2})
- const ceiling=!heights.length?'—':(Math.min(...heights)===Math.max(...heights)?meters(heights[0]):meters(Math.min(...heights))+'–'+meters(Math.max(...heights)))+' м'
+ const low=Math.min(...heights),high=Math.max(...heights)
+ const ceiling=!heights.length?'—':(low===high?'':lengthLabel(low)+'–')+lengthText(high)
+ const selector='<fieldset id="lengthUnits"><legend>Единицы измерения</legend>'+
+  ['mm','cm'].map((key,i)=>'<button data-unit="'+key+'" aria-pressed="'+(i===0?unitScale()===1:unitScale()===10)+'">'+(i?'см':'мм')+'</button>').join('')+'</fieldset>'
  const stat=(label,value)=>'<div><span>'+label+'</span><b>'+value+'</b></div>'
  const open=walls.reduce((n,w)=>n+[w.a,w.b].filter(p=>!walls.some(o=>o!==w&&projection(o,p).gap<.01)).length,0)
  const overlap=walls.some((w,i)=>walls.slice(i+1).some(o=>parallelOverlap(w,o)||crossesInside(w,o)))
  const unnamed=roomList.filter(r=>!v.names[r.id]?.name?.trim()).length
  const check=(warn,text)=>'<p class="'+(warn?'warn':'pass')+'">'+(warn?'⚠':'✓')+' '+text+'</p>'
  $('context').innerHTML='<h2>Планировка</h2><div id="planSummary">'+
-  stat('Общая площадь',units(roomList.reduce((n,r)=>n+r.area,0))+' м²')+stat('Высота потолков',ceiling)+
+  stat('Общая площадь',units(roomList.reduce((n,r)=>n+r.area,0))+' м²')+stat('Высота потолков',ceiling)+selector+
   '<button class="wide toolCopy" data-use="calibrate">'+icon('scaling')+'Калибровка масштаба · C</button><hr><h3>Проверка планировки</h3>'+
   (!walls.length?'<p>Добавьте стены, чтобы проверить планировку.</p>':
    check(open||!roomList.length,open?'Свободных концов стен — '+open:roomList.length?'Контуры замкнуты':'Нет замкнутых помещений')+
    check(overlap,overlap?'Проверьте пересечения стен':'Нет пересечений стен')+
    (roomList.length?check(unnamed,unnamed?'Помещений без названия — '+unnamed:'Все помещения названы'):''))+'</div>'
+ for(const button of $('lengthUnits').children){
+  if(!button.dataset.unit)continue
+  button.onclick=()=>{
+   if(button.getAttribute('aria-pressed')==='true')return
+   mode(false)
+   commit(()=>s.lengthUnit=button.dataset.unit)
+  }
+ }
 }
 function editedName(obj,index){
  const room=index!==undefined

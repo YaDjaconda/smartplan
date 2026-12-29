@@ -36,7 +36,7 @@ function wallError(walls,changed){
  const v=vplan()
  for(const w of changed){
   if(!inside(w.a)||!inside(w.b))return 'Стена выходит за границы плана.'
-  if(lengthOf(w)<10)return 'Минимальная длина стены — 1 см.'
+  if(lengthOf(w)<10)return 'Минимальная длина стены — '+lengthText(10)+'.'
   for(const other of walls){
    if(other===w)continue
    if(parallelOverlap(w,other))return 'Стены накладываются друг на друга.'
@@ -133,17 +133,18 @@ function lengthKey(e){
  if(tool!=='wall'||!origin||e.ctrlKey||e.metaKey||e.altKey)return false
  if(/^[0-9.,]$/.test(e.key)){
   const value=typedLength+e.key.replace(',','.')
-  if(/^\d{0,6}(\.\d?)?$/.test(value))typedLength=value
+  if(/^\d{0,7}(\.\d?)?$/.test(value))typedLength=value
  }else if(e.key==='Backspace')typedLength=typedLength.slice(0,-1)
  else if(e.key==='Enter'&&typedLength){
-  if(!aim||distance(origin,aim)<1||Number(typedLength)<1||!Number.isFinite(+typedLength)){notifyPlan('Укажите направление мышью и длину от 1 см.');return true}
-  const target=at({a:origin,b:aim},Number(typedLength)*10)
+  if(unitScale()===1&&typedLength.includes('.')){notifyPlan('Введите целое число миллиметров.');return true}
+  if(!aim||distance(origin,aim)<1||Number(typedLength)*unitScale()<10||!Number.isFinite(+typedLength)){notifyPlan('Укажите направление мышью и длину от '+lengthText(10)+'.');return true}
+  const target=at({a:origin,b:aim},mm(Number(typedLength)*unitScale()))
   if(!inside(target)){notifyPlan('Длина выходит за границы плана.');return true}
   typedLength=''
   pointClick(null,target)
   return true
  }else return false
- $('hintText').textContent=typedLength?'Длина · '+typedLength+' см · Enter':'Укажите следующую точку'
+ $('hintText').textContent=typedLength?'Длина · '+typedLength+' '+lengthUnit()+' · Enter':'Укажите следующую точку'
  return true
 }
 
@@ -234,19 +235,19 @@ function selectionUI(){
   const [a,b]=openingBounds(w,obj),l=obj.d-obj.size/2,r=obj.d+obj.size/2
   const side=obj.reverse?1:-1
   for(const [key,value,pos] of [['left',l-a,(a+l)/2],['width',obj.size,obj.d],['right',b-r,(b+r)/2]]){
-   atButton(pos,side,cmText(value),e=>editOpeningSize(e.currentTarget,w,obj,key,value,a,b))
+   atButton(pos,side,lengthText(value),e=>editOpeningSize(e.currentTarget,w,obj,key,value,a,b))
   }
  }else{
-  atButton(lengthOf(w)/2,-1,cmText(lengthOf(w)),()=>editAxis(w))
+  atButton(lengthOf(w)/2,-1,lengthText(lengthOf(w)),()=>editAxis(w))
  }
 }
 function editOpeningSize(button,w,obj,key,value,a,b){
  const title={left:'Отступ от начала',right:'Отступ от конца',width:'Ширина проёма'}[key]
  const box=document.createElement('label')
  box.id='inlineSize'
- box.innerHTML='<input inputmode="decimal" aria-label="'+title+', см"><span>см</span>'
+ box.innerHTML='<input inputmode="decimal" aria-label="'+title+', '+lengthUnit()+'"><span>'+lengthUnit()+'</span>'
  const input=box.firstChild
- input.value=String(mm(value)/10).replace('.',',')
+ input.value=lengthLabel(value)
  button.after(box)
  box.style.left=Math.max(4,Math.min(stage.clientWidth-box.offsetWidth-4,button.offsetLeft+(button.offsetWidth-box.offsetWidth)/2))+'px'
  box.style.top=Math.max(4,button.offsetTop+(button.offsetHeight-box.offsetHeight)/2)+'px'
@@ -255,12 +256,12 @@ function editOpeningSize(button,w,obj,key,value,a,b){
   input.onblur=null
   box.remove()
   if(!save)return
-  const n=Math.round(Number(input.value.replace(',','.'))*10)
+  const n=Math.round(Number(input.value.replace(',','.'))*unitScale())
   if(n===mm(value))return
   const h={...obj}
   if(key==='width')h.size=n
   else h.d=key==='left'?a+n+obj.size/2:b-n-obj.size/2
-  if(!/^\d+(?:[.,]\d)?$/.test(input.value.trim())||h.d-h.size/2<a-.01||h.d+h.size/2>b+.01||!allowedHole(w,h)){
+  if((unitScale()===1&&!/^\d+$/.test(input.value.trim()))||!/^\d+(?:[.,]\d)?$/.test(input.value.trim())||h.d-h.size/2<a-.01||h.d+h.size/2>b+.01||!allowedHole(w,h)){
    notifyPlan('Проверьте размер и свободное место на стене.')
    return
   }
@@ -276,7 +277,7 @@ function editOpeningSize(button,w,obj,key,value,a,b){
   }else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
    e.preventDefault()
    const n=Number(input.value.replace(',','.'))
-   if(Number.isFinite(n))input.value=String(Math.round((n+(e.key==='ArrowUp'?1:-1)*(e.shiftKey?10:1))*10)/10).replace('.',',')
+   if(Number.isFinite(n))input.value=lengthLabel(n*unitScale()+(e.key==='ArrowUp'?1:-1)*(e.shiftKey?100:10))
   }
  }
  input.focus({preventScroll:true})
@@ -286,9 +287,9 @@ function openingBounds(w,h){
  return freeRuns(w,vplan().walls,vplan().holes,h.id).find(([a,b])=>h.d>=a&&h.d<=b)||[0,lengthOf(w)]
 }
 function editMeasure(title,value,change,min=1){
- popup(title,cmField('measureValue','Размер',value,1000000,min)+'<p id="measureError"></p>','Сохранить',()=>{
+ popup(title,lengthField('measureValue','Размер',value,min)+'<p id="measureError"></p>','Сохранить',()=>{
   if(!valid())return false
-  const result=change(readCm('measureValue'))
+  const result=change(readLength('measureValue'))
   if(result.error){$('measureError').textContent=result.error;return false}
   commit(result.apply)
  })

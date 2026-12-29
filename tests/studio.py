@@ -16,7 +16,7 @@ with sync_playwright() as pw:
  p.evaluate("s.vector.names[roomList[0].id].purpose='Отдых'")
  p.click('[data-space="0"]')
  assert not p.locator('#purpose').count() and p.inner_text('#modal h2').endswith('м²')
- p.fill('#ceiling','2800');p.click('#ok')
+ p.fill('#ceiling','280');p.click('#ok')
  assert p.evaluate("Object.values(s.vector.names).some(v=>v.purpose==='Отдых')")
  go(1);p.click('.pin[data-j="0"]');p.fill('#nickname','Ночник');p.check('[data-wire="2"]');p.click('#ok')
  assert p.locator('#links line').count()==1

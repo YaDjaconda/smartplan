@@ -240,8 +240,8 @@ function tables(){
  const counts=new Map()
  for(const a of s.items)if(!a[3])counts.set(a[0],(counts.get(a[0])||0)+1)
  return [
- ['Помещения',['Название','Назначение','Чистая площадь, м²','Потолок, мм'],roomList.map((r,i)=>[roomTitle(i),vplan().names[r.id]?.purpose||'',Number.isFinite(r.area)?+r.area.toFixed(2):'—',vplan().names[r.id]?.height||2700])],
- ['Оборудование',['№','Название','Модель','Помещение','Высота, мм','Комментарий'],s.items.map((a,i)=>[i+1,deviceName(i),types[a[0]][0],roomTitle(roomOf(i)),a[4]?.height??'—',a[4]?.comment||''])],
+ ['Помещения',['Название','Назначение','Чистая площадь, м²','Потолок, '+lengthUnit()],roomList.map((r,i)=>[roomTitle(i),vplan().names[r.id]?.purpose||'',Number.isFinite(r.area)?+r.area.toFixed(2):'—',displayLength(vplan().names[r.id]?.height||2700)])],
+ ['Оборудование',['№','Название','Модель','Помещение','Высота, '+lengthUnit(),'Комментарий'],s.items.map((a,i)=>[i+1,deviceName(i),types[a[0]][0],roomTitle(roomOf(i)),a[4]?.height==null?'—':displayLength(a[4].height),a[4]?.comment||''])],
  ['Физические связи',['Объект','Соединён с'],wires().map(w=>w.map(caption))],
  ['Сценарии',['Название','Если','Условие','Тогда'],rules().map(r=>[r.name,caption(r.source)+' · '+r.event,(r.guard!=null?caption(r.guard)+' · ':'')+r.condition,r.actions.map(actionText).join(' → ')])],
  ['Покупки',['Модель','Количество','Цена, ₽','Сумма, ₽'],[...counts].map(([t,n])=>[types[t][0],n,s.prices?.[t]!=null?s.prices[t]/100:'',s.prices?.[t]!=null?s.prices[t]*n/100:''])]
@@ -265,7 +265,7 @@ function documentsPanel(){
  $('fullPDF').onclick=()=>exportProjectPDF()
  $('excel').onclick=()=>workbook(tables())
  $('printSheet').onclick=()=>{
-  $('print').innerHTML='<h2>'+esc(s.name)+' · '+sheets[documentIndex]+'</h2>'+printableCanvas()
+  $('print').innerHTML='<h2>'+esc(s.name)+' · '+sheets[documentIndex]+' · Размеры в '+lengthUnit()+'</h2>'+printableCanvas()
   window.onafterprint=()=>$('print').replaceChildren()
   window.print()
  }

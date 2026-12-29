@@ -109,9 +109,9 @@ function info(t,j){
   if(j==null){mode(false);selected=t;selectedOwned=$('owned').checked;stage.style.cursor='crosshair';stage.scrollIntoView({block:'nearest'})}
   else {
    if(!valid())return false
-   if(!$('deviceX').disabled&&!inside([num('deviceX'),num('deviceY')])){alert('Проверьте координаты точки.');return false}
+   if(!$('deviceX').disabled&&!inside([readLength('deviceX'),readLength('deviceY')])){alert('Проверьте координаты точки.');return false}
    commit(()=>{
-    const a=s.items[j],p=$('deviceX').disabled?locate(a):[num('deviceX'),num('deviceY')]
+    const a=s.items[j],p=$('deviceX').disabled?locate(a):[readLength('deviceX'),readLength('deviceY')]
     a[1]=100*p[0]/vplan().width;a[2]=100*p[1]/vplan().height
     a[3]=$('owned').checked;a[4]=readMount();saveDevice(j)
    })
@@ -272,7 +272,7 @@ if(!tab)$('shop').onclick=()=>{
 exportProjectPDF=()=>{
 $('print').innerHTML='<h2></h2>'+printableCanvas(true)+'<h3>Спецификация</h3>' +bill(true)+'<h3>Рекомендации</h3>'+checks+' '+tips.join(' ')+documentation()
 $('print').insertAdjacentHTML('beforeend',report()+printLayers())
-$('print').firstChild.textContent='SmartPlan · '+s.name
+$('print').firstChild.textContent='SmartPlan · '+s.name+' · Размеры в '+lengthUnit()
 window.onafterprint=()=>document.getElementById('print').replaceChildren();window.print()
 }
 }

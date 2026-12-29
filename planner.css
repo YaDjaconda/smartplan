@@ -60,3 +60,8 @@ body[data-page="0"] #stage :is(.bar.tools,[data-tool="calibrate"],#rooms){displa
 #planSummary span{color:#576079}
 #planSummary .warn{color:#935605}
 #planSummary .pass{color:#147765}
+
+#lengthUnits{border:none;margin:12px 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:0;min-width:0}
+#lengthUnits legend{grid-column:1/-1;width:100%;padding:0 0 8px;font-size:13px;color:#576079}
+#lengthUnits button{justify-content:center;font-size:13px;padding:8px}
+#lengthUnits [aria-pressed=true]{color:#5934db;border-color:#c6bbff;background:#f0edff}
