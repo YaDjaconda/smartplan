@@ -150,7 +150,7 @@ function lengthKey(e){
 const layerList=[
  ['walls','Стены','[data-wall]'],['holes','Двери и окна','[data-hole]'],
  ['rooms','Помещения','[data-room]'],['names','Названия','[data-room] text:first-of-type'],
- ['areas','Площади','[data-room] text:last-of-type'],['lines','Размеры','[data-line],[data-runs]'],
+ ['areas','Площади','[data-room] text:last-of-type'],['lines','Размерные линии','[data-line]'],
  ['base','Подложка','#base'],['pins','Устройства','#pins'],['links','Связи','#links']
 ]
 const hiddenLayers=new Set(),lockedLayers=new Set()
@@ -159,6 +159,9 @@ function layerPanel(){
  $('sections').insertAdjacentHTML('beforeend','<details id="layers"><summary>Слои'+icon('chevron-down')+'</summary>'+layerList.map(([key,title])=>
   '<div class="layerRow"><label><input type="checkbox" data-show="'+key+'" '+((key==='pins'?showPlanPins:key==='links'?layer!=='none':!hiddenLayers.has(key))?'checked':'')+'>'+title+'</label>'+
   (['walls','holes','rooms','lines','pins','base'].includes(key)?'<button data-lock="'+key+'" aria-pressed="'+lockedLayers.has(key)+'">'+(lockedLayers.has(key)?'Заблокирован':'Блокировать')+'</button>':'')+'</div>').join('')+'</details>')
+ $('layers').querySelector('summary').insertAdjacentHTML('afterend','<div class="layerRow"><label><input type=checkbox id=wallSizes>Размеры стен · M</label></div>')
+ $('wallSizes').checked=dimensions
+ $('wallSizes').onchange=e=>{e.target.blur();$('dims').click()}
  $('layers').open=layersOpen
  $('layers').ontoggle=e=>{if(e.target.isConnected)layersOpen=e.target.open}
  for(const el of $('layers').querySelectorAll('[data-show]'))el.onchange=()=>{
@@ -166,7 +169,6 @@ function layerPanel(){
   if(key==='pins')showPlanPins=el.checked
   else if(key==='links'){layer=el.checked?'both':'none';$('layer').value=layer;drawLinks()}
   else if(el.checked)hiddenLayers.delete(key);else hiddenLayers.add(key)
-  if(key==='lines'&&dimensions!==el.checked)$('dims').click()
 
   closeDock();mode(false);applyLayers()
  }

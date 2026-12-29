@@ -599,28 +599,7 @@ function setupDrawing(){
  },{passive:false})
  for(const b of document.querySelectorAll('[data-tool]')){
   b.setAttribute('aria-label',b.title)
-  let dragged=false
-  if(['door','window'].includes(b.dataset.tool)){
-   b.style.touchAction='none'
-   b.onpointerdown=e=>{
-    if(e.button)return
-    dragged=false
-    b.setPointerCapture(e.pointerId)
-    b.onpointermove=m=>{
-     if(!dragged&&Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)<5)return
-     if(!dragged)choose(b.dataset.tool)
-     dragged=true
-     if(tool===b.dataset.tool)showOpening(candidate(coords(m)))
-    }
-    b.onpointerup=b.onpointercancel=m=>{
-     b.onpointermove=b.onpointerup=b.onpointercancel=null
-     if(!dragged||tool!==b.dataset.tool)return
-     if(m.type==='pointerup'&&candidate(coords(m)))pointClick(m)
-     else mode(false)
-    }
-   }
-  }
-  b.onclick=e=>{if(!dragged||!e.detail)tool===b.dataset.tool?mode(false):choose(b.dataset.tool)}
+  bindDrawingTool(b,b.dataset.tool)
  }
  $('finish').onclick=()=>mode(false)
  $('files').onclick=projectMenu
@@ -630,7 +609,7 @@ function setupDrawing(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>editVector(document.querySelector('[data-room="'+b.dataset.r+'"]')))
  }
  $('sheet').onclick=underlayDialog
- $('dims').onclick=()=>{dimensions=!dimensions;if(dimensions){hiddenLayers.delete('lines');applyLayers();if($('layers'))$('layers').querySelector('[data-show=lines]').checked=true}$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions);drawLinks();selectionUI()}
+ $('dims').onclick=()=>{dimensions=!dimensions;if($('wallSizes'))$('wallSizes').checked=dimensions;$('dims').classList.toggle('active',dimensions);drawVector();$('pins').innerHTML=drawPins(dimensions);drawLinks();selectionUI()}
  stage.addEventListener('pointermove',e=>{
   if($('modal').open)return
   if(origin)preview(coords(e))
@@ -751,3 +730,28 @@ function underlayDialog(){
  }
  refresh()
 }
+
+function bindDrawingTool(b,name){
+  let dragged=false
+  if(['door','window'].includes(name)){
+   b.style.touchAction='none'
+   b.onpointerdown=e=>{
+    if(e.button)return
+    dragged=false
+    b.setPointerCapture(e.pointerId)
+    b.onpointermove=m=>{
+     if(!dragged&&Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)<5)return
+     if(!dragged)choose(name)
+     dragged=true
+     if(tool===name)showOpening(candidate(coords(m)))
+    }
+    b.onpointerup=b.onpointercancel=m=>{
+     b.onpointermove=b.onpointerup=b.onpointercancel=null
+     if(!dragged||tool!==name)return
+     if(m.type==='pointerup'&&candidate(coords(m)))pointClick(m)
+     else mode(false)
+    }
+   }
+  }
+  b.onclick=e=>{if(!dragged||!e.detail)tool===name?mode(false):choose(name)}
+ }
