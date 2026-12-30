@@ -132,18 +132,25 @@ dialog:modal hr{margin:20px 0 14px}
 @media(min-width:821px){
  main.compact{--right:0px!important}
  main.compact #inspector{overflow:visible;padding:0;border:0;height:0;z-index:6}
- main #collapse{top:12px;right:12px}
- main :is(#fold,#collapse){width:32px;height:32px;justify-content:center;padding:0;color:var(--muted)}
+ main{position:relative;--panel-axis:40px}
+ main:not(.folded) .catalogHead{padding:calc(var(--panel-axis) - 20px) 16px 8px;justify-content:flex-start;gap:8px}
+ .catalogHead #fold{order:-1}
+ main:not(.compact) #inspector{padding-top:calc(var(--panel-axis) - 16px)}
+ #inspector h2,.catalogHead h2{line-height:32px}
+ #inspector h2{margin-bottom:12px;margin-right:40px}
+ main #collapse{top:calc(var(--panel-axis) - 20px);right:16px;z-index:6}
+ main #stage .bar.controls{top:var(--panel-axis);translate:0 -50%}
+ main :is(#fold,#collapse){width:40px;height:40px;flex:none;justify-content:center;padding:0;color:var(--muted)}
  main :is(#fold,#collapse) svg{width:18px;height:18px}
  main #collapse,main.compact #collapse{transform:none}
  main #collapse svg{transform:scaleX(-1)}
  main.compact #collapse svg{transform:none}
- main.folded .catalogHead{top:20px}
+ main.folded .catalogHead{top:calc(var(--panel-axis) - 20px)}
  main.folded #fold,main.compact #collapse{
   width:40px;height:40px;background:white;border:1px solid var(--line);
   border-radius:50%;box-shadow:var(--lift)
  }
- main.compact #collapse{right:16px;top:20px}
+
  main :is(#fold,#collapse):hover{color:var(--accent);background:var(--selected)}
  main.compact #stage .bar.controls{right:68px}
  main.compact .roomHeader{max-width:calc(100% - 464px)}

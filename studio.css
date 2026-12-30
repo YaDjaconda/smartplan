@@ -30,7 +30,7 @@
 #sections .primary,#context .primary{justify-content:center}
 #grip{position:sticky;float:left;top:0;width:7px;height:100%;margin-left:-16px;cursor:col-resize;touch-action:none}
 #grip:hover{background:#ded6ff}
-#inspector:has(#dock dialog[open]) #collapse{display:none}
+main:has(#dock dialog[open]) #collapse{display:none}
 @media screen and (min-width:821px){
  main{height:calc(100dvh - 166px)}
  main.compact{--right:36px!important}
