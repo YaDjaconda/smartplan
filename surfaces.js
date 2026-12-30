@@ -264,34 +264,30 @@ function paintSurface(){
     q[axis]=edge
     svg.insertAdjacentHTML('beforeend',faceLine({a:start,b:q},'stroke="#7151ec" stroke-dasharray="4 4" pointer-events="none"'))
     q[axis]=(edge+start[axis])/2
-    const input=add('input','faceGap',q,'')
+    const value=Math.abs(edge-p[axis])-half[axis]
+    const label=add('button','faceGap',q,lengthText(value))
     const pixels=Math.abs(point(start)[axis]-point(q)[axis])
-    const minGap=axis===0?47:32
-    if(pixels<minGap)input.style[axis===0?'left':'top']=point(start)[axis]+(k%2?1:-1)*minGap+'px'
-    input.defaultValue=lengthLabel(Math.abs(edge-p[axis])-half[axis])
-    input.placeholder=lengthUnit()
-    input.title=['Слева','Справа',f?'От потолка':'Сверху',f?'От пола':'Снизу'][k]+', '+lengthUnit()
-    input.onfocus=()=>input.select()
-    input.onkeydown=e=>{
-     if(!['Enter','Escape'].includes(e.key))return
-     e.preventDefault();e.stopPropagation()
-     if(e.key==='Escape')input.value=input.defaultValue
-     input.blur()
-    }
-    input.onchange=()=>{
-     const n=Number(input.value.replace(',','.'))*unitScale()
-     if(!input.value.trim()||!Number.isFinite(n)||n<0)return paintSurface()
-     q[axis]=edge+(k%2?-1:1)*(n+half[axis])
-     if(!saveSurfacePoint(a[0],i,q))paintSurface()
-    }
+    const minGap=axis===0?label.offsetWidth/2+22:32
+    if(pixels<minGap)label.style[axis===0?'left':'top']=point(start)[axis]+(k%2?1:-1)*minGap+'px'
+    const title=['Слева','Справа',f?'От потолка':'Сверху',f?'От пола':'Снизу'][k]
+    label.title=title+' · '+lengthText(value)
+    label.onclick=()=>editMeasure(label,title,value,n=>{
+     const target=p.slice()
+     target[axis]=edge+(k%2?-1:1)*(n+half[axis])
+     saveSurfacePoint(a[0],i,target)
+    })
    })
   }
  }
  $('scale').textContent=Math.round(surfaceZoom*100)+'%'
 }
-function saveSurfacePoint(t,i,p){
- const r=currentRoom(),f=currentFace(),v=vplan()
- const warn=text=>{$('surfaceNotice').textContent=text;return false}
+function saveSurfacePoint(t,i,p,r=currentRoom(),f=currentFace()){
+ const v=vplan()
+ const warn=text=>{
+  if(surfaceView)$('surfaceNotice').textContent=text
+  else notifyPlan(text)
+  return false
+ }
  const half=frameHalf(i==null?[t]:s.items[i])
  if(f){
   if(half[0]&&!frameFits(f,mm(p[0]),mm(r.ceiling-p[1]),half))return warn('Рамка выходит за край стены или попадает в проём')
@@ -317,7 +313,7 @@ function saveSurfacePoint(t,i,p){
 function roomPointer(e,card){
  const pin=e.target.closest('.facePin'),area=$('surfaceArea')
  if(lockedLayers.has('pins')&&(card||pin||selected!=null))return
- if(!card&&!area.contains(e.target)||e.target.closest('input'))return
+ if(!card&&!area.contains(e.target)||e.target.closest('input,.faceGap'))return
  const i=pin&&selected==null?+pin.dataset.index:null
  const t=card?+card.dataset.t:i!=null?s.items[i][0]:selected
  const start=surfacePan.slice()

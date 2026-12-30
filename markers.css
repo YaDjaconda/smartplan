@@ -22,11 +22,10 @@ body[data-page="1"] #pins:has(.pickedDevice) .pin:not(.pickedDevice,.overPin){op
 .mountGuide{position:absolute;border-top:1px dashed #7455e3;transform-origin:left center}
 #stage .mountValue{position:absolute;transform:translate(-50%,-50%);background:white;border:1px solid #ddd5ff;border-radius:6px;font:500 10px m,sans-serif;white-space:nowrap;padding:3px 5px;color:#5b37d9;box-shadow:0 1px 4px #30254818}
 #stage :is(button,input).mountValue{pointer-events:auto;z-index:3}
-#stage input.mountValue{width:64px;text-align:center;z-index:9;font-size:12px}
 #stage button.mountValue:hover{border-color:var(--p)}
 #catalog details:not([open]):has(.overPin) summary{color:var(--p)}
 body[data-page="1"] #stage .pin.overPin.nearRight::after{left:auto;right:46px}
 body[data-page="1"] #stage .pin.overPin.nearTop::after{bottom:auto;top:44px}
-body[data-page="1"] #stage:has(#mountLines input) .pin::after{display:none}
+body[data-page="1"] #stage:has(#inlineSize) .pin::after{display:none}
 body[data-page="1"] #stage .pin[data-shape=frame]:is(.overPin,.pickedDevice)::before{outline:2px solid var(--p);outline-offset:1px}
 body[data-page="1"] #stage .pin[data-shape=frame]::before{pointer-events:auto;border:0;box-shadow:0 0 0 .6px white}

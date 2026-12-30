@@ -95,7 +95,18 @@ function mountMeasurements(a,full){
    if(left>=d)r=Math.min(r,left)
   }
   const end=n=>at(w,n,m.side*w.t/2)
-  return [{end:end(l),value:d-l-half[0],inset:half[0]},{end:end(r),value:r-d-half[0],inset:half[0]},{value:m.height-half[1]}]
+  const surface=deviceFace(a)
+  const move=(offset,height)=>{
+   if(offset<l+half[0]||offset>r-half[0])return null
+   const room=roomSurfaces[surface.room]
+   return ()=>saveSurfacePoint(a[0],s.items.indexOf(a),[faceX(surface,offset),room.ceiling-height],room,surface)
+  }
+  const editable=surface&&!m.hole
+  return [
+   {end:end(l),value:d-l-half[0],inset:half[0],change:editable&&(n=>move(l+n+half[0],m.height))},
+   {end:end(r),value:r-d-half[0],inset:half[0],change:editable&&(n=>move(r-n-half[0],m.height))},
+   {value:m.height-half[1],change:editable&&(n=>move(d,n+half[1]))}
+  ]
  }
  if(mountInfo(a)[0]!=='ceiling'&&!(half[0]&&m?.kind==='Потолок'))return []
  const room=roomList.find(r=>roomContains([r.points],p))
@@ -111,13 +122,18 @@ function mountMeasurements(a,full){
   return [{end,value,inset:half[axis],change:n=>{
    const q=p.slice()
    q[axis]=edge+(k%2?-1:1)*(n+half[axis])
-   return roomContains(rings,q)?q:null
+   if(!roomContains(rings,q)||roomLimits(rings,q).some((edge,k)=>Math.abs(edge-q[k>>1])<half[k>>1]))return null
+   return ()=>{
+    const i=s.items.indexOf(a),v=vplan()
+    commit(()=>{a[1]=100*q[0]/v.width;a[2]=100*q[1]/v.height;if(deviceGroup(a)===5)syncFrame(i)})
+    inspectDevice(i,false,1)
+   }
   }}]
  })
 }
 function drawMounts(){
  const root=$('mountLines')
- if(!root||root.querySelector('input:focus'))return
+ if(!root||$('inlineSize'))return
  root.replaceChildren()
  if(page!==1)return
  const active=hoverDevice??Number($('pins').querySelector('.pickedDevice')?.dataset.j)
@@ -150,31 +166,15 @@ function drawMounts(){
    placed.push([left,top])
    label.style.left=left+'px';label.style.top=top+'px'
    if(edit){
-    label.title='Изменить отступ'
+    const title=end?'Отступ':'От пола'
+    label.title=title+' · '+lengthText(value)
     label.onpointerenter=()=>clearTimeout(hoverTimer)
     label.onpointerleave=leaveMarker
-    label.onclick=()=>{
-     const i=s.items.indexOf(a)
-     const input=document.createElement('input')
-     input.className='mountValue';input.style.cssText=label.style.cssText
-     input.inputMode='decimal';input.value=lengthLabel(value)
-     input.setAttribute('aria-label','Отступ, '+lengthUnit())
-     label.replaceWith(input);input.focus();input.select()
-     let cancel=false
-     input.onkeydown=e=>{
-      e.stopPropagation()
-      if(e.key==='Enter'||e.key==='Escape'){cancel=e.key==='Escape';input.blur()}
-     }
-     input.onblur=()=>{
-      const n=Number(input.value.replace(',','.'))*unitScale()
-      const q=!cancel&&input.value.trim()&&Number.isFinite(n)&&n>=0&&change(mm(n))
-      if(q&&Math.abs(value-n)>.5){
-       commit(()=>{a[1]=100*q[0]/v.width;a[2]=100*q[1]/v.height;if(deviceGroup(a)===5)syncFrame(i)})
-       inspectDevice(i,false,1)
-      }
-      drawMounts()
-     }
-    }
+    label.onclick=()=>editMeasure(label,title,value,n=>{
+     const apply=change(n)
+     if(!apply)return notifyPlan('Проверьте границы помещения и соседние проёмы.')
+     apply()
+    })
    }
    root.append(label)
   }

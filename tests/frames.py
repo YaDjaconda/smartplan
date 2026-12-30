@@ -30,7 +30,7 @@ with sync_playwright() as pw:
    rect=slot.bounding_box()
    assert abs(rect['width']-80*scale)<.1 and abs(rect['height']-80*scale)<.1,rect
  def gaps():
-  return p.evaluate("Array.from(document.querySelectorAll('.faceGap'),el=>Math.round(Number(el.value.replace(',','.'))*unitScale()))")
+  return p.evaluate("Array.from(document.querySelectorAll('.faceGap'),el=>Math.round(Number(el.textContent.split(' ')[0].replace(',','.'))*unitScale()))")
  verify(240,80)
  assert gaps()[2:]==[1760,860],gaps()
  p.click('#plus')
@@ -39,12 +39,12 @@ with sync_playwright() as pw:
  verify(80,240)
  assert gaps()[2:]==[1680,780],gaps()
  field=p.locator('.faceGap').last
- field.fill('50');field.press('Enter')
+ field.click();field=p.locator('#inlineSize input');field.fill('50');field.press('Enter')
  assert gaps()[3]==500 and p.evaluate('s.items[16][4].height')==620
  assert not p.is_visible('#quickMenu')
  left=gaps()[0]
  field=p.locator('.faceGap').first
- field.fill(str((left+20)/10));field.press('Enter')
+ field.click();field=p.locator('#inlineSize input');field.fill(str((left+20)/10));field.press('Enter')
  assert gaps()[0]==left+20,gaps()
  p.click('[data-pane="1"]')
  assert p.input_value('#fromFloor')=='50'

@@ -18,9 +18,9 @@
 .faceFrame span{display:flex;background:white;margin:1px;padding:4px;border-radius:4px}
 .faceFrame span:hover{color:var(--p)}
 .roomGhost{position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-50%)}
-.faceSize,.faceGap{color:#5b43cf;background:white;border-radius:6px;padding:3px 6px}
+.faceSize{color:#5b43cf;background:white;border-radius:6px;padding:3px 6px}
 #facePins .vertical{transform:translate(-50%,-50%) rotate(-90deg)}
-#facePins .faceGap{width:54px;border:1px solid #d5cdff;text-align:center;pointer-events:auto}
+
 #roomView :is(#prevFace,#nextFace){top:47%;font-size:26px;line-height:1.2;border:1px solid var(--b)}
 #prevFace{left:6px}#nextFace{right:6px}
 #roomMini{bottom:10px;right:14px;width:155px;height:132px}

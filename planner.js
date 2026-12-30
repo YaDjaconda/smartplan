@@ -239,35 +239,46 @@ function selectionUI(){
    atButton(pos,side,lengthText(value),e=>editOpeningSize(e.currentTarget,w,obj,key,value,a,b))
   }
  }else{
-  atButton(lengthOf(w)/2,-1,lengthText(lengthOf(w)),()=>editAxis(w))
+  atButton(lengthOf(w)/2,-1,lengthText(lengthOf(w)),e=>editAxis(e.currentTarget,w))
  }
 }
 function editOpeningSize(button,w,obj,key,value,a,b){
  const title={left:'Отступ от начала',right:'Отступ от конца',width:'Ширина проёма'}[key]
+ editMeasure(button,title,value,n=>{
+  const h={...obj}
+  if(key==='width')h.size=n
+  else h.d=key==='left'?a+n+obj.size/2:b-n-obj.size/2
+  if(h.d-h.size/2<a-.01||h.d+h.size/2>b+.01||!allowedHole(w,h))return notifyPlan('Проверьте размер и свободное место на стене.')
+  commit(()=>Object.assign(obj,h))
+  selectPlan('hole',h.id)
+ })
+}
+// One unscaled editor for HTML badges and SVG dimensions, in stage coordinates.
+function editMeasure(anchor,title,value,apply){
+ $('measureValue')?.blur()
+ if(!anchor.isConnected)return
  const box=document.createElement('label')
  box.id='inlineSize'
- box.innerHTML='<input inputmode="decimal" aria-label="'+title+', '+lengthUnit()+'"><span>'+lengthUnit()+'</span>'
+ box.innerHTML='<input id="measureValue" inputmode="decimal" aria-label="'+esc(title)+', '+lengthUnit()+'"><span>'+lengthUnit()+'</span>'
  const input=box.firstChild
  input.value=lengthLabel(value)
- button.after(box)
- box.style.left=Math.max(4,Math.min(stage.clientWidth-box.offsetWidth-4,button.offsetLeft+(button.offsetWidth-box.offsetWidth)/2))+'px'
- box.style.top=Math.max(4,button.offsetTop+(button.offsetHeight-box.offsetHeight)/2)+'px'
+ stage.append(box)
+ const rect=anchor.getBoundingClientRect(),bounds=stage.getBoundingClientRect()
+ const clamp=(n,max)=>Math.max(4,Math.min(max-4,n))
+ box.style.left=clamp(rect.left-bounds.left+(rect.width-box.offsetWidth)/2,stage.clientWidth-box.offsetWidth)+'px'
+ box.style.top=clamp(rect.top-bounds.top+(rect.height-box.offsetHeight)/2,stage.clientHeight-box.offsetHeight)+'px'
+ box.onpointerdown=e=>e.stopPropagation()
  function finish(save){
   if(!box.isConnected)return
   input.onblur=null
   box.remove()
+  if(anchor.classList.contains('mountValue'))requestAnimationFrame(drawMounts)
   if(!save)return
-  const n=Math.round(Number(input.value.replace(',','.'))*unitScale())
-  if(n===mm(value))return
-  const h={...obj}
-  if(key==='width')h.size=n
-  else h.d=key==='left'?a+n+obj.size/2:b-n-obj.size/2
-  if((unitScale()===1&&!/^\d+$/.test(input.value.trim()))||!/^\d+(?:[.,]\d)?$/.test(input.value.trim())||h.d-h.size/2<a-.01||h.d+h.size/2>b+.01||!allowedHole(w,h)){
-   notifyPlan('Проверьте размер и свободное место на стене.')
-   return
-  }
-  commit(()=>Object.assign(obj,h))
-  selectPlan('hole',h.id)
+  const raw=input.value.trim()
+  const pattern=unitScale()===1?/^\d+$/:/^\d+(?:[.,]\d)?$/
+  const n=mm(Number(raw.replace(',','.'))*unitScale())
+  if(!pattern.test(raw)||!Number.isSafeInteger(n))return notifyPlan('Проверьте размер в '+lengthUnit()+'.')
+  if(n!==mm(value))apply(n)
  }
  input.onblur=()=>finish(true)
  input.onkeydown=e=>{
@@ -287,18 +298,18 @@ function editOpeningSize(button,w,obj,key,value,a,b){
 function openingBounds(w,h){
  return freeRuns(w,vplan().walls,vplan().holes,h.id).find(([a,b])=>h.d>=a&&h.d<=b)||[0,lengthOf(w)]
 }
-function editMeasure(title,value,change,min=1){
- popup(title,lengthField('measureValue','Размер',value,min)+'<p id="measureError"></p>','Сохранить',()=>{
-  if(!valid())return false
-  const result=change(readLength('measureValue'))
-  if(result.error){$('measureError').textContent=result.error;return false}
+function editWallLength(anchor,title,value,change){
+ editMeasure(anchor,title,value,n=>{
+  if(n<10)return notifyPlan('Минимальная длина — '+lengthText(10)+'.')
+  const result=change(n)
+  if(result.error)return notifyPlan(result.error)
+  const selection=picked
   commit(result.apply)
+  if(selection)selectPlan(selection.type,selection.id)
  })
- $('measureValue').select()
- $('measureValue').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('ok').click()}}
 }
-function editAxis(w){
- editMeasure('Длина стены',lengthOf(w),n=>wallChange(w,w.a,at(w,n)),10)
+function editAxis(anchor,w){
+ editWallLength(anchor,'Длина стены',lengthOf(w),n=>wallChange(w,w.a,at(w,n)))
 }
 function editRun(el){
  const w=wallBy(+el.closest('[data-runs]').dataset.runs)
@@ -316,14 +327,14 @@ function editRun(el){
   return {o,d,left:center-half,right:center+half,along}
  }).filter(t=>t.along>=-.01&&t.along<=lengthOf(t.o)+.01&&t.d>.01&&t.d<lengthOf(w)-.01)
  const right=ends.find(t=>Math.abs(t.left-b)<.01),left=ends.find(t=>Math.abs(t.right-a)<.01)
- editMeasure('Участок стены',b-a,n=>{
+ editWallLength(el.querySelector('text')||el,'Участок стены',b-a,n=>{
   const diff=n-(b-a),divider=right||left
   if(!divider)return wallChange(w,w.a,at(w,lengthOf(w)+diff))
   const deltaD=right?diff:-diff
   if(divider.d+deltaD<1||divider.d+deltaD>lengthOf(w)-1)return {error:'Перегородка выйдет за границы стены.'}
   const shift=delta(w.a,at(w,deltaD)),move=p=>p.map((x,i)=>x+shift[i])
   return wallChange(divider.o,move(divider.o.a),move(divider.o.b))
- },10)
+ })
 }
 function objectAction(action){
  const obj=pickedObject()
@@ -413,10 +424,16 @@ function planKeys(e){
 function setupPlanner(){
  stage.insertAdjacentHTML('beforeend','<div id="selectionUI"></div><div hidden id="planNotice" role="status"></div>')
  document.addEventListener('keydown',planKeys,true)
+ document.addEventListener('wheel',e=>{
+  if($('inlineSize')&&stage.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}
+ },{capture:true,passive:false})
+ document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#inlineSize'))$('measureValue')?.blur()
+ },true)
  stage.addEventListener('pointerdown',e=>{
   if(e.target.closest('#selectionUI')){e.stopPropagation();return}
   const run=e.target.closest('[data-length]')
-  if(page===0&&run&&!tool){e.stopPropagation();editRun(run)}
+  if(page===0&&run&&!tool){e.preventDefault();e.stopPropagation();editRun(run)}
  })
  stage.addEventListener('dblclick',e=>{
   const hit=e.target.closest('[data-wall],[data-hole],[data-room],[data-line]')

@@ -19,8 +19,8 @@ with sync_playwright() as pw:
  p.mouse.move(15,15)
  p.wait_for_timeout(300)
  p.locator('button.mountValue').first.click()
- p.fill('input.mountValue','120')
- p.press('input.mountValue','Enter')
+ p.fill('#inlineSize input','120')
+ p.press('#inlineSize input','Enter')
  assert p.locator('button.mountValue').first.inner_text().startswith('120')
  for mode in ['all','off','plan','one']:
   p.click('#dims')
@@ -36,6 +36,10 @@ with sync_playwright() as pw:
  assert p.evaluate("s.items[0][1]>14")
  p.click('[data-pane="1"]');p.select_option("#mount","Стена");p.click("#cancel")
  pin.hover();assert pin.get_attribute("data-shape")=="wall" and p.locator(".mountValue").count()==3
+ p.locator('button.mountValue').last.click()
+ p.fill('#measureValue','85')
+ p.press('#measureValue','Enter')
+ assert p.evaluate('s.items[0][4].height===850')
  p.click('button[data-page="3"]')
  assert pin.inner_text()=='1'
  p.click('[data-doc="1"]');p.click('[data-doc="3"]');assert pin.inner_text()=="1"
