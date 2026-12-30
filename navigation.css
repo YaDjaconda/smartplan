@@ -29,8 +29,8 @@ body .backNav:is(:hover,:focus-visible) .backChevron,#deviceForm #openElevation:
 #products #catalog{display:block}
 #catalog details{padding:0;margin:0;border:none;border-bottom:1px solid var(--b)}
 #catalog details summary{display:flex;align-items:center;gap:7px;min-height:40px;font-size:13px;font-weight:600;cursor:pointer;padding:4px 2px}
-#catalog summary>svg{width:15px;flex:none}
-#catalog details:not([open]) summary>svg,#catalog .foldFrame[aria-expanded=false] svg{transform:rotate(-90deg)}
+
+
 #catalog summary span,#catalog [data-device] span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #catalog summary button,#catalog .treeMore,#catalog .foldFrame{padding:2px;width:23px;border:0;color:#767e99;background:transparent;justify-content:center;flex:none}
 #catalog summary button{font-size:18px}

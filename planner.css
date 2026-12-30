@@ -43,8 +43,8 @@ body[data-page="0"] #stage :is(.bar.tools,[data-tool="calibrate"],#rooms){displa
 #objects .search{margin:0 0 10px}
 #objects details{border:0;border-bottom:1px solid var(--b);padding:0;margin:0}
 #objects summary{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding:12px 2px;cursor:pointer}
-#objects summary svg{width:15px;transform:rotate(-90deg)}
-#objects details[open] summary svg{transform:none}
+
+
 #objects summary span{margin-left:auto;background:#f3f4fa;color:#535d74;border-radius:6px;padding:2px 7px;font-size:12px}
 #objects button{border:0;width:100%;padding:8px 6px 8px 25px;font-size:13px;justify-content:flex-start;text-align:left;font-weight:400;min-width:0}
 #objects button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -122,3 +122,10 @@ dialog:modal hr{margin:20px 0 14px}
  #steps button{padding-inline:2px;font-size:clamp(11px,3.2vw,13px)}
  #steps label{flex-basis:100%;text-align:right;border-top:1px solid var(--line);padding:5px 6px}
 }
+/* Shared disclosure icon for both object trees and nested frames. */
+:is(#objects,#catalog) :is(summary,.foldFrame) > svg.lucide-chevron-down{
+ width:15px;height:15px;flex:none;color:var(--muted);transform:none
+}
+:is(#objects,#catalog) :is(details:not([open]) > summary,.foldFrame[aria-expanded=false]) > svg.lucide-chevron-down{
+ transform:rotate(-90deg)
+}
