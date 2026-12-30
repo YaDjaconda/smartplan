@@ -92,8 +92,8 @@ function wallDimensions(w){
  }
  return html+'</g>'
 }
-function wallShape(w,color,hit=false){
- const pieces=wallPieces(w,vplan().walls)
+function wallShape(w,color,hit=false,walls=vplan().walls){
+ const pieces=wallPieces(w,walls)
  const mid=(a,b)=>a.map((n,i)=>(n+b[i])/2)
  return pieces.map(([a,b,c,d])=>'<polygon points="'+[a,b,c,d].join(' ')+'" fill="'+color+'"/>'+
   (hit?segment(mid(a,d),mid(b,c),'stroke="transparent" stroke-width="18" vector-effect="non-scaling-stroke"'):'')).join('')
@@ -170,6 +170,11 @@ const nearest=p=>vplan().walls.map(w=>projection(w,p)).sort((a,b)=>a.gap-b.gap)[
 function preview(p){
  aim=p
  if(!origin)return
+ const draft=tool==='wall'&&!edgeChain&&returnDraft(origin,p)
+ if(draft?.leg){
+  $('trace').innerHTML=guide+wallShape(draft.leg,'#7455ec',false,draft.walls)+measure(draft.dimension,160)
+  return
+ }
  const w={a:origin,b:p}
  $('trace').innerHTML=guide+(tool==='rect'?'<rect x="'+Math.min(p[0],origin[0])+'" y="'+Math.min(p[1],origin[1])+'" width="'+Math.abs(p[0]-origin[0])+'" height="'+Math.abs(p[1]-origin[1])+'" fill="#7455ec22" stroke="#7455ec" stroke-width="40"/>':(tool==='wall'?wallShape(wall(vplan().next,origin,p,vplan().lastThickness),'#7455ec'):segment(origin,p,'stroke="#7455ec" stroke-width="45"'))+measure(w,160))+'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="72" fill="#7455ec"/>'
 }
@@ -197,7 +202,7 @@ function pointClick(e,exact){
  if(l<1)return
  if(tool==='calibrate')return calibrate(l)
  if(tool==='wall'&&(edgeChain||!v.walls.some(w=>projection(w,a).gap<.01)))return drawEdge(a,p)
- if(tool==='wall'&&attachReturn(a,p))return
+ if(tool==='wall'&&attachReturn(a,p,!!exact))return
  if(tool==='wall'||tool==='rect'){
   const corners=tool==='rect'?[a,[p[0],a[1]],p,[a[0],p[1]]]:[a,p]
   const count=tool==='rect'?4:1

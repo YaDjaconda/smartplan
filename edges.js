@@ -137,7 +137,8 @@ function drawEdge(a,p){
 
 // When resuming at a free, square end, reserve the return's thickness
 // on the chosen side of the original measurement.
-function attachReturn(a,p){
+function returnCorner(a,p){
+ if(distance(a,p)<1)return false
  const v=vplan(),hosts=v.walls.filter(w=>projection(w,a).gap<.01)
  if(hosts.length!==1)return false
  const host=hosts[0],start=distance(a,host.a)<.01
@@ -146,19 +147,39 @@ function attachReturn(a,p){
  const turn=cross(axis,dir)/(len*distance(a,p))
  if(Math.abs(turn)<.999999)return false
  const sign=edgeMode==='inner'?1:-1,t=v.lastThickness||120
- if(len+sign*t/2<10){notifyPlan('Для угла недостаточно места.');return true}
+ if(len+sign*t/2<10)return {error:'Для угла недостаточно места.'}
  const corner=at(host,start?-sign*t/2:len+sign*t/2)
  const side=Math.sign(turn)*sign
  if(v.walls.some(o=>o!==host&&[o.a,o.b].some(q=>projection(host,q).gap<.01&&distance(a,q)<=t/2)))return false
  const next={...host,[start?'a':'b']:corner,fixedSide:side}
+ return {host,next,corner,side:(start?-1:1)*side,offset:sign*host.t/2}
+}
+function returnDraft(a,p,typed=false){
+ const joint=returnCorner(a,p)
+ if(!joint||joint.error)return joint
+ const {host,next,corner,side,offset}=joint,v=vplan()
  const endHost=v.walls.find(w=>w!==host&&projection(w,p).gap<.01)
- const target=at({a:corner,b:corner.map((x,i)=>x+dir[i])},distance(a,p)+sign*host.t/2)
- const end=endHost?projection(endHost,target).point:target
- if(!endHost&&distance(a,p)+sign*host.t/2<10){notifyPlan('Для угла недостаточно места.');return true}
- const leg=wall(v.next,corner,end,t)
- leg.fixedSide=(start?-1:1)*side
- const walls=v.walls.map(w=>w===host?next:w).concat(leg)
- const error=wallError(walls,[next,leg])
+ const opposite=endHost&&returnCorner(p,a)
+ if(opposite?.error)return opposite
+ // The pointer already supplies the end coordinate along the guide.
+ // Only a numeric length needs converting from the face to the axis.
+ const length=distance(a,p)+(typed?offset:0)
+ if(length<10)return {error:'Для угла недостаточно места.'}
+ const target=at({a,b:p},length).map((x,i)=>x+corner[i]-a[i])
+ const end=opposite?opposite.corner:endHost?projection(endHost,target).point:target
+ const leg={...wall(v.next,corner,end,v.lastThickness),fixedSide:side}
+ const changed=[next,leg]
+ if(opposite)changed.push(opposite.next)
+ const walls=v.walls.map(w=>w===host?next:w===opposite?.host?opposite.next:w).concat(leg)
+ const dimension={a:at(leg,offset,side*leg.t/2),b:at(leg,lengthOf(leg)-(opposite?.offset||0),side*leg.t/2)}
+ return {leg,walls,changed,endHost,end,dimension}
+}
+function attachReturn(a,p,typed){
+ const draft=returnDraft(a,p,typed)
+ if(!draft)return false
+ if(draft.error){notifyPlan(draft.error);return true}
+ const {walls,changed,endHost,end}=draft,v=vplan()
+ const error=wallError(walls,changed)
  if(error){notifyPlan(error);return true}
  commit(()=>{v.walls=walls;v.next++})
  if(endHost)mode(false)

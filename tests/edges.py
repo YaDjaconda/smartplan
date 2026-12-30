@@ -51,5 +51,28 @@ with sync_playwright() as pw:
   }
  }''')
  assert lengths()==[7400,8000]
+ for mode in ['inner','outer']:
+  p.evaluate('''modeName=>{
+   commit(()=>{s.vector=drawing()})
+   edgeMode=modeName
+   vplan().lastThickness=300
+   choose('wall')
+   for(const pt of [[10000,2000],[2000,2000],[2000,6000]])pointClick(null,pt)
+   mode(false)
+   choose('wall')
+   pointClick(null,wallBy(2).b)
+  }''',mode)
+  def point(expr):
+   return p.evaluate('()=>{const q='+expr+',r=$("plan").getBoundingClientRect();return [r.left+q[0]*r.width/vplan().width,r.top+q[1]*r.height/vplan().height]}')
+  x,y=point('[wallBy(1).a[0],wallBy(2).b[1]]')
+  p.mouse.move(x+2,y)
+  assert p.evaluate('aim[0]===wallBy(1).a[0]')
+  assert p.locator('#trace text').text_content()=='800'
+  p.mouse.click(x+2,y)
+  assert p.evaluate('wallBy(3).b[0]===wallBy(1).a[0]')
+  assert p.evaluate('edgeFields(wallBy(3)).map(r=>r.b-r.a)')==lengths()
+  p.mouse.click(*point('wallBy(1).a'))
+  assert p.evaluate('roomList.length===1 && wallBy(3).b[0]===wallBy(1).a[0]')
+  assert lengths()==([8000,8600] if mode=='inner' else [7400,8000])
  assert not errors
  print('edges OK')
