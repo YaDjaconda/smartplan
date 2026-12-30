@@ -120,6 +120,7 @@ function drawVector(){
  })
  if(showSizes||tool==='wall')html+=v.walls.map(wallDimensions).join('')
  svg.innerHTML=html+'<g id="trace" pointer-events="none"></g>'
+ markGroup()
  const alerts=problems()
  $('warnings').textContent=alerts.length?'⚠ '+alerts.length:''
  $('warnings').hidden=!alerts.length
@@ -648,6 +649,7 @@ function setupShortcuts(){
  const tools={KeyW:'wall',KeyD:'door',KeyO:'window',KeyL:'dimension',KeyC:'calibrate'}
  const commands={Equal:'plus',NumpadAdd:'plus',Minus:'minus',NumpadSubtract:'minus',Digit0:'fit',Numpad0:'fit',Slash:'keys',F1:'keys'}
  const help=[
+  ['Выделение',['Shift / Ctrl + клик','Добавить объект или снять выделение'],['Shift + перетаскивание','Выбрать рамкой со свободного места'],['Delete','Удалить выбранные объекты'],['Esc','Снять выделение']],
   ['На плане',['Число + Enter','Длина стены по направлению курсора'],['Ctrl + D','Дублировать'],['Ctrl + C / V','Копировать / вставить'],['Стрелки','Сдвинуть выбранный объект']],
   ['Планировка',['V','Редактирование'],['W','Стена'],['D','Дверь'],['O','Окно'],['L','Размерная линия'],['C','Калибровка'],['Alt','Удерживайте для отключения привязки'],['Esc','Выйти из инструмента']],
   ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на шаг'],['← →','Сдвинуть проём вдоль стены на шаг'],['Shift + стрелка','Сдвиг на 10 шагов'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить объект'],['Enter / Esc','Сохранить / закрыть']],

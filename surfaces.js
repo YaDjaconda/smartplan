@@ -279,6 +279,7 @@ function paintSurface(){
    })
   }
  }
+ markGroup()
  $('scale').textContent=Math.round(surfaceZoom*100)+'%'
 }
 function saveSurfacePoint(t,i,p,r=currentRoom(),f=currentFace()){

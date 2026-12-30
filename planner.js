@@ -29,8 +29,8 @@ function notifyPlan(message){
  $('planNotice').hidden=false
  noticeTimer=setTimeout(()=>$('planNotice').hidden=true,3400)
 }
-function allowedHole(w,h,walls=vplan().walls,surfaces=roomSurfaces){
- return h.size>0&&h.sill+h.h<=openingCeiling(w,h,surfaces)&&freeRuns(w,walls,vplan().holes,h.id).some(([a,b])=>h.d-h.size/2>=a-.01&&h.d+h.size/2<=b+.01)
+function allowedHole(w,h,walls=vplan().walls,surfaces=roomSurfaces,holes=vplan().holes){
+ return h.size>0&&h.sill+h.h<=openingCeiling(w,h,surfaces)&&freeRuns(w,walls,holes,h.id).some(([a,b])=>h.d-h.size/2>=a-.01&&h.d+h.size/2<=b+.01)
 }
 function wallError(walls,changed){
  const v=vplan()

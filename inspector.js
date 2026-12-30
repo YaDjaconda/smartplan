@@ -21,6 +21,7 @@ function inspectDevice(i,center=false,pane=0,sub='',scroll=0){
  popup(types[a[0]][0],body,null,null,true)
  addRoomsBackButton()
  const modal=$('modal'),root=$('deviceForm'),box=root.querySelector('.devicePane')
+ root.dataset.deviceId=i
  modal.lastElementChild.remove()
  $('cancel').title='К устройствам';$('cancel').setAttribute('aria-label','К устройствам')
  modal.querySelector('h2').insertAdjacentHTML('beforeend','<button id="deviceMore" aria-label="Действия">•••</button>')

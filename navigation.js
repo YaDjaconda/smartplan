@@ -187,6 +187,7 @@ function deviceList(){
  }
  const scroll=root.scrollTop
  root.replaceChildren(fragment)
+ markGroup()
  if(!root.children.length)root.innerHTML='<small>'+(searching?'Ничего не найдено':'Выберите тип и нажмите на план')+'</small>'
  const chosen=root.querySelector('.pickedDevice')
  if(chosen)chosen.closest('details').open=true

@@ -39,6 +39,7 @@ function selectBox(id,title,rows,current){
  return '<label>'+esc(title)+'<select id="'+id+'">'+rows.map(([k,v])=>'<option value="'+esc(k)+'" '+(k===current?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'
 }
 function closeDock(){
+ clearGroup()
  clearDeviceSelection()
  if(surfaceView&&s.vector)paintSurface()
  clearPick()
