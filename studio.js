@@ -45,13 +45,20 @@ function closeDock(){
  clearPick()
  if($('dock').contains($('modal'))){$('modal').close();document.body.append($('modal'))}
 }
-function expandInspector(){document.querySelector('main').classList.remove('compact');$('collapse').title='Свернуть свойства'}
+function setInspectorOpen(open){
+ document.querySelector('main').classList.toggle('compact',!open)
+ const button=$('collapse')
+ button.title=open?'Свернуть свойства':'Развернуть свойства'
+ button.setAttribute('aria-label',button.title)
+ button.setAttribute('aria-expanded',String(open))
+}
+function expandInspector(){setInspectorOpen(true)}
 function setupStudio(){
  const main=document.querySelector('main')
  for(const b of $('steps').children)b.onclick=()=>go(+b.dataset.page)
+ $('collapse').replaceChildren($('fold').querySelector('svg').cloneNode(true))
  $('collapse').onclick=()=>{
-  if(main.classList.contains('compact'))expandInspector()
-  else{main.classList.add('compact');$('collapse').title='Открыть свойства'}
+  setInspectorOpen(main.classList.contains('compact'))
   layout()
  }
  $('grip').onpointerdown=e=>{

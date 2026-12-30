@@ -129,3 +129,26 @@ dialog:modal hr{margin:20px 0 14px}
 :is(#objects,#catalog) :is(details:not([open]) > summary,.foldFrame[aria-expanded=false]) > svg.lucide-chevron-down{
  transform:rotate(-90deg)
 }
+@media(min-width:821px){
+ main.compact{--right:0px!important}
+ main.compact #inspector{overflow:visible;padding:0;border:0;height:0;z-index:6}
+ main #collapse{top:12px;right:12px}
+ main :is(#fold,#collapse){width:32px;height:32px;justify-content:center;padding:0;color:var(--muted)}
+ main :is(#fold,#collapse) svg{width:18px;height:18px}
+ main #collapse,main.compact #collapse{transform:none}
+ main #collapse svg{transform:scaleX(-1)}
+ main.compact #collapse svg{transform:none}
+ main.folded .catalogHead{top:20px}
+ main.folded #fold,main.compact #collapse{
+  width:40px;height:40px;background:white;border:1px solid var(--line);
+  border-radius:50%;box-shadow:var(--lift)
+ }
+ main.compact #collapse{right:16px;top:20px}
+ main :is(#fold,#collapse):hover{color:var(--accent);background:var(--selected)}
+ main.compact #stage .bar.controls{right:68px}
+ main.compact .roomHeader{max-width:calc(100% - 464px)}
+ main.compact.folded .roomHeader{max-width:calc(100% - 516px)}
+ @container (max-width:800px){
+  main.compact #stage .roomHeader{top:72px;left:16px;max-width:calc(100% - 32px)}
+ }
+}
