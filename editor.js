@@ -559,7 +559,19 @@ function downloadProject(){
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 }
 function projectMenu(){
- popup('Проект','<button class=wide id=saveFile>Скачать проект .json</button><button class=wide id=loadFile>Открыть проект .json</button><button class=wide id=report>Монтажное задание</button><button class=wide id=restore>Демоплан</button><input hidden type=file id=importFile accept=".json">')
+ const actions=[
+  ['saveFile','file-down','Скачать проект','JSON'],
+  ['loadFile','folder-open','Открыть проект','JSON'],
+  ['report','clipboard-list','Монтажное задание','PDF'],
+  ['restore','panels-top-left','Открыть демоплан','']
+ ]
+ popup('Проект','<div class="projectActions">'+actions.map(([id,glyph,title,format])=>
+  '<button id="'+id+'">'+icon(glyph)+title+'<small>'+format+'</small></button>').join('')+
+  '</div><input hidden type=file id=importFile accept=".json">')
+ const close=$('cancel')
+ close.setAttribute('aria-label','Закрыть')
+ close.innerHTML=icon('plus')
+ $('modal').querySelector('h2').append(close)
  $('report').onclick=()=>popup('Документация',report(),'Печать / PDF',()=>{$('modal').close();exportProjectPDF()})
  $('restore').onclick=()=>popup('Заменить чертёж демопланом?','Действие можно отменить.','Заменить',()=>commit(()=>{s=structuredClone(demo);mode(false)}))
  $('saveFile').onclick=downloadProject

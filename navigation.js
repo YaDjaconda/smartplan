@@ -17,6 +17,7 @@ function navMenu(anchor,items,event){
  for(const [text,run,active] of items){
   const button=document.createElement('button')
   button.textContent=text
+  if(text==='Удалить')button.classList.add('danger')
   if(active)button.className='chosen'
   button.onclick=()=>{menu.hidePopover();run()}
   menu.append(button)
