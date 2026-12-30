@@ -43,3 +43,9 @@
 #facePins .faceFrame{padding:0;border:0;border-radius:calc(var(--section)*.14);min-width:0;min-height:0;box-shadow:0 0 0 1px var(--c);background:white;gap:0}
 #facePins .faceFrame span{box-sizing:border-box;width:var(--section);height:var(--section);flex:none;margin:0;padding:calc(var(--section)*.15);border-radius:calc(var(--section)*.12);box-shadow:inset 0 0 0 .6px #9ca5b9;align-items:center;justify-content:center}
 #facePins .faceFrame span svg{width:100%;height:100%;min-width:0;min-height:0}
+@media (min-width:821px){
+ main.folded:has(#stage.inRoom) .catalogHead{top:20px}
+ @container (width > 735px){
+  main.folded .roomHeader{left:68px;max-width:calc(100% - 464px)}
+ }
+}
