@@ -71,3 +71,16 @@ body[data-page="0"] #stage :is(.bar.tools,[data-tool="calibrate"],#rooms){displa
 #stage :is(button.measureEdit,button.mountValue,button.faceGap){background:white;border:1px solid #dcd7f9;border-radius:9px;color:#603adc;box-shadow:0 2px 7px #24234916;font-size:11px;font-weight:500;line-height:16px;white-space:nowrap;padding:3px 6px;cursor:text;pointer-events:auto;font-variant-numeric:tabular-nums}
 #stage :is(button.measureEdit,button.mountValue,button.faceGap):hover{border-color:var(--p);background:#f5f3ff}
 #stage:has(#inlineSize) #objectTip{display:none}
+
+#hint #edgeMode{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:5px;border:1px solid #e2e5ef;border-radius:12px;background:white;color:#25263e;box-shadow:0 3px 12px #22213c0d;width:max-content;max-width:calc(100vw - 20px)}
+#edgeMode button{border:0;background:white;color:inherit;opacity:1}
+#edgeMode button[aria-pressed=true]{background:#f0edff;color:#6949f5}
+#edgeMode label{display:flex;align-items:center;gap:6px;padding:0 4px;white-space:nowrap}
+#edgeMode input{width:66px;padding:6px}
+
+#context #edgeMode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:12px 0 20px;background:#f4f5fa;border-radius:10px}
+#context #edgeMode button{padding:9px 6px;font-size:13px;background:transparent}
+#context #edgeMode button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #26224120}
+#context #edgeMode label{grid-column:1/-1;justify-content:space-between;padding:5px 8px;font-size:13px}
+#context #edgeMode input{width:90px}
+@media(max-width:550px){#hint #edgeMode{flex-wrap:wrap;justify-content:center}#hint #edgeMode button{flex:1}}

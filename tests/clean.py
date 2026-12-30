@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  open_demo(p)
  p.wait_for_timeout(300)
  p.click('button[data-page="0"]')
- assert p.inner_text("[data-use=wall]").strip()=="Стена · W"
+ assert p.inner_text("[data-use=wall]").strip()=="Стена"
  p.click("[data-use=wall]")
  for hover in (False,True):
   if hover:p.hover("#finish")

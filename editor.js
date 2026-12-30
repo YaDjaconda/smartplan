@@ -11,7 +11,7 @@ function migrateWalls(v){
   delete w.height
  }
 }
-const wall=(id,a,b,t=120)=>({id,a,b,t,material:'Не задан',type:'Перегородка'})
+const wall=(id,a,b,t=120)=>({id,a,b,t,flush:true,material:'Не задан',type:'Перегородка'})
 function drawing(width=12000,height=9000,scaled=true){
  return {width,height,scaled,opacity:70,walls:[],holes:[],lines:[],names:{},next:1}
 }
@@ -79,7 +79,7 @@ function wallDimensions(w){
  const angle=rotation(w),flip=angle>90||angle< -90
  const ink='#6849be',style='stroke="'+ink+'" stroke-width="13"'
  let html='<g data-runs="'+w.id+'" pointer-events="none" transform="translate('+w.a+') rotate('+angle+')">'
- for(const {side,spans} of wallRuns(w,vplan().walls)){
+ for(const {side,spans} of wallRuns(w,vplan().walls,true)){
   const edge=side*w.t/2,y=edge+side*225
   for(const [a,b] of spans){
    const length=mm(b-a),center=(a+b)/2
@@ -137,6 +137,7 @@ function choose(next=''){
  }
  guide='';typedLength='';aim=null
  origin=null;tool=next
+ edgeChain=null;edgeControls()
  stage.classList.toggle('drawing',!!next)
  $('objectTip').hidden=true
  $('editObjects')?.classList.toggle('chosen',!next)
@@ -195,6 +196,8 @@ function pointClick(e,exact){
  const a=origin,l=distance(a,p)
  if(l<1)return
  if(tool==='calibrate')return calibrate(l)
+ if(tool==='wall'&&(edgeChain||!v.walls.some(w=>projection(w,a).gap<.01)))return drawEdge(a,p)
+ if(tool==='wall'&&attachReturn(a,p))return
  if(tool==='wall'||tool==='rect'){
   const corners=tool==='rect'?[a,[p[0],a[1]],p,[a[0],p[1]]]:[a,p]
   const count=tool==='rect'?4:1
@@ -296,20 +299,18 @@ function doorButtons(toolbar=false){
 }
 function wallForm(w){
  const v=vplan()
- const main=lengthField('len','Длина',lengthOf(w))+lengthField('thick','Толщина',w.t,1,2000)
+ const runs=edgeFields(w)
+ const main=runs.map(r=>lengthField(r.id,esc(r.label),r.b-r.a,10)).join('')+
+  lengthField('thick','Толщина',w.t,1,2000)+edgeAnchor(w,runs)
  const more=options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+
   word('material','Материал',w.material)+field('angle','Угол, °',rotation(w),-360,360)
  form('Стена №'+w.id,objectField(w)+main+more,()=>{
-  const a=w.a
-  const angle=(num('angle')===mm(rotation(w))?rotation(w):num('angle'))*Math.PI/180
-  const len=readLength('len')===mm(lengthOf(w))?lengthOf(w):readLength('len')
-  const b=[a[0]+len*Math.cos(angle),a[1]+len*Math.sin(angle)].map(n=>Math.round(n*1000)/1000)
-  const result=wallChange(w,a,b,{name:editedName(w),t:readLength('thick'),material:$('material').value,type:$('nature').value})
-  return result.error||result.apply
+  return saveEdges(w,runs)
  },()=>{
   detach(m=>m.wid===w.id||openingBy(m.hole)?.wid===w.id)
   v.holes=v.holes.filter(o=>o.wid!==w.id);v.walls=v.walls.filter(o=>o!==w)
  })
+ for(const run of runs)highlightEdge(w,run)
  if(lockedLayers.has('holes')&&openings(w).length)$('removeObject').disabled=true
  addRoomsBackButton()
 }
@@ -493,7 +494,7 @@ function report(){
  const table=(head,rows)=>'<table><thead><tr>'+head.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(t=>'<td>'+esc(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
  const extraDims=$('vectors').querySelector('[data-runs]')?'':v.walls.map(wallDimensions).join('')
  const plan=()=>'<svg viewBox="'+canvasBounds().join(' ')+'">'+$('vectors').innerHTML+extraDims+v.walls.map(w=>(dimensions?'':note(at(w,lengthOf(w)*.3,180),'№'+w.id,'#323654',160))+note(w.a,'•','#6537c7',220)).join('')+s.items.map((a,i)=>frameFor(a)?'':note(locate(a),i+1,'#623ed7',220)).join('')+'</svg>'
- let html='<div class=report><h2>Монтажное задание</h2><p>Эскиз. Размеры в '+lengthUnit()+'. Длины участков измерены между гранями примыкающих стен. Длины стен даны по осям, площади комнат — по внутренним граням. Координаты указаны относительно исходной точки холста. Ось Y направлена вниз. Проверьте замеры на месте. Электромонтаж согласуйте с электриком.</p>'
+ let html='<div class=report><h2>Монтажное задание</h2><p>Эскиз. Размеры в '+lengthUnit()+'. Длины участков измерены между гранями примыкающих стен. Площади комнат — по внутренним граням. Координаты указаны относительно исходной точки холста. Ось Y направлена вниз. Проверьте замеры на месте. Электромонтаж согласуйте с электриком.</p>'
  html+=problems().map(t=>'<p style="color:#bb491d">'+esc(t)+'</p>').join('')
  html+='<h3>План оборудования и электрики</h3>'+plan()
  html+=table(['№','Модель','Монтаж','От пола','Поворот','Примечание'],s.items.map((a,i)=>{
@@ -503,8 +504,8 @@ function report(){
  const lines=v.lines.filter(l=>l.kind==='Кабель')
  if(lines.length)html+='<h3>Кабельные трассы</h3>'+table(['Линия','Начало X, Y','Конец X, Y','Длина'],lines.map(l=>[l.name,l.a.map(lengthLabel).join('; '),l.b.map(lengthLabel).join('; '),lengthLabel(lengthOf(l))]))+'<p>По плану '+lengthText(lines.reduce((t,l)=>t+lengthOf(l),0))+' без подъёмов, спусков и запаса.</p>'
  html+='<h3>Помещения</h3>'+table(['Название','Чистая площадь, м²','Высота'],roomList.map((r,i)=>[roomName(r,i),units(r.area),lengthLabel(roomCeiling(r))]))
- html+='<h3>Стены и проёмы</h3>'+table(['№','Название','Начало → конец','Длина × толщина','Тип и материал'],v.walls.map(w=>[w.id,objectName(w),w.a.map(lengthLabel).join('; ')+' → '+w.b.map(lengthLabel).join('; '),[lengthOf(w),w.t].map(lengthLabel).join(' × '),w.type+' · '+w.material]))
- html+='<h3>Участки стен по граням</h3>'+table(['Стена','Сторона','Длины участков по порядку, '+lengthUnit()],v.walls.flatMap(w=>wallRuns(w,v.walls).map(({side,spans})=>[w.id,side===1?'Правая':'Левая',spans.map(([a,b])=>lengthLabel(b-a)).join(' · ')])))
+ html+='<h3>Стены и проёмы</h3>'+table(['№','Название','Начало → конец','Толщина','Тип и материал'],v.walls.map(w=>[w.id,objectName(w),w.a.map(lengthLabel).join('; ')+' → '+w.b.map(lengthLabel).join('; '),lengthLabel(w.t),w.type+' · '+w.material]))
+ html+='<h3>Участки стен по граням</h3>'+table(['Стена','Сторона','Длины участков по порядку, '+lengthUnit()],v.walls.flatMap(w=>wallRuns(w,v.walls,true).map(({side,spans})=>[w.id,side===1?'Правая':'Левая',spans.map(([a,b])=>lengthLabel(b-a)).join(' · ')])))
  if(v.holes.length)html+=table(['Проём','Стена','До центра','Ширина × высота','От пола'],v.holes.map(o=>[objectName(o)+' · №'+o.id,o.wid,lengthLabel(o.d),lengthLabel(o.size)+' × '+lengthLabel(o.h),lengthLabel(o.sill)]))
  html+='<h3>Развёртки стен</h3>'
  if(!roomSurfaces.length)html+='<p>Замкните контур помещения для построения развёрток.</p>'

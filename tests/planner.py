@@ -20,26 +20,26 @@ with sync_playwright() as pw:
  for x,y,size in [(.5,.1,'960'),(.9,.6,'720'),(.2,.9,'960'),(.1,.2,'720')]:
   move(x,y);p.keyboard.type(size);press('Enter')
 
- assert abs(p.evaluate('roomList[0].area')-67.1184)<.00001
+ assert abs(p.evaluate('roomList[0].area')-69.12)<.00001
  press('Escape');press('w');click(.5,.1);click(.5,.9)
  assert p.evaluate('roomList.length')==2
  press('m')
- p.locator('[data-runs="1"] [data-length="4680"] text').first.click()
+ p.locator('[data-runs="1"] [data-length="4740"] text').first.click()
  p.fill('#measureValue','400');press('Enter')
- assert p.evaluate('wallBy(5).a[0]')==5320
+ assert p.evaluate('wallBy(5).a[0]')==5260
  assert p.evaluate('roomList.length')==2
  press('m')
- press('d');click(5320/12000,.45)
+ press('d');click(5260/12000,.45)
  assert not p.locator("#quickBar [data-act=duplicate]").count()
  assert p.is_visible('#vectors [data-hole="6"].picked') and p.is_visible('#dock #wide')
  assert p.evaluate("tool==='door' && openingBy(6).size===900")
  p.click('#cancel')
  press('Escape')
  assert p.evaluate('s.vector.holes.length===1')
- click(5320/12000,.45)
+ click(5260/12000,.45)
  assert p.locator('.measureEdit').count()==3
  assert p.is_visible('h2 #cancel') and not p.locator('#modal :is(#gaps,details,.steps,#dist,#sill)').count()
- assert p.evaluate("!!wallChange(wallBy(5),wallBy(5).a,[5320,1500]).error")
+ assert p.evaluate("!!wallChange(wallBy(5),wallBy(5).a,[5260,1500]).error")
  p.screenshot(path='/tmp/pscreen.png')
  sizes=p.locator(".measureEdit")
  sizes.first.click();press("ArrowUp");press("Escape")
@@ -50,11 +50,11 @@ with sync_playwright() as pw:
  assert p.is_visible("#planNotice") and sizes.first.inner_text()=="90,5 см"
  sizes.last.click();p.keyboard.type("120");press("ArrowUp");press("Tab")
  assert sizes.last.inner_text()=="121 см"
- press("Control+z");press("Control+z");click(5320/12000,.45)
+ press("Control+z");press("Control+z");click(5260/12000,.45)
  p.locator('.measureEdit').nth(1).click()
  p.fill('#inlineSize input','80');press('Enter')
  assert p.evaluate('openingBy(6).size')==800
- click(5320/12000,.45);press('Control+d')
+ click(5260/12000,.45);press('Control+d')
  assert p.evaluate('s.vector.holes.length')==2
  press('Control+c');press('Control+v')
  assert p.evaluate('s.vector.holes.length')==3

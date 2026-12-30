@@ -65,10 +65,13 @@ function rooms(walls){
 
 // Intersect each face of the measured wall with the two faces of its neighbours.
 // Distances are measured in the direction from w.a to w.b, in millimetres.
-function wallRuns(w,walls){
+function wallRuns(w,walls,edges=false){
  const len=lengthOf(w)
  if(!len)return []
  const direction=delta(w.a,w.b).map(n=>n/len)
+ const pieces=edges?wallPieces(w,walls):null
+ if(edges&&!pieces.length)return []
+ const alongWall=p=>delta(w.a,p).reduce((sum,x,i)=>sum+x*direction[i],0)
  const cuts=[[],[]]
  for(const other of walls){
   if(other===w)continue
@@ -80,6 +83,7 @@ function wallRuns(w,walls){
   const rel=delta(w.a,other.a)
   const along=cross(rel,v)/sin,away=cross(rel,direction)/sin
   if(along<-.01||along>len+.01||away<-.01||away>size+.01)continue
+  if(edges&&(along<.01||along>len-.01))continue
   const cos=direction[0]*v[0]+direction[1]*v[1]
   for(const side of [-1,1]){
    const reach=sin*side>0?size-away:away
@@ -91,18 +95,19 @@ function wallRuns(w,walls){
  }
  const result=[]
  for(const [i,intervals] of cuts.entries()){
-  if(!intervals.length)continue
-  let start=0
+  if(!edges&&!intervals.length)continue
+  let start=edges?alongWall(pieces[0][i?3:0]):0
+  const finish=edges?alongWall(pieces.at(-1)[i?2:1]):len
   const spans=[]
   for(const [a,b] of intervals.sort((x,y)=>x[0]-y[0])){
    if(b<=a)continue
-   if(a-start>=.5)spans.push([start,a])
+   if(Math.min(a,finish)-start>=.5)spans.push([start,Math.min(a,finish)])
    start=Math.max(start,b)
   }
-  if(len-start>=.5)spans.push([start,len])
+  if(finish-start>=.5)spans.push([start,finish])
   if(spans.length)result.push({side:i?1:-1,spans})
  }
- if(!cuts[0].length&&!cuts[1].length)return [{side:1,spans:[[0,len]]}]
+ if(!edges&&!cuts[0].length&&!cuts[1].length)return [{side:1,spans:[[0,len]]}]
  return result
 }
 
@@ -112,7 +117,8 @@ function wallPieces(w,walls){
  const len=lengthOf(w),r=w.t/2
  if(!len)return []
  const u=delta(w.a,w.b).map(n=>n/len)
- let start=[-r,-r],end=[len+r,len+r]
+ const cap=w.flush?0:r
+ let start=[-cap,-cap],end=[len+cap,len+cap]
  const cuts=[]
  for(const other of walls){
   if(w.id===other.id)continue

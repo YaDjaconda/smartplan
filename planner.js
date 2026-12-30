@@ -93,12 +93,13 @@ function wallChange(w,a,b,props={}){
   }
  }
  const error=wallError(after,changed)
- return {error,apply:()=>{vplan().walls=after;if(props.t)vplan().lastThickness=props.t}}
+ return {error,walls:after,apply:()=>{vplan().walls=after;if(props.t)vplan().lastThickness=props.t}}
 }
 function snapPlan(p,radius,base,exclude){
  guide=''
- const walls=vplan().walls.filter(w=>w!==exclude)
+ const walls=vplan().walls.filter(w=>w!==exclude&&!edgeChain?.ids.includes(w.id))
  const points=walls.flatMap(w=>[w.a,w.b,at(w,lengthOf(w)/2)])
+ if(edgeChain)points.push(...edgeChain.points)
  const near=points.filter(q=>!base||distance(q,base)>1).sort((a,b)=>distance(a,p)-distance(b,p))[0]
  const mark=q=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="'+radius*.56+'" fill="white" stroke="#6744ed" stroke-width="2" vector-effect="non-scaling-stroke"/>'
  if(near&&distance(p,near)<radius){guide=mark(near);return near.slice()}
@@ -139,7 +140,8 @@ function lengthKey(e){
  else if(e.key==='Enter'&&typedLength){
   if(unitScale()===1&&typedLength.includes('.')){notifyPlan('Введите целое число миллиметров.');return true}
   if(!aim||distance(origin,aim)<1||Number(typedLength)*unitScale()<10||!Number.isFinite(+typedLength)){notifyPlan('Укажите направление мышью и длину от '+lengthText(10)+'.');return true}
-  const target=at({a:origin,b:aim},mm(Number(typedLength)*unitScale()))
+  const length=mm(Number(typedLength)*unitScale())
+  const target=typedEdgeEnd(origin,aim,length)
   if(!inside(target)){notifyPlan('Длина выходит за границы плана.');return true}
   typedLength=''
   pointClick(null,target)
@@ -239,7 +241,10 @@ function selectionUI(){
    atButton(pos,side,lengthText(value),e=>editOpeningSize(e.currentTarget,w,obj,key,value,a,b))
   }
  }else{
-  atButton(lengthOf(w)/2,-1,lengthText(lengthOf(w)),e=>editAxis(e.currentTarget,w))
+  for(const run of edgeFields(w)){
+   atButton((run.a+run.b)/2,run.side,lengthText(run.b-run.a),e=>editEdge(e.currentTarget,w,run))
+   ui.lastElementChild.title=run.label
+  }
  }
 }
 function editOpeningSize(button,w,obj,key,value,a,b){
@@ -308,14 +313,16 @@ function editWallLength(anchor,title,value,change){
   if(selection)selectPlan(selection.type,selection.id)
  })
 }
-function editAxis(anchor,w){
- editWallLength(anchor,'Длина стены',lengthOf(w),n=>wallChange(w,w.a,at(w,n)))
+function editEdge(anchor,w,run){
+ editWallLength(anchor,run.label,run.b-run.a,n=>resizeEdge(w,run,n))
 }
 function editRun(el){
  const w=wallBy(+el.closest('[data-runs]').dataset.runs)
  if(!w||lockedLayers.has('walls'))return
  const {start,end,side}=el.dataset
- const a=+start,b=+end
+ editEdge(el.querySelector('text')||el,w,{a:+start,b:+end,side:+side,label:'Длина участка'})
+}
+function moveEdge(w,{a,b,side},diff){
  // Prefer sliding the divider at the end of the run. For the last run,
  // move its starting divider in the opposite direction.
  const ends=[...vplan().walls.filter(o=>o!==w)].map(o=>{
@@ -327,14 +334,21 @@ function editRun(el){
   return {o,d,left:center-half,right:center+half,along}
  }).filter(t=>t.along>=-.01&&t.along<=lengthOf(t.o)+.01&&t.d>.01&&t.d<lengthOf(w)-.01)
  const right=ends.find(t=>Math.abs(t.left-b)<.01),left=ends.find(t=>Math.abs(t.right-a)<.01)
- editWallLength(el.querySelector('text')||el,'Участок стены',b-a,n=>{
-  const diff=n-(b-a),divider=right||left
-  if(!divider)return wallChange(w,w.a,at(w,lengthOf(w)+diff))
-  const deltaD=right?diff:-diff
-  if(divider.d+deltaD<1||divider.d+deltaD>lengthOf(w)-1)return {error:'Перегородка выйдет за границы стены.'}
-  const shift=delta(w.a,at(w,deltaD)),move=p=>p.map((x,i)=>x+shift[i])
-  return wallChange(divider.o,move(divider.o.a),move(divider.o.b))
- })
+ const divider=right||left
+ if(divider){
+  const shift=right?diff:-diff
+  if(divider.d+shift<1||divider.d+shift>lengthOf(w)-1)return {error:'Перегородка выйдет за границы стены.'}
+  return translateWall(divider.o,w,shift)
+ }
+ const corner=vplan().walls.find(o=>o!==w&&projection(o,w.b).gap<.01&&
+  Math.abs(cross(delta(w.a,w.b),delta(o.a,o.b)))>.99999*lengthOf(w)*lengthOf(o))
+ if(corner)return translateWall(corner,w,diff)
+ if(lengthOf(w)+diff<10)return {error:"Слишком короткая стена."}
+ return wallChange(w,w.a,at(w,lengthOf(w)+diff))
+}
+function translateWall(o,w,d){
+ const shift=delta(w.a,at(w,d)),move=p=>p.map((x,i)=>x+shift[i])
+ return wallChange(o,move(o.a),move(o.b))
 }
 function objectAction(action){
  const obj=pickedObject()

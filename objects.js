@@ -147,6 +147,7 @@ function objectPanel(){
  $('objectSearch').oninput=filterObjects
  filterObjects()
  planOverview()
+ if(tool==="wall")edgeControls()
 }
 function crossesInside(w,o){
  const a=delta(w.a,w.b),b=delta(o.a,o.b),c=delta(w.a,o.a)
