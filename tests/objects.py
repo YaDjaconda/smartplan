@@ -37,7 +37,7 @@ with sync_playwright() as pw:
  row.dblclick(position={'x':10,'y':10})
  assert p.evaluate('z>1')
  p.fill('#objectName','Парадная')
- p.click('#ok')
+ p.keyboard.press('Enter')
  p.fill("#objectSearch","")
  p.click("#fit")
  p.locator('#vectors [data-wall="5"]').click()

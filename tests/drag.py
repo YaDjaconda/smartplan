@@ -36,7 +36,7 @@ with sync_playwright() as pw:
    assert p.is_visible('h2 #cancel') and p.is_visible('#openingView')
    assert not p.locator('#modal :is(#gaps,details,.steps,#dist,#sill)').count()
    old=p.evaluate('s.vector.holes[0]')
-   p.fill('#wide','120');p.fill('#high','130');p.click('#ok')
+   p.fill('#wide','120');p.fill('#high','130');press('Enter')
    assert p.evaluate('s.vector.holes[0]')==dict(old,size=1200,h=1300)
    click(x+.08,.5)
    p.locator('.measureEdit').first.click();p.keyboard.type('150');press('Enter')

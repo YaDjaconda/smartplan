@@ -32,9 +32,9 @@ with sync_playwright() as pw:
  assert not p.locator('#modal details').count()
  assert all(p.is_visible('#'+field) for field in ('len','thick','nature','material','angle'))
  assert not p.locator('#modal :is(#shiftSize,#ax,#ay,#high,[data-shift])').count()
- assert p.inner_text('#ok')=='Сохранить'
+ assert not p.locator('#ok').count()
  p.fill('#thick','20');p.click('h2 #cancel')
- assert p.evaluate('wallBy(5).t')==135
+ assert p.evaluate('wallBy(5).t')==200
  p.wait_for_selector('#planSummary')
  p.locator('#vectors [data-wall="5"]').click()
  x=p.evaluate('wallBy(5).a[0]')

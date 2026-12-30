@@ -27,7 +27,7 @@ with sync_playwright() as pw:
   assert p.evaluate('tool')==tool and p.is_visible('[data-use='+tool+'].chosen')
   assert p.evaluate('s.vector.holes.length')==i+1
   assert p.evaluate('picked.id===s.vector.holes.at(-1).id')
-  if i==2:p.click('#ok')
+  if i==2:p.click('#cancel')
  press('Escape')
  assert not p.evaluate('tool')
  assert p.evaluate('s.vector.holes.map(h=>h.kind)')==['Окно']*2+['Дверь']*3

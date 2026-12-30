@@ -16,7 +16,7 @@ with sync_playwright() as pw:
  p.evaluate("s.vector.names[roomList[0].id].purpose='Отдых'")
  p.click('[data-space="0"]')
  assert not p.locator('#purpose').count() and p.inner_text('#modal h2').endswith('м²')
- p.fill('#ceiling','280');p.click('#ok')
+ p.fill('#ceiling','280');p.keyboard.press('Enter')
  assert p.evaluate("Object.values(s.vector.names).some(v=>v.purpose==='Отдых')")
  go(1);p.click('.pin[data-j="0"]');p.fill('#nickname','Ночник');p.click('[data-pane="2"]');p.click('#addLink');p.click('.pin[data-j="2"]');p.click('#linkApply');p.click('#cancel')
  go(2);p.select_option("#layer","physical")

@@ -23,7 +23,7 @@ with sync_playwright() as pw:
  for i,h in zip(indices,[240,320]):
   p.click(f'[data-space="{i}"]')
   p.fill('#ceiling',str(h))
-  p.click('#ok')
+  p.keyboard.press('Enter')
  assert p.evaluate("""()=>{
   const w=wallBy(6),hole=openings(w)[0],d=hole.d
   if(!allowedHole(w,{...hole,h:2400})||allowedHole(w,{...hole,h:2401}))return false

@@ -179,7 +179,7 @@ function showGroup(selection){
   return type==='device'?inspectDevice(id):selectPlan(type,id)
  }
  const rows=selection.map(r=>({...r,data:groupData(r)}))
- const schema=groupFields(rows),patch={}
+ const schema=groupFields(rows)
  const counts=new Map()
  for(const {type,id,data} of rows){
   const name=type==='device'?types[s.items[id][0]][0]:type==='hole'?data.kind:({wall:'Стена',room:'Помещение',line:'Линия'})[type]
@@ -190,14 +190,7 @@ function showGroup(selection){
  const body='<div id="groupForm" class="'+(page===1?'groupDevices':'')+'">'+groupLayout(rows,schema,summary)+
   (!schema.length?'<p>Нет общих параметров</p>':'')+(!canDelete?'<p>Помещения определяются стенами. Снимите выделение с помещений для удаления.</p>':'')+
   '<p role="alert" id="errorText"></p></div>'
- popup('Выбрано · '+rows.length,body,schema.length?'Сохранить':null,()=>{
-  if(!valid())return false
-  const change=groupChange(rows,patch)
-  if(typeof change==='string'){$('errorText').textContent=change;return false}
-  commit(change)
-  showGroup(selection)
-  return false
- },true)
+ popup('Выбрано · '+rows.length,body,null,null,true)
  groupSelection=selection
  addRoomsBackButton()
  $('cancel').title='Снять выделение'
@@ -208,33 +201,32 @@ function showGroup(selection){
   del.onclick=()=>deleteGroup(rows)
   $('modal').lastElementChild.prepend(del)
  }
- if(schema.length)$('ok').disabled=true
- $('groupForm').onpointerdown=e=>{
-  const look=$('groupForm').querySelector('.groupLook')
+ const root=$('groupForm')
+ root.onpointerdown=e=>{
+  const look=root.querySelector('.groupLook')
   if(look&&!look.contains(e.target))look.open=false
  }
- for(const el of $('groupForm').querySelectorAll('[data-property]')){
+ bindProperties(el=>{
   const key=el.dataset.property,{choices}=schema.find(f=>f.key===key)
-  const edit=()=>{
-   if(el.tagName==='BUTTON'){
-    for(const b of el.parentElement.querySelectorAll('button'))b.setAttribute('aria-pressed',b===el)
-    patch[key]=choices[el.dataset.choice]
-    const look=el.closest('details')
-    if(look){
-     const trigger=look.querySelector('summary')
-     if(key==='color')trigger.style.background=patch[key]
-     else trigger.innerHTML=icon(patch[key])
-     el.parentElement.previousElementSibling.textContent=schema.find(f=>f.key===key).title
-    }else el.parentElement.querySelector('small')?.remove()
-   }else if(choices==='text')patch[key]=el.value.trim()
-   else if(el.value==='')delete patch[key]
-   else patch[key]=choices?choices[el.value]:mm(el.valueAsNumber*unitScale())
-   $('ok').disabled=!Object.keys(patch).length
-   $('errorText').textContent=''
+  if(el.value===''&&el.tagName!=='BUTTON'&&choices!=='text')return 'Укажите значение.'
+  const value=el.tagName==='BUTTON'?choices[el.dataset.choice]:choices==='text'?el.value.trim():
+   choices?choices[el.value]:mm(el.valueAsNumber*unitScale())
+  const change=groupChange(rows,{[key]:value})
+  if(typeof change==='string')return change
+  return ()=>{
+   change()
+   for(const row of rows)row.data=groupData(row)
   }
-  if(el.tagName==='BUTTON')el.onclick=edit
-  else el.oninput=edit
+ },root)
+ root.onrefresh=el=>{
+  if(el.tagName==='INPUT')return
+  const keepOpen=el.dataset.property==='color'
+  const scroll=$('inspector').scrollTop
+  showGroup(selection)
+  if(keepOpen)$('groupForm').querySelector('.groupLook').open=true
+  $('inspector').scrollTop=scroll
  }
+ for(const b of root.querySelectorAll('button[data-property]'))b.onclick=()=>root.applyEdit(b)
  markGroup()
  $('modal').querySelector('h2').tabIndex=-1
  $('modal').querySelector('h2').focus({preventScroll:true})

@@ -23,12 +23,12 @@ with sync_playwright() as pw:
  assert p.get_attribute('[data-property=size]','placeholder')=='Разные'
  assert p.input_value('[data-property=h]')=='130'
  p.fill('[data-property=size]','270')
- p.click('#ok')
+ press('Enter')
  assert p.inner_text('#errorText')
  assert p.evaluate('vplan().holes.map(h=>h.size)')==[1000,1200]
  p.fill('[data-property=size]','')
  p.fill('[data-property=h]','140')
- p.click('#ok')
+ press('Enter')
  assert p.evaluate('vplan().holes.map(h=>[h.h,h.size])')==[[1400,1000],[1400,1200]]
  shift('#vectors [data-wall="2"]')
  assert not p.locator('#groupForm input').count()
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
  p.click('#vectors [data-wall="2"]')
  shift('[data-object="wall-1"]')
  p.fill('[data-property=t]','15')
- p.click('#ok')
+ press('Enter')
  assert p.evaluate('vplan().walls.every(w=>w.t===150)')
  p.click('#removeObject')
  assert p.evaluate('!vplan().walls.length&&!vplan().holes.length')
@@ -62,7 +62,6 @@ with sync_playwright() as pw:
  assert p.locator('#groupForm').is_visible()
  p.click('.groupLook summary')
  p.click('[data-property=color][data-choice="2"]')
- p.click('#ok')
  assert p.evaluate('s.items.slice(0,2).every(a=>a[5].color===palette[2])')
  p.click('#removeObject')
  assert p.evaluate('s.items.length===1&&!s.wires.length')

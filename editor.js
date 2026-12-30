@@ -251,14 +251,16 @@ function valid(){
  }
  return true
 }
-function form(title,content,apply,remove,side=!!remove,keepTool=false){
- popup(title,fields(content)+'<p id=errorText></p>','Сохранить',()=>{
+function form(title,content,apply,remove,side=!!remove,create=false){
+ const auto=side&&!create
+ popup(title,fields(content)+'<p id=errorText role=alert></p>',auto?null:create?'Добавить':'Сохранить',()=>{
   if(!valid())return false
   const action=apply()
   if(typeof action==='string'){$('errorText').textContent=action;return false}
   if(action)commit(action)
-  if(!keepTool)mode(false)
+  if(!create)mode(false)
  },side)
+ if(auto)bindProperties(apply)
  if(side){const heading=$('modal').querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true})}
  if(remove){
   const del=document.createElement('button');del.id='removeObject';del.textContent='Удалить';del.style.color='#b32e44'
@@ -305,17 +307,33 @@ function doorButtons(toolbar=false){
 }
 function wallForm(w){
  const v=vplan()
- const runs=edgeFields(w)
+ let runs=edgeFields(w)
  const main=lengthField('thick','Толщина',w.t,1,2000)+edgeAnchor(w,runs)+
   options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+word('material','Материал',w.material)
  const lengths=runs.map(r=>lengthField(r.id,esc(r.label),r.b-r.a,10)).join('')
  const angle=field('angle','Угол, °',rotation(w),-360,360)
  form('Стена №'+w.id,objectField(w)+main+angle+lengths,()=>{
-  return saveEdges(w,runs)
+  const action=saveEdges(w,runs)
+  if(typeof action==='string')return action
+  return ()=>{action();w=wallBy(w.id)}
  },()=>{
   detach(m=>m.wid===w.id||openingBy(m.hole)?.wid===w.id)
   v.holes=v.holes.filter(o=>o.wid!==w.id);v.walls=v.walls.filter(o=>o!==w)
  })
+ const panel=$('modal').querySelector('.fields')
+ panel.onrefresh=()=>{
+  const next=edgeFields(w)
+  if(next.length!==runs.length||next.some((r,i)=>r.label!==runs[i].label)){
+   wallForm(w)
+   return
+  }
+  runs=next
+  for(const run of runs){
+   $(run.id).value=displayLength(run.b-run.a)
+   highlightEdge(w,run)
+  }
+  $('angle').value=mm(rotation(w))
+ }
  for(const run of runs)highlightEdge(w,run)
  if(lockedLayers.has('holes')&&openings(w).length)$('removeObject').disabled=true
  addRoomsBackButton()
@@ -414,11 +432,17 @@ function holeForm(h,newHole=false){
    Object.assign(h,draft)
    if(newHole){v.next++;v.holes.push(h)}
   }
- },newHole?null:()=>{detach(m=>m.hole===h.id);v.holes=v.holes.filter(o=>o!==h)},true,placingOpening())
+ },newHole?null:()=>{detach(m=>m.hole===h.id);v.holes=v.holes.filter(o=>o!==h)},true,newHole)
  for(const input of $('modal').querySelectorAll('input'))input.oninput=update
  addRoomsBackButton()
 
- if(door)for(const key of ['mirror','reverse'])$(key).onclick=()=>{draft[key]=!draft[key];update()}
+ const panel=$('wide').closest('.fields')
+ panel.onreject=()=>{Object.assign(draft,h);update()}
+ if(door)for(const key of ['mirror','reverse'])$(key).onclick=()=>{
+  draft[key]=!draft[key]
+  update()
+  if(!newHole)panel.applyEdit($(key))
+ }
  update()
 }
 function editVector(target){
@@ -652,7 +676,7 @@ function setupShortcuts(){
   ['Выделение',['Shift / Ctrl + клик','Добавить объект или снять выделение'],['Shift + перетаскивание','Выбрать рамкой со свободного места'],['Delete','Удалить выбранные объекты'],['Esc','Снять выделение']],
   ['На плане',['Число + Enter','Длина стены по направлению курсора'],['Ctrl + D','Дублировать'],['Ctrl + C / V','Копировать / вставить'],['Стрелки','Сдвинуть выбранный объект']],
   ['Планировка',['V','Редактирование'],['W','Стена'],['D','Дверь'],['O','Окно'],['L','Размерная линия'],['C','Калибровка'],['Alt','Удерживайте для отключения привязки'],['Esc','Выйти из инструмента']],
-  ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на шаг'],['← →','Сдвинуть проём вдоль стены на шаг'],['Shift + стрелка','Сдвиг на 10 шагов'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить объект'],['Enter / Esc','Сохранить / закрыть']],
+  ['В настройках объекта',['← ↑ ↓ →','Сдвинуть стену на шаг'],['← →','Сдвинуть проём вдоль стены на шаг'],['Shift + стрелка','Сдвиг на 10 шагов'],['R / F','Развернуть / отразить дверь'],['Delete','Удалить объект'],['Enter / Esc','Применить поле / закрыть']],
   ['Холст и проект',['+ / −','Масштаб'],['0','Вписать план'],['M','Показать или скрыть размеры'],['Ctrl + Z','Отменить'],['Ctrl + Shift + Z / Ctrl + Y','Повторить'],['Ctrl + S','Скачать проект JSON'],['? / F1','Быстрые клавиши']]
  ]
  $('keys').onclick=()=>popup('Быстрые клавиши','<small>Работают и в русской раскладке. На Mac вместо Ctrl можно использовать ⌘. Для сдвига выйдите из поля ввода.</small>'+help.map(([name,...rows])=>'<h3>'+name+'</h3>'+rows.map(([key,label])=>'<div class="keyRow"><span>'+label+'</span><kbd>'+key+'</kbd></div>').join('')).join(''))
@@ -678,8 +702,8 @@ function setupShortcuts(){
   if($('modal').open){
    if($('deviceForm')&&ctrl&&!editing&&['KeyZ','KeyY'].includes(code)){e.preventDefault();$(code==='KeyY'||e.shiftKey?'redo':'undo').click();return}
    if(code==='Escape'&&$('dock').contains($('modal'))){closeDock();mode(false);return}
-   if(!$('modal').contains(e.target)||!$('modal').querySelector('.fields')||!$('ok'))return
-   if(code==='Enter'&&(ctrl||!e.target.matches('button,select,textarea'))){
+   if(!$('modal').contains(e.target)||!$('modal').querySelector('.fields'))return
+   if($('ok')&&code==='Enter'&&(ctrl||!e.target.matches('button,select,textarea'))){
     e.preventDefault();if(!e.repeat)$('ok').click();return
    }
    if(editing||ctrl)return

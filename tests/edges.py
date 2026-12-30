@@ -23,11 +23,11 @@ with sync_playwright() as pw:
  p.fill('#measureValue','810');press('Enter')
  assert lengths()==[7500,8100]
  p.fill('#thick','40')
- p.click('#ok')
+ p.keyboard.press('Enter')
  assert p.evaluate('wallBy(1).a[1]')==1200
  p.evaluate('selectPlan("wall",1)')
  p.fill('#len','740')
- p.click('#ok')
+ p.keyboard.press('Enter')
  assert lengths()==[7400,8000]
  p.evaluate('()=>{choose("wall");pointClick(null,[5000,1200]);pointClick(null,typedEdgeEnd(origin,[5000,4000],3300))}')
  assert p.evaluate('roomList.length')==2
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
  assert p.evaluate('edgeFields(wallBy(1))[0].label!==edgeFields(wallBy(1))[1].label')
  p.evaluate('selectPlan("wall",1)')
  p.fill('#len','300')
- p.click('#ok')
+ p.keyboard.press('Enter')
  assert lengths()==[3000,4000,8000]
  p.evaluate('()=>{commit(()=>{vplan().walls=[wall(1,[1000,1000],[9000,1000],300),wall(2,[1000,1000],[1000,5000],300),wall(3,[9000,1000],[9000,5000],300)];for(const w of vplan().walls)delete w.flush})}')
  assert lengths()==[7700,8300]

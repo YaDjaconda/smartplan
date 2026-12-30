@@ -10,8 +10,8 @@ function remember(){
 back.push(structuredClone(s));if(back.length>50)back.shift()
 forward=[]
 }
-function commit(change){
-remember();change();if(page===0)reanchorSurfaces(back.at(-1));render();saveDraft()
+function commit(change,refresh=render){
+remember();change();if(page===0)reanchorSurfaces(back.at(-1));refresh();saveDraft()
 }
 function historyStep(a,b){mode(false);if(a.length){b.push(s);s=a.pop();render();saveDraft()}}
 $('undo').onclick=()=>historyStep(back,forward)
@@ -29,11 +29,11 @@ $('plus').onclick=()=>{z=Math.min(6,z+.2);layout()}
 $('minus').onclick=()=>{z=Math.max(.4,z-.2);layout()}
 function mode(){document.querySelector('.item.chosen')?.classList.remove('chosen');if(tool)choose();selected=null;stage.style.cursor=''}
 const pos=(a,b)=>'left:'+a+'%;top:'+b+'%;'
-function render(){
+function render(keepInspector=false){
  if(s.vector)migrateWalls(s.vector)
  // Legacy projects can also arrive from the account library.
  for(const a of s.items)if(a[4]?.kind==='Пол')a[4].kind='Свободно'
-closeDock()
+if(!keepInspector)closeDock()
 if(!s.vector){
  s.vector=s.img===demo.img?sample():drawing(12000,9000,s.img===blank)
  if(s.img!==demo.img&&s.img!==blank){
