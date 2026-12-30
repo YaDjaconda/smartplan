@@ -1,6 +1,6 @@
 import {Scene,Mesh,BoxGeometry,MeshLambertMaterial,AmbientLight,DirectionalLight,OrthographicCamera,SphereGeometry} from 'three'
 import {SVGRenderer} from 'three/examples/jsm/renderers/SVGRenderer.js'
-export function show(v,pins,el){
+export function show(v,pins,el,surfaces=roomSurfaces){
  el.innerHTML='<div id=viewport></div><label>Поворот<input type=range min=-180 max=180 value=32 id=az></label><label>Наклон<input type=range min=10 max=89 value=50 id=tilt></label><label><input type=checkbox id=low checked> Разрез на высоте 1,2 м</label>'
  const render=new SVGRenderer(),scene=new Scene(),span=Math.hypot(v.width,v.height)*.52
  render.setSize(840,540)
@@ -17,9 +17,12 @@ export function show(v,pins,el){
   scene.add(new AmbientLight(0xffffff,0.58))
   const sun=new DirectionalLight(0xffffff,0.65);sun.position.set(2,5,3);scene.add(sun)
   box(v.width/2,v.height/2,-50,v.width,100,v.height,0,0xece7df)
-  for(const w of v.walls){
+  for(const room of surfaces)for(const face of room.faces){
+   const w=face
    const angle=Math.atan2(w.b[1]-w.a[1],w.b[0]-w.a[0])
-   const length=Math.hypot(w.b[1]-w.a[1],w.b[0]-w.a[0]),height=get('low').checked?Math.min(1200,w.h):w.h
+   const length=face.width,height=get('low').checked?Math.min(1200,room.ceiling):room.ceiling
+   // Extrude from this room's finished face towards the wall axis.
+   const depth=face.w.t/2
    function piece(a,b,lo,hi,color=0x8693aa){
     hi=Math.min(hi,height)
     if(hi<=lo||b<=a)return
@@ -27,11 +30,11 @@ export function show(v,pins,el){
     const n=Math.min(40,Math.ceil((b-a)/700))
     for(let k=0;k<n;k++){
      const d=a+(k+.5)*(b-a)/n
-     box(w.a[0]+d*Math.cos(angle),w.a[1]+d*Math.sin(angle),(lo+hi)/2,(b-a)/n,hi-lo,w.t,angle,color)
+     box(w.a[0]+d*Math.cos(angle)+depth/2*Math.sin(angle),w.a[1]+d*Math.sin(angle)-depth/2*Math.cos(angle),(lo+hi)/2,(b-a)/n,hi-lo,depth,angle,color)
     }
    }
    let end=0
-   for(const o of v.holes.filter(h=>h.wid===w.id).sort((a,b)=>a.d-b.d)){
+   for(const o of v.holes.filter(h=>h.wid===face.w.id).map(h=>({...h,d:(h.d-face.start)*face.side})).filter(h=>h.d>=0&&h.d<=length).sort((a,b)=>a.d-b.d)){
     const left=o.d-o.size/2,right=left+o.size
     piece(end,left,0,height);piece(left,right,0,o.sill);piece(left,right,o.sill+o.h,height)
     if(o.kind==='Окно')piece(left,right,o.sill,o.sill+o.h,0x62b6e5)

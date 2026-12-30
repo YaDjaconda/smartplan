@@ -170,6 +170,7 @@ function usableRooms(walls){
  for(const room of list){
   try{
    const floor=polygonClipping.difference([room.points],...solids)
+   room.finished=floor.sort((a,b)=>Math.abs(polygonArea(b[0]))-Math.abs(polygonArea(a[0])))[0]
    room.area=floor.reduce((a,poly)=>a+poly.reduce((b,ring,i)=>b+(i?-1:1)*Math.abs(polygonArea(ring)),0),0)/1e6
   }catch{
    room.area=NaN

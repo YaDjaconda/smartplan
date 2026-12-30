@@ -1,6 +1,17 @@
 const blank='blank.svg',esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const mm=n=>Math.round(n),num=id=>Number($(id).value)
-const wall=(id,a,b,t=120)=>({id,a,b,t,h:2700,material:'Не задан',type:'Перегородка'})
+const defaultCeiling=2700
+function roomCeiling(room){
+ const height=vplan().names[room.id]?.height
+ return Number.isFinite(height)&&height>0?height:defaultCeiling
+}
+function migrateWalls(v){
+ for(const w of v.walls){
+  delete w.h
+  delete w.height
+ }
+}
+const wall=(id,a,b,t=120)=>({id,a,b,t,material:'Не задан',type:'Перегородка'})
 function drawing(width=12000,height=9000,scaled=true){
  return {width,height,scaled,opacity:70,walls:[],holes:[],lines:[],names:{},next:1}
 }
@@ -17,7 +28,7 @@ function sample(){
  }
  rooms(v.walls).forEach(r=>{
   const [x,y]=r.center
-  v.names[r.id]={name:y<4100?(x<5100?'Спальня':'Гостиная'):x<3435?'Ванная':x>6090?'Кухня':'Прихожая',height:2700}
+  v.names[r.id]={name:y<4100?(x<5100?'Спальня':'Гостиная'):x<3435?'Ванная':x>6090?'Кухня':'Прихожая',height:defaultCeiling}
  })
  return v
 }
@@ -44,13 +55,13 @@ function problems(){
   const m=a[4],o=openingBy(m?.hole),w=wallBy(o?.wid||m?.wid)
   if(!w)return
   const d=(o?.d||0)+m.offset
-  if(d<0||d>lengthOf(w)||m.height>w.h||(o&&Math.abs(m.offset)>o.size/2))errors.push('Устройство '+(i+1)+' за пределами крепления.')
+  if(d<0||d>lengthOf(w)||m.height+frameHalf(a)[1]>(roomSurfaces[deviceFace(a)?.room]?.ceiling??Infinity)||(o&&Math.abs(m.offset)>o.size/2))errors.push('Устройство '+(i+1)+' за пределами крепления.')
   if(!o&&openings(w).some(h=>Math.abs(h.d-d)<h.size/2&&m.height>=h.sill&&m.height<h.sill+h.h))errors.push('Устройство '+(i+1)+' попадает в проём.')
  })
  for(const w of vplan().walls){
   let end=0
   for(const h of openings(w)){
-   if(h.d-h.size/2<end||h.d+h.size/2>lengthOf(w)||h.h+h.sill>w.h)errors.push('Проверьте проём №'+h.id+' на стене №'+w.id+'.')
+   if(h.d-h.size/2<end||h.d+h.size/2>lengthOf(w)||h.h+h.sill>openingCeiling(w,h))errors.push('Проверьте проём №'+h.id+' на стене №'+w.id+'.')
    end=h.d+h.size/2
   }
  }
@@ -94,6 +105,7 @@ function drawVector(){
  $('plan').style.aspectRatio=v.width+'/'+v.height
  $('base').style.opacity=v.opacity/100
  roomList=usableRooms(v.walls)
+ roomSurfaces=roomList.map((room,i)=>buildSurfaces(room,i))
  let html=roomList.map((r,i)=>'<g data-room="'+i+'"><polygon points="'+r.points.join(' ')+'" fill="#8873d5" opacity=".035"/>'+note(r.center,roomName(r,i))+note([r.center[0],r.center[1]+220],units(r.area)+' м²','#79798f',155)+'</g>').join('')
  for(const w of v.walls){
   const l=lengthOf(w)
@@ -387,6 +399,8 @@ function holeForm(h,newHole=false){
   const name=editedName(h)
   if(h.name||name)draft.name=name
   update()
+  const limit=openingCeiling(w,draft)
+  if(draft.h+draft.sill>limit)return 'Верх проёма выше потолка. Допустимая высота от пола — '+lengthText(limit)+'.'
   if(!fitsOpening(w,draft))return 'Не хватает места. Проверьте границы стены и соседние проёмы.'
   if(!newHole&&Object.keys(draft).every(key=>draft[key]===h[key]))return null
   return ()=>{
@@ -408,7 +422,7 @@ function editVector(target){
  if(d.hole)return holeForm(openingBy(+d.hole))
  if(d.room!=null){
   const r=roomList[d.room],meta=v.names[r.id]
-  form('Помещение · '+units(r.area)+' м²',word('roomName','Название',roomName(r,+d.room))+lengthField('ceiling','Высота потолка',meta?.height||2700,1),()=>()=>v.names[r.id]={...meta,name:editedName(r,+d.room),height:readLength('ceiling')},null,true)
+  form('Помещение · '+units(r.area)+' м²',word('roomName','Название',roomName(r,+d.room))+lengthField('ceiling','Высота потолка',roomCeiling(r),1),()=>()=>v.names[r.id]={...meta,name:editedName(r,+d.room),height:readLength('ceiling')},null,true)
   return addRoomsBackButton()
  }
  const line=v.lines[d.line]
@@ -456,7 +470,7 @@ function attachment(t,p,old){
  delete m.faceKey;delete m.left
  if(!old){
   m.kind=kind==='light'?'Потолок':'Свободно'
-  if(m.kind==='Потолок')m.height=2700
+  if(m.kind==='Потолок')m.height=defaultCeiling
  }
  if(candidate&&candidate.gap<22*vplan().width/$('plan').clientWidth&&(old?.wid||old?.hole||['frame','socket','wired','button','relay','curtain','door','camera','motion','heat'].includes(kind))){
   const {w,d,side}=candidate
@@ -488,24 +502,30 @@ function report(){
  }))
  const lines=v.lines.filter(l=>l.kind==='Кабель')
  if(lines.length)html+='<h3>Кабельные трассы</h3>'+table(['Линия','Начало X, Y','Конец X, Y','Длина'],lines.map(l=>[l.name,l.a.map(lengthLabel).join('; '),l.b.map(lengthLabel).join('; '),lengthLabel(lengthOf(l))]))+'<p>По плану '+lengthText(lines.reduce((t,l)=>t+lengthOf(l),0))+' без подъёмов, спусков и запаса.</p>'
- html+='<h3>Помещения</h3>'+table(['Название','Чистая площадь, м²','Высота'],roomList.map((r,i)=>[roomName(r,i),units(r.area),lengthLabel(v.names[r.id]?.height||2700)]))
- html+='<h3>Стены и проёмы</h3>'+table(['№','Название','Начало → конец','Длина × толщина × высота','Тип и материал'],v.walls.map(w=>[w.id,objectName(w),w.a.map(lengthLabel).join('; ')+' → '+w.b.map(lengthLabel).join('; '),[lengthOf(w),w.t,w.h].map(lengthLabel).join(' × '),w.type+' · '+w.material]))
+ html+='<h3>Помещения</h3>'+table(['Название','Чистая площадь, м²','Высота'],roomList.map((r,i)=>[roomName(r,i),units(r.area),lengthLabel(roomCeiling(r))]))
+ html+='<h3>Стены и проёмы</h3>'+table(['№','Название','Начало → конец','Длина × толщина','Тип и материал'],v.walls.map(w=>[w.id,objectName(w),w.a.map(lengthLabel).join('; ')+' → '+w.b.map(lengthLabel).join('; '),[lengthOf(w),w.t].map(lengthLabel).join(' × '),w.type+' · '+w.material]))
  html+='<h3>Участки стен по граням</h3>'+table(['Стена','Сторона','Длины участков по порядку, '+lengthUnit()],v.walls.flatMap(w=>wallRuns(w,v.walls).map(({side,spans})=>[w.id,side===1?'Правая':'Левая',spans.map(([a,b])=>lengthLabel(b-a)).join(' · ')])))
  if(v.holes.length)html+=table(['Проём','Стена','До центра','Ширина × высота','От пола'],v.holes.map(o=>[objectName(o)+' · №'+o.id,o.wid,lengthLabel(o.d),lengthLabel(o.size)+' × '+lengthLabel(o.h),lengthLabel(o.sill)]))
  html+='<h3>Развёртки стен</h3>'
- for(const w of v.walls){
-  const l=lengthOf(w)
-  html+='<figure><b>Стена №'+w.id+' · '+lengthLabel(l)+' × '+lengthText(w.h)+'</b><svg viewBox="-220 -150 '+(l+440)+' '+(w.h+400)+'"><rect width="'+l+'" height="'+w.h+'" fill="#f1f2f8" stroke="#657184" stroke-width="18"/>'
-  for(const h of openings(w))html+='<rect x="'+(h.d-h.size/2)+'" y="'+(w.h-h.sill-h.h)+'" width="'+h.size+'" height="'+h.h+'" stroke="#7895af" fill="#fff" stroke-width="18"/>'
-  s.items.forEach((a,i)=>{
-   const m=a[4]
-   if(m?.wid!==w.id)return
-   const d=(openingBy(m.hole)?.d||0)+m.offset,b=w.h-m.height
-   html+=segment([d,w.h],[d,b],'stroke="#7d5fe0" stroke-width="12"')+note([d,b],(i+1)+(m.side===1?' П':' Л'),'#6442cf',155)+note([d,w.h+170],lengthLabel(d),'#6442cf',120)
-  })
+ if(!roomSurfaces.length)html+='<p>Замкните контур помещения для построения развёрток.</p>'
+ const devicesByFace=new Map()
+ s.items.forEach((a,i)=>{
+  const face=deviceFace(a)
+  if(!face)return
+  if(!devicesByFace.has(face))devicesByFace.set(face,[])
+  devicesByFace.get(face).push(i)
+ })
+ for(const room of roomSurfaces)for(const face of room.faces){
+  const {w,width}=face,height=room.ceiling
+  html+='<figure><b>'+esc(roomTitle(room.index))+' · '+esc(objectName(w))+' · '+lengthLabel(width)+' × '+lengthText(height)+'</b><svg viewBox="-220 -150 '+(width+440)+' '+(height+400)+'"><rect width="'+width+'" height="'+height+'" fill="#f1f2f8" stroke="#657184" stroke-width="18"/>'
+  for(const h of faceOpenings(face))html+='<rect x="'+(h.x-h.size/2)+'" y="'+(height-h.sill-h.h)+'" width="'+h.size+'" height="'+h.h+'" stroke="#7895af" fill="#fff" stroke-width="18"/>'
+  for(const i of devicesByFace.get(face)||[]){
+   const m=s.items[i][4],d=faceX(face,(openingBy(m.hole)?.d||0)+m.offset),b=height-m.height
+   html+=segment([d,height],[d,b],'stroke="#7d5fe0" stroke-width="12"')+note([d,b],String(i+1),'#6442cf',155)+note([d,height+170],lengthLabel(d),'#6442cf',120)
+  }
   html+='</svg></figure>'
  }
- return html+'<small>Отсчёт слева направо от начала стены. П и Л обозначают правую и левую стороны по направлению стены.</small></div>'
+ return html+'<small>Вид из помещения. Расстояния отсчитываются от левого края каждой плоскости.</small></div>'
 }
 function downloadProject(){
   const a=document.createElement('a');a.download=s.name+'.json'
@@ -540,7 +560,8 @@ function checkProject(data){
  check(n(v.width)&&n(v.height)&&v.width>0&&v.height>0&&n(v.next)&&n(v.opacity)&&v.names&&Array.isArray(v.walls)&&v.walls.length<=500&&Array.isArray(v.lines)&&v.lines.length<=3000&&Array.isArray(v.holes)&&v.holes.length<=1000&&Array.isArray(data.items)&&data.items.length<=2000)
  for(const obj of [...v.walls,...v.holes,...Object.values(v.names)])check(obj?.name==null||typeof obj.name==='string')
  for(const w of [...v.walls,...v.lines])check(pt(w.a)&&pt(w.b))
- for(const w of v.walls)check(n(w.id)&&n(w.t)&&n(w.h)&&lengthOf(w)>0)
+ for(const w of v.walls)check(n(w.id)&&n(w.t)&&lengthOf(w)>0)
+ migrateWalls(v)
  for(const h of v.holes)check([h.wid,h.id,h.h,h.d,h.size,h.sill].every(n)&&v.walls.some(w=>w.id===h.wid))
  for(const a of data.items)check(Array.isArray(a)&&Number.isInteger(a[0])&&types[a[0]]&&n(a[1])&&n(a[2])&&(!a[4]||[a[4].offset,a[4].height,a[4].side,a[4].orientation].every(n)))
  for(const p of Object.values(data.prices||{}))check(Number.isSafeInteger(p)&&p>=0)

@@ -21,9 +21,9 @@ function roomContains(rings,p){
  })
  return inside
 }
-function finishedRoom(room){
+function finishedRoom(room,walls=vplan().walls){
  if(!room)return null
- const walls=vplan().walls
+ if(room.finished)return room.finished
  try{
   const parts=polygonClipping.difference([room.points],...walls.flatMap(w=>wallPieces(w,walls).map(r=>[r])))
   return parts.sort((a,b)=>Math.abs(polygonArea(b[0]))-Math.abs(polygonArea(a[0])))[0]

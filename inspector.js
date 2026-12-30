@@ -224,7 +224,7 @@ function mountPanel(i,box,update,error){
      if(face)pt=at(face,face.width/2,50)
     }
    }
-   return place({kind:k==='Потолок'?k:'Свободно',height:k==='Потолок'?r?.ceiling||2700:m.height||0},r,pt)
+   return place({kind:k==='Потолок'?k:'Свободно',height:k==='Потолок'?r?.ceiling||defaultCeiling:m.height||0},r,pt)
   }
   const choices=surfaces(r,k).sort((a,b)=>projection(a.face,p).gap-projection(b.face,p).gap)
   if(choices.length)return wallMount(choices[0].face,choices[0].hole)
@@ -249,7 +249,7 @@ function mountPanel(i,box,update,error){
   html+='<button id="openElevation"><svg viewBox="'+[x-pad,y-pad,w+pad*2,h+pad*2].join(' ')+'"><g fill="white" stroke="#64758a" stroke-width="'+pad/8+'">'+shape+'</g>'+marker+'</svg>'+(surfaceView?'<span class="backNav">'+backLabel('К плану квартиры')+'</span>':'Открыть развёртку ↗')+'</button>'
  }
  if(!parent&&f&&!o)html+='<h3>Положение</h3>'+groupBox(lengthField('fromLeft','От левого края',faceX(f,m.offset)-rx,0,mm(f.width)-2*rx)+lengthField('fromFloor','От пола',m.height-ry,0,roomSurfaces[f.room].ceiling-2*ry))
- else if(!parent&&type!=='Потолок')html+=groupBox((o?lengthField('holeOffset','От центра',m.offset,-o.size/2,o.size/2):'')+lengthField('fromFloor','От пола',m.height||0,0,room?.ceiling||2700))
+ else if(!parent&&type!=='Потолок')html+=groupBox((o?lengthField('holeOffset','От центра',m.offset,-o.size/2,o.size/2):'')+lengthField('fromFloor','От пола',m.height||0,0,room?.ceiling||defaultCeiling))
  box.innerHTML=html
  $('mount').onchange=e=>setType(e.target.value)
  if($('assigned'))$('assigned').onchange=()=>num('assigned')<0?update(()=>{delete d.room;a[5]=d}):setType(type,roomSurfaces[num('assigned')])

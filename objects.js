@@ -157,7 +157,7 @@ function crossesInside(w,o){
 }
 function planOverview(){
  const v=vplan(),walls=v.walls
- const heights=roomList.map(r=>v.names[r.id]?.height||2700)
+ const heights=roomList.map(roomCeiling)
  const low=Math.min(...heights),high=Math.max(...heights)
  const ceiling=!heights.length?'—':(low===high?'':lengthLabel(low)+'–')+lengthText(high)
  const selector='<fieldset id="lengthUnits"><legend>Единицы измерения</legend>'+

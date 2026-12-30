@@ -29,8 +29,8 @@ function notifyPlan(message){
  $('planNotice').hidden=false
  noticeTimer=setTimeout(()=>$('planNotice').hidden=true,3400)
 }
-function allowedHole(w,h,walls=vplan().walls){
- return h.size>0&&h.sill+h.h<=w.h&&freeRuns(w,walls,vplan().holes,h.id).some(([a,b])=>h.d-h.size/2>=a-.01&&h.d+h.size/2<=b+.01)
+function allowedHole(w,h,walls=vplan().walls,surfaces=roomSurfaces){
+ return h.size>0&&h.sill+h.h<=openingCeiling(w,h,surfaces)&&freeRuns(w,walls,vplan().holes,h.id).some(([a,b])=>h.d-h.size/2>=a-.01&&h.d+h.size/2<=b+.01)
 }
 function wallError(walls,changed){
  const v=vplan()
@@ -47,9 +47,10 @@ function wallError(walls,changed){
    }
   }
  }
+ const surfaces=v.holes.length?usableRooms(walls).map((r,i)=>buildSurfaces(r,i,walls)):[]
  for(const h of v.holes){
   const w=walls.find(w=>w.id===h.wid)
-  if(!allowedHole(w,h,walls)&&allowedHole(wallBy(h.wid),h))return 'Недостаточно места для проёма №'+h.id+'.'
+  if(!allowedHole(w,h,walls,surfaces)&&allowedHole(wallBy(h.wid),h))return 'Недостаточно места для проёма №'+h.id+'.'
  }
  for(const item of s.items){
   const m=item[4]

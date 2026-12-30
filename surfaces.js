@@ -1,8 +1,8 @@
 // Finished polygons run clockwise in screen coordinates. Walking the boundary
 // with the room on the right gives the observer's left-to-right direction.
 let surfaceView=null,roomSurfaces=[],surfaceZoom=1,surfacePan=[0,0]
-function buildSurfaces(room,index){
- const rings=finishedRoom(room)||[room.points],faces=[]
+function buildSurfaces(room,index,walls=vplan().walls){
+ const rings=finishedRoom(room,walls)||[room.points],faces=[]
  for(const [j,source] of rings.entries()){
   const ring=(polygonArea(source)>0)===(j===0)?source:[...source].reverse()
   ring.forEach((a,k)=>{
@@ -11,7 +11,7 @@ function buildSurfaces(room,index){
    const u=delta(a,b).map(t=>t/len)
    const along=p=>delta(a,p).reduce((n,t,d)=>n+t*u[d],0)
    const matches=[]
-   for(const w of vplan().walls){
+   for(const w of walls){
     if([w.a,w.b].some(p=>Math.abs(cross(u,delta(a,p))+w.t/2)>.1))continue
     const x=along(w.a),y=along(w.b)
     if(Math.min(len,Math.max(x,y))-Math.max(0,Math.min(x,y))<.1)continue
@@ -29,7 +29,17 @@ function buildSurfaces(room,index){
  }
  const xs=rings[0].map(p=>p[0]),ys=rings[0].map(p=>p[1])
  const x=Math.min(...xs),y=Math.min(...ys)
- return {index,id:room.id,rings,faces,x,y,width:Math.max(...xs)-x,height:Math.max(...ys)-y,ceiling:vplan().names[room.id]?.height||2700}
+ return {index,id:room.id,rings,faces,x,y,width:Math.max(...xs)-x,height:Math.max(...ys)-y,get ceiling(){return roomCeiling(room)}}
+}
+// Only the faces intersected by the opening constrain its top edge.
+function openingCeiling(w,h,surfaces=roomSurfaces){
+ let limit=Infinity
+ for(const r of surfaces)for(const f of r.faces){
+  if(f.w.id!==w.id)continue
+  const x=faceX(f,h.d)
+  if(x+h.size/2>0&&x-h.size/2<f.width)limit=Math.min(limit,r.ceiling)
+ }
+ return limit
 }
 const faceX=(f,d)=>(d-f.start)*f.side
 const faceD=(f,x)=>f.start+x*f.side
@@ -426,7 +436,7 @@ function reanchorSurfaces(previous){
  const v=vplan()
  if(!v||!previous?.vector||previous.vector.width!==v.width||!s.items.some(a=>a[4]?.faceKey))return
  if(JSON.stringify(previous.vector.walls)===JSON.stringify(v.walls))return
- const roomsNow=usableRooms(v.walls).map(buildSurfaces)
+ const roomsNow=usableRooms(v.walls).map((room,i)=>buildSurfaces(room,i))
  for(const [i,a] of s.items.entries()){
   const m=a[4]
   if(!m?.faceKey||!m.wid||frameFor(a))continue

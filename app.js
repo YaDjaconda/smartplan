@@ -30,6 +30,7 @@ $('minus').onclick=()=>{z=Math.max(.4,z-.2);layout()}
 function mode(){document.querySelector('.item.chosen')?.classList.remove('chosen');if(tool)choose();selected=null;stage.style.cursor=''}
 const pos=(a,b)=>'left:'+a+'%;top:'+b+'%;'
 function render(){
+ if(s.vector)migrateWalls(s.vector)
  // Legacy projects can also arrive from the account library.
  for(const a of s.items)if(a[4]?.kind==='Пол')a[4].kind='Свободно'
 closeDock()
