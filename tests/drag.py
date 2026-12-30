@@ -32,8 +32,9 @@ with sync_playwright() as pw:
    p.mouse.up()
    assert p.is_visible('#quickBar') and p.locator('.measureEdit:visible').count()==3
    assert (before==p.locator('.measureEdit').all_text_contents())==cancel
+  assert not p.locator('#openingView,.adjust').count()
   if key=='o':
-   assert p.is_visible('h2 #cancel') and p.is_visible('#openingView')
+   assert p.is_visible('h2 #cancel')
    assert not p.locator('#modal :is(#gaps,details,.steps,#dist,#sill)').count()
    old=p.evaluate('s.vector.holes[0]')
    p.fill('#wide','120');p.fill('#high','130');press('Enter')

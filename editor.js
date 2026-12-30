@@ -407,17 +407,12 @@ function grabOpening(e,h){
 function holeForm(h,newHole=false){
  const v=vplan(),w=wallBy(h.wid),draft={...h},door=h.kind==='Дверь'
  const controls=lengthField('wide','Ширина',h.size)+lengthField('high','Высота',h.h)+
-  (door?doorButtons():'')+'<div class="adjust"><svg id="openingView" viewBox="0 0 360 124"></svg></div>'
+  (door?doorButtons():'')
  function update(){
   draft.size=readLength('wide')
   draft.h=readLength('high')
 
-  const ok=fitsOpening(w,draft),color=ok?'#6947ec':'#ce3046'
-  const width=Math.max(16,Math.min(72,draft.size*.06))
-  const x=width/2+(360-width)*Math.max(0,Math.min(1,(draft.d-draft.size/2)/Math.max(1,lengthOf(w)-draft.size)))
-  const y=door?(draft.reverse?92:32):62
-  const line={a:[0,y],b:[360,y],t:12}
-  $('openingView').innerHTML=segment(line.a,line.b,'stroke="#515c70" stroke-width="12"')+'<g transform="translate('+x+' '+y+') scale(.06)">'+openingShape({a:[-1000,0],b:[1000,0],t:200},{...draft,d:1000,size:width/.06},color)+'</g>'
+  const ok=fitsOpening(w,draft)
   $('errorText').textContent=ok?'':'Проверьте границы стены и соседние проёмы.'
  }
  form(esc(h.kind),objectField(h)+controls,()=>{
