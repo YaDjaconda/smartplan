@@ -96,17 +96,17 @@ function mountMeasurements(a,full){
   }
   const end=n=>at(w,n,m.side*w.t/2)
   const surface=deviceFace(a)
-  const move=(offset,height)=>{
+  const move=offset=>{
    if(offset<l+half[0]||offset>r-half[0])return null
    const room=roomSurfaces[surface.room]
-   return ()=>saveSurfacePoint(a[0],s.items.indexOf(a),[faceX(surface,offset),room.ceiling-height],room,surface)
+   return ()=>saveSurfacePoint(a[0],s.items.indexOf(a),[faceX(surface,offset),room.ceiling-m.height],room,surface)
   }
   const editable=surface&&!m.hole
-  return [
-   {end:end(l),value:d-l-half[0],inset:half[0],change:editable&&(n=>move(l+n+half[0],m.height))},
-   {end:end(r),value:r-d-half[0],inset:half[0],change:editable&&(n=>move(r-n-half[0],m.height))},
-   {value:m.height-half[1],change:editable&&(n=>move(d,n+half[1]))}
+  const gaps=[
+   {end:end(l),value:d-l-half[0],inset:half[0],change:editable&&(n=>move(l+n+half[0]))},
+   {end:end(r),value:r-d-half[0],inset:half[0],change:editable&&(n=>move(r-n-half[0]))}
   ]
+  return full?gaps:[gaps[0].value<=gaps[1].value?gaps[0]:gaps[1]]
  }
  if(mountInfo(a)[0]!=='ceiling'&&!(half[0]&&m?.kind==='Потолок'))return []
  const room=roomList.find(r=>roomContains([r.points],p))
@@ -117,7 +117,12 @@ function mountMeasurements(a,full){
  const limits=roomLimits(rings,p)
  return limits.flatMap((edge,k)=>{
   const axis=k>>1,value=Math.abs(edge-p[axis])-half[axis],end=p.slice()
-  if(!Number.isFinite(value)||(!full&&k%2))return []
+  if(!Number.isFinite(value))return []
+  if(!full){
+   const start=axis*2
+   const nearest=p[axis]-limits[start]<=limits[start+1]-p[axis]?start:start+1
+   if(k!==nearest)return []
+  }
   end[axis]=edge
   return [{end,value,inset:half[axis],change:n=>{
    const q=p.slice()
@@ -142,31 +147,29 @@ function drawMounts(){
  $('pins').style.setProperty('--mm',scale+'px')
  if(!['one','all'].includes(rulerMode))return
  const placed=[]
- function draw(a,full){
+ function draw(a,focused){
   if(frameFor(a))return
   const [x,y]=locate(a).map(t=>t*scale)
-  for(const {end,value,change,inset=0} of mountMeasurements(a,full)){
-   let left=x,top=end?y:y+28
-   if(end){
-    const dx=end[0]*scale-x,dy=end[1]*scale-y
-    const line=document.createElement('div')
-    line.className='mountGuide'
-    const len=Math.hypot(dx,dy),cut=Math.min(inset*scale,len),ratio=len?cut/len:0
-    line.style.cssText='left:'+(x+dx*ratio)+'px;top:'+(y+dy*ratio)+'px;width:'+(len-cut)+'px;transform:rotate('+Math.atan2(dy,dx)+'rad)'
-    root.append(line)
-    left+=dx*(1+ratio)/2;top+=dy*(1+ratio)/2
-    if(Math.abs(dx)>Math.abs(dy)){top-=13;if(Math.abs(dx)<86)left=x+Math.sign(dx||1)*42}
-    else if(Math.abs(dy)<64)top=y+Math.sign(dy||1)*31
-   }
-   const edit=change&&full&&!dragMount
+  for(const {end,value,change,inset=0} of mountMeasurements(a,rulerMode==='one')){
+   let left=x,top=y
+   const dx=end[0]*scale-x,dy=end[1]*scale-y
+   const line=document.createElement('div')
+   line.className='mountGuide'
+   const len=Math.hypot(dx,dy),cut=Math.min(inset*scale,len),ratio=len?cut/len:0
+   line.style.cssText='left:'+(x+dx*ratio)+'px;top:'+(y+dy*ratio)+'px;width:'+(len-cut)+'px;transform:rotate('+Math.atan2(dy,dx)+'rad)'
+   root.append(line)
+   left+=dx*(1+ratio)/2;top+=dy*(1+ratio)/2
+   if(Math.abs(dx)>Math.abs(dy)){top-=13;if(Math.abs(dx)<86)left=x+Math.sign(dx||1)*42}
+   else if(Math.abs(dy)<64)top=y+Math.sign(dy||1)*31
+   const edit=change&&focused&&!dragMount
    const label=document.createElement(edit?'button':'span')
    label.className='mountValue'
-   label.textContent=(end?'':'↕ ')+lengthText(value)
+   label.textContent=lengthText(value)
    for(let n=0;n<5&&placed.some(([a,b])=>Math.abs(left-a)<58&&Math.abs(top-b)<21);n++)top+=22
    placed.push([left,top])
    label.style.left=left+'px';label.style.top=top+'px'
    if(edit){
-    const title=end?'Отступ':'От пола'
+    const title='Отступ'
     label.title=title+' · '+lengthText(value)
     label.onpointerenter=()=>clearTimeout(hoverTimer)
     label.onpointerleave=leaveMarker

@@ -35,11 +35,19 @@ with sync_playwright() as pw:
  p.mouse.up()
  assert p.evaluate("s.items[0][1]>14")
  p.click('[data-pane="1"]');p.select_option("#mount","Стена");p.click("#cancel")
- pin.hover();assert pin.get_attribute("data-shape")=="wall" and p.locator(".mountValue").count()==3
- p.locator('button.mountValue').last.click()
- p.fill('#measureValue','85')
- p.press('#measureValue','Enter')
- assert p.evaluate('s.items[0][4].height===850')
+ pin.hover();assert pin.get_attribute("data-shape")=="wall" and p.locator(".mountValue").count()==2
+ assert '↕' not in p.inner_text('#mountLines')
+ assert p.evaluate("""()=>{
+  const a=s.items[0],both=mountMeasurements(a,true)
+  return mountMeasurements(a,false)[0].value===Math.min(...both.map(g=>g.value))
+ }""")
+ assert p.evaluate("""()=>{
+  const r=roomSurfaces[0],v=vplan()
+  const p=[r.x+r.width*.85,r.y+r.height*.85]
+  const lamp=[66,p[0]*100/v.width,p[1]*100/v.height,false,{kind:'Потолок'}]
+  const gaps=mountMeasurements(lamp,false)
+  return gaps.length===2&&gaps[0].end[0]>p[0]&&gaps[1].end[1]>p[1]
+ }""")
  p.click('button[data-page="3"]')
  assert pin.inner_text()=='1'
  p.click('[data-doc="1"]');p.click('[data-doc="3"]');assert pin.inner_text()=="1"
