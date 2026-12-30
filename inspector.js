@@ -3,6 +3,10 @@ const settingButton=(id,label,value='')=>'<button class="settingRow" id="'+id+'"
 function segments(id,values,selected){
  return '<div class="segments" id="'+id+'">'+values.map((v,j)=>'<button data-seg="'+j+'" aria-pressed="'+(j===selected)+'">'+esc(v)+'</button>').join('')+'</div>'
 }
+function smartLabels(g){
+ const suffix=g===0||g===2?'ая':g===1?'ый':'ое'
+ return ['Обычн'+suffix,'Умн'+suffix]
+}
 function locationName(i){
  const a=s.items[i],f=deviceFace(a)
  return frameFor(a)?deviceName(a[5].frame):openingBy(a[4]?.hole)?objectName(openingBy(a[4].hole)):f?objectName(f.w):mountInfo(a)[1]
@@ -18,7 +22,8 @@ function inspectDevice(i,center=false,pane=0,sub='',scroll=0){
  const body='<div id="deviceForm"><div class="identity"><button id="appearance" aria-label="Цвет и иконка" style="--c:'+d.color+'"><i id="iconPreview">'+icon(d.icon)+'</i></button><div><input id="nickname" aria-label="Название" maxlength="70" value="'+esc(d.label)+'"><small>'+esc(roomTitle(roomOf(i))+' · '+locationName(i))+'</small></div><button id="rename" aria-label="Изменить название">'+icon('pencil')+'</button></div>'+
   '<div class="deviceTabs">'+tabs.map((v,j)=>'<button data-pane="'+j+'" aria-pressed="'+(pane===j)+'">'+v+'</button>').join('')+'</div>'+
   '<div class="devicePane"></div><p id="errorText" role="alert"></p></div>'
- popup(types[a[0]][0],body,null,null,true)
+ const title=esc(types[a[0]][0])
+ popup('<span class="deviceTitle" title="'+title+'">'+title+'</span>',body,null,null,true)
  addRoomsBackButton()
  const modal=$('modal'),root=$('deviceForm'),box=root.querySelector('.devicePane')
  root.dataset.deviceId=i
@@ -84,13 +89,13 @@ function inspectDevice(i,center=false,pane=0,sub='',scroll=0){
   const wireless=g===1&&d.subtype===switchKinds[2]
   let html=g===1?groupBox(options('subtype','Тип',switchKinds,d.subtype)):''
   if(g!==3&&g!==5&&!wireless){
-   const suffix=g===0||g===2?'ая':g===1&&d.subtype===switchKinds[0]?'ый':'ое'
-   html+=segments('smartMode',['Обычн'+suffix,'Умн'+suffix],+smart)
+   html+=segments('smartMode',smartLabels(g===1&&d.subtype!==switchKinds[0]?4:g),+smart)
   }
   if(g===0)html+=groupBox(flag('usb','USB',d.usb))
-  if(g===2)html+=groupBox('<button id="lampMenu" class="settingRow"><span>Тип лампы</span>'+lampSketch(d.lamp)+'<b>'+esc(d.lamp)+'</b>›</button>'+(d.lamp===lamps[0]?options('voltage','Питание',['24 В','12 В'],d.voltage):''))
+  if(g===2)html+=groupBox('<button id="lampMenu" class="settingRow"><span>Тип лампы</span>'+lampSketch(d.lamp)+'<b>'+esc(d.lamp)+'</b>›</button>')
   if(g===3)html+=groupBox(options('sensor','Тип датчика',sensors,d.sensor))
   if(smart)html+='<h3>Умный дом</h3>'+groupBox(options('protocol','Протокол',protocols,d.protocol)+(g===2?flag('dim','Регулировка яркости',d.dim)+flag('rgb','Цветное освещение',d.rgb):'')+(g===4?flag('hub','Выполняет роль хаба',d.hub):''))
+  if(g===2&&d.lamp===lamps[0])html+=groupBox(options('voltage','Питание',['24 В','12 В'],d.voltage))
   if(g===1){
    html+='<h3>'+(d.subtype===switchKinds[1]?'Каналы':'Клавиши')+'</h3>'+segments('channelCount',[1,2,3,4,5,6],d.channels.length-1)
    const j=Number(sub.slice(3))

@@ -54,16 +54,16 @@ function groupFields(rows){
   add('icon','Иконка',symbols)
   const family=g=>rows.every(r=>deviceGroup(s.items[r.id])===g)
   const smart=rows.every(r=>isSmart(r.id))
+  if(family(1))add('subtype','Тип',switchKinds)
   if(rows.every(r=>![3,5].includes(deviceGroup(s.items[r.id]))&&r.data.subtype!==switchKinds[2]))add('smart','Умное устройство',[false,true])
-  if(smart)add('protocol','Протокол',protocols)
   if(family(0))add('usb','USB',[false,true])
-  if(family(1))add('subtype','Тип выключателя',switchKinds)
   if(family(2)){
    add('lamp','Тип лампы',lamps)
    if(rows.every(r=>r.data.lamp===lamps[0]))add('voltage','Питание',['24 В','12 В'])
-   if(smart){add('dim','Регулировка яркости',[false,true]);add('rgb','Цветное освещение',[false,true])}
   }
   if(family(3))add('sensor','Тип датчика',sensors)
+  if(smart)add('protocol','Протокол',protocols)
+  if(family(2)&&smart){add('dim','Регулировка яркости',[false,true]);add('rgb','Цветное освещение',[false,true])}
   if(family(4)&&smart)add('hub','Хаб',[false,true])
   add('comment','Комментарий','text')
  }
@@ -74,10 +74,16 @@ function groupField({key,title,choices},rows){
  const mixed=values.some(v=>v!==values[0]),value=mixed?'':values[0]
  const hint=mixed?'Разные':''
  const attrs=' data-property="'+key+'"'
+ if(key==='smart'){
+  const g=deviceGroup(s.items[rows[0].id])
+  const same=rows.every(r=>deviceGroup(s.items[r.id])===g&&(g!==1||r.data.subtype===switchKinds[0]))
+  return '<div class="segments" id="smartMode">'+smartLabels(same?g:4).map((label,i)=>
+   '<button '+attrs+' data-choice="'+i+'" aria-pressed="'+(!mixed&&i===+value)+'">'+label+'</button>').join('')+
+   (mixed?'<small>Разные</small>':'')+'</div>'
+ }
  if(key==='color'||key==='icon'){
-  const colors=key==='color'
-  return '<details class="groupLook"><summary>'+title+'<b>'+(mixed?hint:colors?'<i style="background:'+value+'"></i>':icon(value))+'</b></summary><div>'+
-   choices.map((v,i)=>'<button '+attrs+' data-choice="'+i+'" aria-label="'+esc(v)+'" aria-pressed="'+(value===v)+'">'+(colors?'<i style="background:'+v+'"></i>':icon(v))+'</button>').join('')+'</div></details>'
+  return '<h4>'+title+(mixed?' · Разные':'')+'</h4><div class="groupChoices">'+
+   choices.map((v,i)=>'<button '+attrs+' data-choice="'+i+'" aria-label="'+esc(v)+'" aria-pressed="'+(value===v)+'">'+(key==='color'?'<i style="background:'+v+'"></i>':icon(v))+'</button>').join('')+'</div>'
  }
  let input
  if(!choices)input='<input type="number" min="'+1/unitScale()+'" max="'+(key==='t'?2000:1000000)/unitScale()+'" step="'+1/unitScale()+'" value="'+(mixed?'':displayLength(value))+'"'
@@ -150,6 +156,22 @@ function deleteGroup(rows){
   v.lines=v.lines.filter((_,i)=>!lines.has(i))
  })
 }
+function groupLayout(rows,schema,summary){
+ const render=f=>groupField(f,rows)
+ if(rows[0].type!=='device'){
+  return fields('<label class="groupSummary">Состав выбора<span title="'+summary+'">'+summary+'</span></label>'+schema.map(render).join(''))
+ }
+ const part=(...keys)=>schema.filter(f=>keys.includes(f.key)).map(render).join('')
+ const look=rows[0].data
+ const color=rows.every(r=>r.data.color===look.color)?look.color:'#697589'
+ const symbol=rows.every(r=>r.data.icon===look.icon)?look.icon:'layers'
+ const appearance='<details class="groupLook"><summary title="Цвет и иконка" style="background:'+color+'">'+icon(symbol)+'</summary><div id="quickMenu">'+part('color','icon')+'</div></details>'
+ const smart=part('protocol','dim','rgb','hub')
+ return '<div class="identity">'+appearance+'<strong title="'+summary+'">'+summary+'</strong></div>'+
+  '<div class="deviceTabs"><span>Общие свойства</span></div><div class="devicePane">'+
+  groupBox(part('subtype'))+part('smart')+groupBox(part('usb','lamp','sensor'))+
+  (smart?'<h3>Умный дом</h3>'+groupBox(smart):'')+groupBox(part('voltage'))+groupBox(part('comment'))+'</div>'
+}
 function showGroup(selection){
  if(!selection.length)return closeDock()
  if(selection.length===1){
@@ -165,7 +187,7 @@ function showGroup(selection){
  }
  const summary=[...counts].map(([k,n])=>esc(k)+' × '+n).join(' · ')
  const canDelete=!rows.some(r=>r.type==='room')
- const body='<div id="groupForm"><p>'+summary+'</p>'+fields(schema.map(f=>groupField(f,rows)).join(''))+
+ const body='<div id="groupForm" class="'+(page===1?'groupDevices':'')+'">'+groupLayout(rows,schema,summary)+
   (!schema.length?'<p>Нет общих параметров</p>':'')+(!canDelete?'<p>Помещения определяются стенами. Снимите выделение с помещений для удаления.</p>':'')+
   '<p role="alert" id="errorText"></p></div>'
  popup('Выбрано · '+rows.length,body,schema.length?'Сохранить':null,()=>{
@@ -187,13 +209,23 @@ function showGroup(selection){
   $('modal').lastElementChild.prepend(del)
  }
  if(schema.length)$('ok').disabled=true
+ $('groupForm').onpointerdown=e=>{
+  const look=$('groupForm').querySelector('.groupLook')
+  if(look&&!look.contains(e.target))look.open=false
+ }
  for(const el of $('groupForm').querySelectorAll('[data-property]')){
   const key=el.dataset.property,{choices}=schema.find(f=>f.key===key)
   const edit=()=>{
    if(el.tagName==='BUTTON'){
-    for(const b of el.parentElement.children)b.setAttribute('aria-pressed',b===el)
+    for(const b of el.parentElement.querySelectorAll('button'))b.setAttribute('aria-pressed',b===el)
     patch[key]=choices[el.dataset.choice]
-    el.closest('details').querySelector('b').innerHTML=el.innerHTML
+    const look=el.closest('details')
+    if(look){
+     const trigger=look.querySelector('summary')
+     if(key==='color')trigger.style.background=patch[key]
+     else trigger.innerHTML=icon(patch[key])
+     el.parentElement.previousElementSibling.textContent=schema.find(f=>f.key===key).title
+    }else el.parentElement.querySelector('small')?.remove()
    }else if(choices==='text')patch[key]=el.value.trim()
    else if(el.value==='')delete patch[key]
    else patch[key]=choices?choices[el.value]:mm(el.valueAsNumber*unitScale())

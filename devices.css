@@ -14,7 +14,7 @@ body[data-page="1"] #sections .item.chosen{border-color:#aa99ff}
 #deviceForm :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;margin:4px 0 10px;padding:9px;font:inherit;font-size:13px;border:1px solid var(--b);border-radius:9px;color:#22283a;background:white;box-sizing:border-box}
 #deviceForm textarea{resize:vertical}
 #deviceForm h4{margin:10px 0 5px;font-weight:500;color:#586176;font-size:12px}
-#deviceForm h3{margin:15px 0 10px;font-size:14px}
+:is(#deviceForm,.groupDevices) h3{margin:15px 0 10px;font-size:14px}
 #deviceForm details{border-block:1px solid var(--b);margin:12px 0}
 #deviceForm summary{font-size:13px;padding:10px 0;gap:10px}
 #deviceForm summary:after{content:'⌄';margin-left:auto}
@@ -49,12 +49,12 @@ body[data-page="1"] #sections .item.chosen{border-color:#aa99ff}
 #deviceForm #appearance{padding:6px;gap:3px}
 #appearanceMenu{position:absolute;top:43px;left:0;right:0;background:#fff;z-index:4;padding:12px;border:1px solid var(--b);border-radius:12px;box-shadow:0 6px 22px #20234721}
 .deviceTabs,#smartMode{display:flex;margin:10px 0;border-bottom:1px solid var(--b)}
-#deviceForm .deviceTabs button,#deviceForm #smartMode button{flex:auto;padding:10px 2px;border:none;border-radius:0;color:#656b7f;font-size:12px}
+:is(#deviceForm,.groupDevices) .deviceTabs button,:is(#deviceForm,.groupDevices) #smartMode button{flex:auto;padding:10px 2px;border:none;border-radius:0;color:#656b7f;font-size:12px}
 #deviceForm .deviceTabs button[aria-pressed=true]{box-shadow:inset 0 -2px var(--p);color:var(--p)}
 .devicePane{overflow:auto;padding:1px 3px 5px;min-height:0}
 #smartMode{background:#f2f3f9;border:0;padding:3px;border-radius:10px}
-#deviceForm #smartMode button{background:transparent;border-radius:8px;padding:7px}
-#deviceForm #smartMode button[aria-pressed=true]{background:white;color:var(--p);box-shadow:0 1px 4px #24234420}
+:is(#deviceForm,.groupDevices) #smartMode button{background:transparent;border-radius:8px;padding:7px}
+:is(#deviceForm,.groupDevices) #smartMode button[aria-pressed=true]{background:white;color:var(--p);box-shadow:0 1px 4px #24234420}
 #deviceForm .deviceFlag input{appearance:none;order:2;margin-left:auto;width:32px;height:18px;border-radius:14px;background:#cdd1df;padding:2px;cursor:pointer;flex:none}
 #deviceForm .deviceFlag input:checked{background:var(--p)}
 .deviceFlag input:before{content:'';display:block;width:14px;height:14px;background:white;border-radius:50%}

@@ -306,11 +306,11 @@ function doorButtons(toolbar=false){
 function wallForm(w){
  const v=vplan()
  const runs=edgeFields(w)
- const main=runs.map(r=>lengthField(r.id,esc(r.label),r.b-r.a,10)).join('')+
-  lengthField('thick','Толщина',w.t,1,2000)+edgeAnchor(w,runs)
- const more=options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+
-  word('material','Материал',w.material)+field('angle','Угол, °',rotation(w),-360,360)
- form('Стена №'+w.id,objectField(w)+main+more,()=>{
+ const main=lengthField('thick','Толщина',w.t,1,2000)+edgeAnchor(w,runs)+
+  options('nature','Тип',['Перегородка','Наружная','Несущая'],w.type)+word('material','Материал',w.material)
+ const lengths=runs.map(r=>lengthField(r.id,esc(r.label),r.b-r.a,10)).join('')
+ const angle=field('angle','Угол, °',rotation(w),-360,360)
+ form('Стена №'+w.id,objectField(w)+main+angle+lengths,()=>{
   return saveEdges(w,runs)
  },()=>{
   detach(m=>m.wid===w.id||openingBy(m.hole)?.wid===w.id)
@@ -388,8 +388,8 @@ function grabOpening(e,h){
 }
 function holeForm(h,newHole=false){
  const v=vplan(),w=wallBy(h.wid),draft={...h},door=h.kind==='Дверь'
- const controls='<div class="adjust"><svg id="openingView" viewBox="0 0 360 124"></svg></div>'+
-  (door?doorButtons():'')+lengthField('wide','Ширина',h.size)+lengthField('high','Высота',h.h)
+ const controls=lengthField('wide','Ширина',h.size)+lengthField('high','Высота',h.h)+
+  (door?doorButtons():'')+'<div class="adjust"><svg id="openingView" viewBox="0 0 360 124"></svg></div>'
  function update(){
   draft.size=readLength('wide')
   draft.h=readLength('high')

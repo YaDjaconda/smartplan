@@ -7,13 +7,36 @@
 #objects button.groupPicked,#catalog button.groupPicked{background:#efebff;color:#6848ed}
 #groupForm p{font-size:13px;color:#67718b;line-height:1.5;margin:0 0 16px}
 #groupForm #errorText{color:#be2944;margin-top:10px}
-#groupForm .fields{align-items:end}
-#groupForm label:has(select),#groupForm label:has(input[type=text]),.groupLook{grid-column:1/-1}
-#groupForm .groupLook summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:14px;padding:10px 0;border-bottom:1px solid #e4e7f0}
-.groupLook b{color:#697589;font-size:13px;font-weight:400}
-.groupLook div{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding-top:8px}
-.groupLook button{display:grid;place-items:center;padding:6px}
-.groupLook button[aria-pressed=true]{border-color:#6947ec;background:#f0edff}
-.groupLook i{display:block;width:18px;height:18px;border-radius:50%}
 #modal:has(#groupForm) #removeObject{color:#ca2846}
 body[data-page="1"] #stage .pin.groupPicked::before{outline:2px solid #6947ec;outline-offset:2px}
+
+/* Common controls occupy the same grid tracks in both inspectors. */
+#modal:has(.roomsBackHeading) .fields:has(#objectName,#roomName,.groupSummary){
+ grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;row-gap:16px
+}
+#modal .fields label:has(#nature,[data-property="type"],#len){grid-column:1}
+#modal .fields label:has(#angle),#modal .fields .groupSummary{grid-column:1/-1}
+#modal .fields label:has(#angle){width:calc(50% - 4px)}
+#modal .fields:has(#objectName,#roomName,.groupSummary)>label{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#modal .fields:has(#objectName,#roomName,.groupSummary)>label>:is(input,select,span){
+ display:block;width:100%;height:38px;margin:4px 0 0;min-width:0;text-overflow:ellipsis
+}
+.groupSummary span{background:#f6f6fb;border-radius:10px;color:#474f69;line-height:38px;padding:0 10px;overflow:hidden}
+.groupDevices{position:relative;font-size:13px}
+.groupDevices .identity strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.groupDevices .deviceTabs span{color:var(--p);padding:10px 2px;font-size:12px;box-shadow:inset 0 -2px var(--p)}
+.groupDevices #smartMode small{margin:0 6px;color:#697589}
+.groupLook summary{width:40px;height:40px;display:grid;place-items:center;cursor:pointer;border-radius:12px;color:white}
+.groupLook summary::-webkit-details-marker{display:none}
+.groupLook h4{margin:8px 0;font-weight:500}
+.groupLook #quickMenu{left:0}
+.groupChoices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.groupChoices button{display:grid;place-items:center;min-width:0}
+.groupChoices button[aria-pressed=true]{border-color:#6947ec;background:#f0edff}
+.groupChoices i{display:block;width:18px;height:18px;border-radius:50%}
+
+#groupForm .groupLook summary{color:white}
+.groupDevices .settingGroup label:has([data-property=lamp]){min-height:55px}
+#groupForm .identity strong{font-size:14px}
+#modal .fields label:has(#ceiling,[data-property=height]){grid-column:1/-1}
+#modal .roomsBackHeading:has(+.fields #roomName){font-size:clamp(14px,1.5vw,18px);white-space:nowrap}
