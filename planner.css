@@ -36,7 +36,7 @@ body[data-page="0"] #stage :is(.bar.tools,[data-tool="calibrate"],#rooms){displa
 #inlineSize input::selection{background:#2577bb;color:white}
 
 #modal .roomsBackHeading{display:flex;align-items:center;gap:8px}
-#modal .roomsBackHeading #cancel{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;margin-left:-6px}
+#modal .roomsBackHeading #cancel{flex:none;justify-content:center;width:32px;height:32px;padding:0;margin:0}
 
 #objects{border-top:1px solid var(--b);margin-top:16px;padding-bottom:16px}
 #objects h3,:is(#planSummary,#deviceSummary) h3{font-size:15px;margin:16px 0 10px}

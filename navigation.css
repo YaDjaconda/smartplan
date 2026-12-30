@@ -15,14 +15,13 @@ body[data-page="1"] #placedTitle{display:flex;align-items:center;justify-content
 #products .search{margin-bottom:10px;padding-right:4px}
 #products #query{min-width:0;flex:1}
 #products #filters{border:0;padding:6px}
-#products #backRooms{padding:0 4px 0 0;font-size:15px;font-weight:600;min-height:30px}
-body .backNav,body #roomView .backNav{display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;min-width:0;border:0;background:transparent;color:var(--p);border-radius:8px}
-body .backNav .backChevron,#deviceForm #openElevation .backChevron{display:block;width:12px;height:20px;flex:none;margin:0;transform:none}
+#products #backRooms{padding:0 6px 0 2px;font-size:14px;font-weight:650;min-height:32px}
+body .backNav,body #roomView .backNav{display:inline-flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;border:0;background:transparent;color:#24283d;border-radius:8px}
+body .backNav .backChevron,#deviceForm #openElevation .backChevron{display:block;width:18px;height:18px;flex:none;margin:0;transform:none;color:#626b82}
 .backNav>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body button.backNav:is(:hover,:focus-visible),body #roomView button.backNav:is(:hover,:focus-visible){background:#eeeaff;color:#5235ca}
-body button.backNav:focus-visible{outline:2px solid var(--p);outline-offset:2px}
-#modal .roomsBackHeading #cancel{flex:none;background:transparent;color:var(--p)}
-#modal .roomsBackHeading #cancel:hover{background:#eeeaff}
+body button.backNav:focus-visible{outline:2px solid var(--p);outline-offset:-2px}
+body .backNav:is(:hover,:focus-visible) .backChevron,#deviceForm #openElevation:hover .backChevron{color:var(--p)}
 #products #filters[aria-pressed=true]{color:var(--p);background:#eeeaff}
 #groupMode{margin:0 var(--pad) 8px;display:flex;background:#f2f3f9;padding:3px;border-radius:10px;flex:none}
 #groupMode button{flex:1;font-size:12px;background:none;border:0;padding:7px 0;color:#606984;justify-content:center}

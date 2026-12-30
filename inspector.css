@@ -20,8 +20,9 @@
 #deviceForm .segments button{flex:1;border:0;background:transparent;font-size:12px;padding:8px 2px}
 #deviceForm .segments button[aria-pressed=true]{background:white;color:var(--p);box-shadow:0 1px 5px #24234420}
 #deviceForm h3{margin:18px 0 8px;font-size:13px}
-#deviceForm :is(#addComment,#moreFeatures,#allKeys,#addLink,#newScenario){color:var(--p);border:none;margin-top:5px;padding:8px 2px}
+#deviceForm :is(#addComment,#moreFeatures,#addLink,#newScenario){color:var(--p);border:none;margin-top:5px;padding:8px 2px}
 #deviceForm button:hover,#modal #deviceMore:hover,#deviceForm .settingGroup button:hover{color:var(--p);background:#eeeaff}
+#deviceForm #allKeys{margin-top:5px;padding:8px 5px}
 #deviceForm #openElevation{display:block;background:#f6f7fb;color:var(--p);width:100%;border:0}
 #openElevation svg{display:block;width:100%;height:100px;margin-bottom:8px}
 #deviceForm .connected button,#pickLink button{border:0;text-align:left;overflow-wrap:anywhere}

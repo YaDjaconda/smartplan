@@ -1,4 +1,4 @@
-const backChevron='<svg class="backChevron" aria-hidden="true" viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 12l10 10"/></svg>'
+const backChevron='<svg class="backChevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>'
 function backLabel(text){
  return backChevron+'<span>'+esc(text)+'</span>'
 }

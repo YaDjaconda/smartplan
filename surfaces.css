@@ -2,10 +2,10 @@
 #stage.inRoom :is(#plan,#statusPanel,#sheet,#objectTip){visibility:hidden}
 #roomView{position:absolute;inset:0;overflow:hidden;touch-action:none}
 #roomMini,#prevFace,#nextFace{position:absolute;z-index:2;background:white;border:1px solid var(--b);border-radius:12px;box-shadow:0 3px 10px #2021450b}
-.roomHeader{position:absolute;z-index:2;display:flex;align-items:center;gap:14px;top:16px;left:16px;max-width:calc(100% - 412px);min-height:48px}
-#surfaceTabs{display:flex;align-items:center;gap:3px;flex:none;padding:5px;background:white;border:1px solid var(--b);border-radius:13px;box-shadow:0 3px 12px #2428430c}
-#roomView #exitRoom{font-size:21px;font-weight:650;letter-spacing:-.5px;padding:5px 2px;min-height:42px}
-#roomView #exitRoom .backChevron{height:25px;width:15px}
+.roomHeader{position:absolute;z-index:2;display:flex;align-items:center;gap:5px;top:16px;left:16px;max-width:calc(100% - 412px);min-height:48px;padding:5px;background:white;border:1px solid var(--b);border-radius:13px;box-shadow:0 3px 12px #2428430c}
+#surfaceTabs{display:flex;align-items:center;gap:3px;flex:none}
+#surfaceTabs::before{content:"";height:21px;border-left:1px solid var(--b);margin-right:3px}
+#roomView #exitRoom{font-size:14px;font-weight:600;padding:0 9px 0 4px;height:36px}
 #roomView button{font-size:13px;padding:8px 12px;border:0;white-space:nowrap}
 #surfaceTabs button[aria-pressed=true]{color:var(--p);background:#f0edff}
 #surfaceArea{position:absolute;inset:90px 48px 145px}
@@ -35,7 +35,7 @@
 }
 @container (max-width:440px){
  .roomHeader{left:10px;max-width:calc(100% - 20px);gap:6px}
- #roomView #exitRoom{font-size:16px}
+ #roomView #exitRoom{font-size:13px;padding-right:5px}
  #roomView #surfaceTabs button{padding:7px;font-size:12px}
 }
 #stage.inRoom{container-type:inline-size}
