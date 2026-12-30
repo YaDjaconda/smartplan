@@ -14,8 +14,15 @@ body[data-page="1"] #placedTitle{display:flex;align-items:center;justify-content
 #placedTitle small,#catalog summary small{background:#f2f4fa;color:#535d74;border-radius:6px;padding:2px 7px;font-size:12px}
 #products .search{margin-bottom:10px;padding-right:4px}
 #products #query{min-width:0;flex:1}
-#products #filters,#products #backRooms{border:0;padding:6px}
-#products #backRooms{color:var(--p);padding:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;display:block}
+#products #filters{border:0;padding:6px}
+#products #backRooms{padding:0 4px 0 0;font-size:15px;font-weight:600;min-height:30px}
+body .backNav,body #roomView .backNav{display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;min-width:0;border:0;background:transparent;color:var(--p);border-radius:8px}
+body .backNav .backChevron,#deviceForm #openElevation .backChevron{display:block;width:12px;height:20px;flex:none;margin:0;transform:none}
+.backNav>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body button.backNav:is(:hover,:focus-visible),body #roomView button.backNav:is(:hover,:focus-visible){background:#eeeaff;color:#5235ca}
+body button.backNav:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+#modal .roomsBackHeading #cancel{flex:none;background:transparent;color:var(--p)}
+#modal .roomsBackHeading #cancel:hover{background:#eeeaff}
 #products #filters[aria-pressed=true]{color:var(--p);background:#eeeaff}
 #groupMode{margin:0 var(--pad) 8px;display:flex;background:#f2f3f9;padding:3px;border-radius:10px;flex:none}
 #groupMode button{flex:1;font-size:12px;background:none;border:0;padding:7px 0;color:#606984;justify-content:center}

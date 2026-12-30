@@ -184,7 +184,7 @@ function automation(){
  const panel=$('context')
  if(r)$('usage').insertAdjacentHTML('beforebegin','<div class="legend"><span>Событие</span><span>Условие</span><span>Действие</span></div><button id=playQuick class=wide>▶ Симулировать</button><div id=now></div>')
  if(!r&&(!triggers.length||!targets.length)){
-  panel.innerHTML='<h2>Автоматизация</h2><p>Добавьте на план источник события и управляемое устройство. Например, датчик движения и умную лампочку.</p><button id=addDevices>К устройствам</button>'
+  panel.innerHTML='<h2>Автоматизация</h2><p>Добавьте на план источник события и управляемое устройство. Например, датчик движения и умную лампочку.</p>'+backButton('addDevices','К устройствам','Назад')
   $('addDevices').onclick=()=>go(1)
   return
  }

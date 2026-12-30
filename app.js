@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id),icon=n=>icons[n],money=n=>n.toLocaleString('ru-RU')+' ₽'
 document.querySelectorAll('[data-icon]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.icon)))
+$('backToDocs').innerHTML=backLabel('Документы')
 const demo={name:'Моя квартира',img:'plan.svg',items:[[0,18,22],[2,37,15],[1,30,43],[5,26,6],[0,67,21],[5,78,6],[6,90,31],[4,57,41],[31,87,48,true],[4,44,61],[1,51,85],[3,9,86],[0,17,72],[3,92,78],[0,72,69],[6,62,91]]}
 demo.rules=[{name:'Свет в гостиной',source:7,event:'Есть движение',condition:'После заката',actions:[{target:4,action:'Включить',delay:0},{target:4,action:'Выключить',delay:120}]}]
 let s={name:'Моя квартира',img:blank,vector:drawing(),items:[]},back=[],forward=[],z=1,x=0,y=0,tab=false,selected=null

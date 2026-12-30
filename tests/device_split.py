@@ -29,6 +29,14 @@ with sync_playwright() as pw:
  assert p.is_visible('#vectors .navHover')
  r.locator('button').click()
  p.wait_for_selector('#elevation')
+ assert p.inner_text('#exitRoom')==p.inner_text('#backRooms')
+ assert p.locator('#exitRoom .backChevron,#backRooms .backChevron').count()==2
+ for width in (1480,1100,390,1366):
+  p.set_viewport_size({'width':width,'height':820})
+  assert p.evaluate('''()=>{
+   const [back,tabs,tools,stage]=['#exitRoom','#surfaceTabs','.bar.controls','#stage'].map(s=>document.querySelector(s).getBoundingClientRect())
+   return back.right<=tabs.left && tabs.right<=stage.right && (tabs.right<=tools.left||tabs.top>=tools.bottom)
+  }''')
  p.locator('#catalog summary').filter(has_text='Потолок').click()
  assert p.evaluate("currentFace()===null")
  p.click('#backRooms')

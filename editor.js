@@ -305,7 +305,8 @@ function addRoomsBackButton(){
  const back=$('cancel'),heading=$('modal').querySelector('h2')
  back.title='К планировке'
  back.setAttribute('aria-label',back.title)
- back.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>'
+ back.classList.add('backNav')
+ back.innerHTML=backChevron
  heading.classList.add('roomsBackHeading')
  heading.prepend(back)
 }

@@ -1,14 +1,14 @@
 #facePreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 #stage.inRoom :is(#plan,#statusPanel,#sheet,#objectTip){visibility:hidden}
 #roomView{position:absolute;inset:0;overflow:hidden;touch-action:none}
-.roomHeader,#surfaceTabs,#roomMini,#prevFace,#nextFace{position:absolute;z-index:2;background:white;border:1px solid var(--b);border-radius:12px;box-shadow:0 3px 10px #2021450b}
-.roomHeader,#surfaceTabs{display:flex;align-items:center;padding:4px;font-size:13px;gap:4px}
-.roomHeader{top:16px;left:18px;max-width:calc(100% - 410px)}
-.roomHeader b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+#roomMini,#prevFace,#nextFace{position:absolute;z-index:2;background:white;border:1px solid var(--b);border-radius:12px;box-shadow:0 3px 10px #2021450b}
+.roomHeader{position:absolute;z-index:2;display:flex;align-items:center;gap:14px;top:16px;left:16px;max-width:calc(100% - 412px);min-height:48px}
+#surfaceTabs{display:flex;align-items:center;gap:3px;flex:none;padding:5px;background:white;border:1px solid var(--b);border-radius:13px;box-shadow:0 3px 12px #2428430c}
+#roomView #exitRoom{font-size:21px;font-weight:650;letter-spacing:-.5px;padding:5px 2px;min-height:42px}
+#roomView #exitRoom .backChevron{height:25px;width:15px}
 #roomView button{font-size:13px;padding:8px 12px;border:0;white-space:nowrap}
-#surfaceTabs{top:76px;left:50%;transform:translateX(-50%)}
-#surfaceTabs button[aria-pressed=true],#exitRoom{color:var(--p);background:#f0edff}
-#surfaceArea{position:absolute;inset:124px 48px 145px}
+#surfaceTabs button[aria-pressed=true]{color:var(--p);background:#f0edff}
+#surfaceArea{position:absolute;inset:90px 48px 145px}
 #elevation,#facePins{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #facePins{pointer-events:none}
 #facePins>*{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px}
@@ -29,7 +29,15 @@
 .miniHit{stroke:transparent;stroke-width:13;cursor:pointer;pointer-events:stroke}
 .miniHit:hover{stroke:#795bea99;stroke-width:8}
 #surfaceNotice{position:absolute;bottom:30px;left:15px;color:#aa3b25;background:white}
-@container (max-width:680px){.roomHeader{top:66px;max-width:95%}#surfaceTabs{top:115px}#surfaceArea{top:162px}}
+@container (max-width:735px){
+ .roomHeader{top:68px;max-width:calc(100% - 32px)}
+ #surfaceArea{top:134px}
+}
+@container (max-width:440px){
+ .roomHeader{left:10px;max-width:calc(100% - 20px);gap:6px}
+ #roomView #exitRoom{font-size:16px}
+ #roomView #surfaceTabs button{padding:7px;font-size:12px}
+}
 #stage.inRoom{container-type:inline-size}
 #facePins .facePin.overPin{outline:2px solid var(--p)}
 #facePins .faceFrame{padding:0;border:0;border-radius:calc(var(--section)*.14);min-width:0;min-height:0;box-shadow:0 0 0 1px var(--c);background:white;gap:0}

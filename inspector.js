@@ -95,7 +95,7 @@ function inspectDevice(i,center=false,pane=0,sub='',scroll=0){
    const j=Number(sub.slice(3))
    if(sub.startsWith('key')&&d.channels[j]){
     const c=d.channels[j]
-    html+='<button id="allKeys">← '+channelWord(d)+' '+(j+1)+'</button>'+groupBox(word('channelTitle','Название',c.label||'')+(!wireless?flag('channelDim','Диммер',c.dim):''))
+    html+=backButton('allKeys',channelWord(d)+' '+(j+1),'К списку')+groupBox(word('channelTitle','Название',c.label||'')+(!wireless?flag('channelDim','Диммер',c.dim):''))
    }else html+=groupBox(d.channels.map((c,j)=>settingButton('key'+j,channelName(d,j),c.dim&&!wireless?'Диммер':'')).join(''))
   }
   if(g===3||g===4&&smart){
@@ -246,7 +246,7 @@ function mountPanel(i,box,update,error){
   const pad=Math.max(w,h)/14
   const shape=f?'<rect width="'+w+'" height="'+h+'"/>'+faceOpenings(f).map(o=>'<rect x="'+(o.x-o.size/2)+'" y="'+(h-o.h-o.sill)+'" width="'+o.size+'" height="'+o.h+'" fill="#dbeeff"/>').join(''):'<path fill-rule="evenodd" d="'+ringPath(room)+'"/>'
   const marker=rx?'<rect x="'+(pt[0]-rx)+'" y="'+(pt[1]-ry)+'" width="'+2*rx+'" height="'+2*ry+'" fill="'+d.color+'"/>':'<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="'+pad*.43+'" fill="'+d.color+'"/>'
-  html+='<button id="openElevation"><svg viewBox="'+[x-pad,y-pad,w+pad*2,h+pad*2].join(' ')+'"><g fill="white" stroke="#64758a" stroke-width="'+pad/8+'">'+shape+'</g>'+marker+'</svg>'+(surfaceView?'К плану квартиры':'Открыть развёртку')+' ↗</button>'
+  html+='<button id="openElevation"><svg viewBox="'+[x-pad,y-pad,w+pad*2,h+pad*2].join(' ')+'"><g fill="white" stroke="#64758a" stroke-width="'+pad/8+'">'+shape+'</g>'+marker+'</svg>'+(surfaceView?'<span class="backNav">'+backLabel('К плану квартиры')+'</span>':'Открыть развёртку ↗')+'</button>'
  }
  if(!parent&&f&&!o)html+='<h3>Положение</h3>'+groupBox(lengthField('fromLeft','От левого края',faceX(f,m.offset)-rx,0,mm(f.width)-2*rx)+lengthField('fromFloor','От пола',m.height-ry,0,roomSurfaces[f.room].ceiling-2*ry))
  else if(!parent&&type!=='Потолок')html+=groupBox((o?lengthField('holeOffset','От центра',m.offset,-o.size/2,o.size/2):'')+lengthField('fromFloor','От пола',m.height||0,0,room?.ceiling||2700))

@@ -141,8 +141,8 @@ function paintRoom(){
  $('objectTip').hidden=true
  if(!r){panel.replaceChildren();$('scale').textContent=Math.round(z*100)+'%';return}
  const tabs=['Потолок','Стены']
- panel.innerHTML='<div class="roomHeader"><button id="exitRoom">← Вся квартира</button><b>'+esc(roomTitle(r.index))+'</b></div>'+
- '<div id="surfaceTabs">'+tabs.map(t=>'<button data-kind="'+t+'" aria-pressed="'+(surfaceView.kind===t)+'">'+t+'</button>').join('')+'</div>'+
+ panel.innerHTML='<div class="roomHeader">'+backButton('exitRoom',roomTitle(r.index),'К плану квартиры')+
+ '<div id="surfaceTabs">'+tabs.map(t=>'<button data-kind="'+t+'" aria-pressed="'+(surfaceView.kind===t)+'">'+t+'</button>').join('')+'</div></div>'+
  '<div id="surfaceArea"><svg id="elevation"></svg><div id="facePins"></div></div>'+
  (f?'<button id="prevFace" title="Предыдущая стена">‹</button><button id="nextFace" title="Следующая стена">›</button>':'')+
  '<div id="roomMini">'+miniPlan(r,f)+'</div><div id="surfaceNotice"></div>'

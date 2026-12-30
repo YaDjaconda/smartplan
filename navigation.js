@@ -1,3 +1,10 @@
+const backChevron='<svg class="backChevron" aria-hidden="true" viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 12l10 10"/></svg>'
+function backLabel(text){
+ return backChevron+'<span>'+esc(text)+'</span>'
+}
+function backButton(id,text,title){
+ return '<button type="button" class="backNav" id="'+id+'" title="'+esc(title)+'" aria-label="'+esc(title+' · '+text)+'">'+backLabel(text)+'</button>'
+}
 const deviceFilters=['Все устройства','Умные','Обычные','Участвуют в автоматизациях','Без связей','Без помещения','Требуют внимания']
 let byType=false,deviceFilter=0
 try{byType=localStorage.getItem('smartplan.group')==='type'}catch{}
@@ -93,7 +100,7 @@ function deviceList(){
  Array.from($('groupMode').children).forEach((b,j)=>b.setAttribute('aria-pressed',!!j===byType))
  const total=ids.filter(i=>!room||rooms[i]===room.index)
  const count=total.filter(i=>matches.has(i)).length
- $('placedTitle').innerHTML=(room?'<button id="backRooms" title="Все помещения">← '+esc(roomTitle(room.index))+'</button>':'Объекты')+'<small>'+count+'</small>'
+ $('placedTitle').innerHTML=(room?backButton('backRooms',roomTitle(room.index),'Все помещения'):'Объекты')+'<small>'+count+'</small>'
  if(room)$('backRooms').onclick=()=>openSurface()
  const fragment=document.createDocumentFragment(),searching=q||deviceFilter
  function branch(key,label,n,initial){
